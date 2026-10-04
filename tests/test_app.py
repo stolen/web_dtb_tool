@@ -29,6 +29,36 @@ def test_index_shows_upload_and_disclosure(tmp_path, catalog):
     store.close()
 
 
+def test_index_upload_control_has_no_submit_button(tmp_path, catalog):
+    client, store = make_client(tmp_path, catalog)
+    body = client.get("/").get_data(as_text=True)
+    assert 'id="dtb-input"' in body
+    assert 'id="upload-filename"' in body
+    assert "Identify device" not in body
+    store.close()
+
+
+def test_result_page_keeps_upload_control(tmp_path, catalog):
+    client, store = make_client(tmp_path, catalog)
+    md5 = store.md5_of(fixture_bytes("k36_st7703.dtb"))
+    body = client.get(f"/r/{md5}").get_data(as_text=True)
+    assert 'id="dtb-input"' in body
+    assert 'id="upload-filename"' in body
+    store.close()
+
+
+def test_result_has_collapsible_evidence_per_mainline_device(tmp_path, catalog):
+    client, store = make_client(tmp_path, catalog)
+    md5 = store.md5_of(fixture_bytes("k36_st7703.dtb"))
+    body = client.get(f"/r/{md5}").get_data(as_text=True)
+    devices = body.count('<li class="device">')
+    panels = body.count("Evidence vs. this device")
+    assert devices >= 1
+    assert devices == panels
+    assert '<details class="evidence" open' not in body
+    store.close()
+
+
 def test_missing_file_is_reported(tmp_path, catalog):
     client, store = make_client(tmp_path, catalog)
     response = client.post("/identify", data={})

@@ -41,6 +41,16 @@ def test_evidence_lists_matches_and_diffs(corpus_store, catalog):
     assert result["evidence"]["matches"]
 
 
+def test_each_mainline_match_carries_evidence(corpus_store, catalog):
+    query = fingerprint_from_dtb_bytes(fixture_bytes("r36s_elida.dtb"))
+    result = identify(query, _corpus(corpus_store), catalog)
+    assert result["mainline"]
+    for item in result["mainline"]:
+        assert "evidence" in item
+        assert "matches" in item["evidence"]
+        assert "differs" in item["evidence"]
+
+
 def test_similarity_only_compares_shared_features():
     # Mainline scoring ignores stock-only fields such as the init-sequence
     # identity: two queries that differ only there score identically.

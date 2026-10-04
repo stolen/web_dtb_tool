@@ -45,7 +45,12 @@ def create_app(store=None, catalog=None):
 
     @app.get("/")
     def index():
-        return render_template("index.html", stats=app.catalog.get("stats", {}), error=None)
+        return render_template(
+            "index.html",
+            stats=app.catalog.get("stats", {}),
+            error=None,
+            current_filename=None,
+        )
 
     @app.get("/health")
     def health():
@@ -60,6 +65,7 @@ def create_app(store=None, catalog=None):
                     "index.html",
                     stats=app.catalog.get("stats", {}),
                     error="Please choose a DTB file to upload.",
+                    current_filename=None,
                 ),
                 400,
             )
@@ -72,6 +78,7 @@ def create_app(store=None, catalog=None):
                     "index.html",
                     stats=app.catalog.get("stats", {}),
                     error="That file is too large to be a device tree blob.",
+                    current_filename=os.path.basename(upload.filename),
                 ),
                 413,
             )
@@ -81,6 +88,7 @@ def create_app(store=None, catalog=None):
                     "index.html",
                     stats=app.catalog.get("stats", {}),
                     error="That file is not a valid device tree blob.",
+                    current_filename=os.path.basename(upload.filename),
                 ),
                 400,
             )
@@ -92,7 +100,12 @@ def create_app(store=None, catalog=None):
         if built is None:
             abort(404)
         entry, result = built
-        return render_template("result.html", entry=entry, result=result)
+        return render_template(
+            "result.html",
+            entry=entry,
+            result=result,
+            current_filename=entry["filename"],
+        )
 
     @app.get("/r/<md5>/dts")
     def result_dts(md5):

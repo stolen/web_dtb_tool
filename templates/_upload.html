@@ -1,0 +1,21 @@
+<form class="upload" id="upload-form" method="post"
+      action="{{ url_for('identify_upload') }}" enctype="multipart/form-data">
+  <input type="file" id="dtb-input" name="dtb" class="file-input"
+         accept=".dtb,application/octet-stream" required>
+  <span class="upload-filename" id="upload-filename"><bdi>{{ current_filename or "No file selected" }}</bdi></span>
+  <label class="browse-button" for="dtb-input">Browse…</label>
+</form>
+<script>
+  (function () {
+    var form = document.getElementById("upload-form");
+    var input = document.getElementById("dtb-input");
+    var filename = document.getElementById("upload-filename");
+    if (!form || !input || !filename) { return; }
+    input.addEventListener("change", function () {
+      if (!input.files || !input.files.length) { return; }
+      var target = filename.firstElementChild || filename;
+      target.textContent = input.files[0].name;
+      if (form.requestSubmit) { form.requestSubmit(); } else { form.submit(); }
+    });
+  })();
+</script>

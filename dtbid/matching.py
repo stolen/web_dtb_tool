@@ -173,6 +173,7 @@ def identify(query_fingerprint, corpus_fingerprints, catalog, top_n=5, weights=N
                 "name": item["name"],
                 "source": item.get("source"),
                 "score": round(item["score"], 4),
+                "evidence": _evidence(item["details"]),
             }
             for item in mainline_ranked[:top_n]
         ],

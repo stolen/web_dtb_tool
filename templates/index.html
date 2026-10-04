@@ -9,13 +9,9 @@
 
     {% if error %}<div class="error" style="margin-top:18px">{{ error }}</div>{% endif %}
 
-    <form class="upload" method="post" action="{{ url_for('identify_upload') }}" enctype="multipart/form-data">
-      <input type="file" name="dtb" accept=".dtb,application/octet-stream" required>
-      <button type="submit">Identify device</button>
-    </form>
     <p class="disclosure">
-      Uploaded DTBs are stored (content-addressed by md5) so the reference set can
-      grow and past results stay retrievable. No account is required.
+      Choose a DTB from the bar above to identify it. Results are
+      similarity + evidence, never a definitive clone/original verdict.
     </p>
   </section>
 

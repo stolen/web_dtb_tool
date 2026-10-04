@@ -26,67 +26,53 @@
     </p>
   </section>
 
-  <div class="grid">
-    <section class="card">
-      <h2>Closest mainline devices</h2>
-      <table>
-        <thead><tr><th>Device</th><th>Score</th></tr></thead>
-        <tbody>
-        {% for item in result.mainline %}
-          <tr>
-            <td>{{ item.name }}<br><span class="muted small mono">{{ item.source }}</span></td>
-            <td class="score">{{ '%.2f'|format(item.score) }}
-              <div class="bar"><span style="width: {{ (item.score * 100)|round(1) }}%"></span></div>
-            </td>
-          </tr>
-        {% endfor %}
-        </tbody>
-      </table>
-    </section>
-
-    <section class="card">
-      <h2>Community names</h2>
-      {% if result.community %}
-        <div class="tags">
-          {% for name in result.community %}
-            <span class="tag-pill">{{ name.name }}</span>
-          {% endfor %}
-        </div>
-        <p class="disclosure">Names come from user feedback for nearby DTBs. Descriptive only.</p>
-      {% else %}
-        <p class="muted">No community labels for nearby devices.</p>
-      {% endif %}
-    </section>
-  </div>
-
   <section class="card">
-    <h2>Evidence vs. closest supported device</h2>
-    <div class="grid">
-      <div>
-        <h2 style="color:var(--good)">Matches</h2>
-        <ul class="clean small">
-          {% for d in result.evidence.matches %}
-            <li><span class="mono">{{ d.field }}</span> = <span class="mono">{{ d.query }}</span></li>
-          {% else %}
-            <li class="muted">no shared matching features</li>
-          {% endfor %}
-        </ul>
-      </div>
-      <div>
-        <h2 style="color:var(--mid)">Differs</h2>
-        <ul class="clean small">
-          {% for d in result.evidence.differs %}
-            <li>
-              <span class="mono">{{ d.field }}</span>:
-              yours <span class="mono">{{ d.query }}</span>,
-              reference <span class="mono">{{ d.reference }}</span>
-            </li>
-          {% else %}
-            <li class="muted">no differing shared features</li>
-          {% endfor %}
-        </ul>
-      </div>
-    </div>
+    <h2>Closest mainline devices</h2>
+      <ul class="devices">
+        {% for item in result.mainline %}
+          <li class="device">
+            <div class="device-head">
+              <div>
+                <span class="device-name">{{ item.name }}</span>
+                <span class="muted small mono">{{ item.source }}</span>
+              </div>
+              <span class="score">{{ '%.2f'|format(item.score) }}</span>
+            </div>
+            <div class="bar"><span style="width: {{ (item.score * 100)|round(1) }}%"></span></div>
+            <details class="evidence">
+              <summary>Evidence vs. this device</summary>
+              <div class="evidence-grid">
+                <div>
+                  <h3 class="evidence-title match">Matches</h3>
+                  <ul class="clean small">
+                    {% for d in item.evidence.matches %}
+                      <li><span class="mono">{{ d.field }}</span> = <span class="mono">{{ d.query }}</span></li>
+                    {% else %}
+                      <li class="muted">no shared matching features</li>
+                    {% endfor %}
+                  </ul>
+                </div>
+                <div>
+                  <h3 class="evidence-title diff">Differs</h3>
+                  <ul class="clean small">
+                    {% for d in item.evidence.differs %}
+                      <li>
+                        <span class="mono">{{ d.field }}</span>:
+                        yours <span class="mono">{{ d.query }}</span>,
+                        reference <span class="mono">{{ d.reference }}</span>
+                      </li>
+                    {% else %}
+                      <li class="muted">no differing shared features</li>
+                    {% endfor %}
+                  </ul>
+                </div>
+              </div>
+            </details>
+          </li>
+        {% else %}
+          <li class="muted">No mainline profiles available.</li>
+        {% endfor %}
+      </ul>
   </section>
 
   <section class="card">

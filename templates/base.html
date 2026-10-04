@@ -7,19 +7,25 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-  <header class="site">
-    <div class="wrap">
+  <div class="topbar">
+    <div class="topbar-inner">
       <h1><a href="{{ url_for('index') }}">DTB Detective</a></h1>
-      <span class="tag">RK3326 handheld identification</span>
+      {% include "_upload.html" %}
     </div>
-  </header>
+  </div>
   <main class="wrap">
     {% block content %}{% endblock %}
   </main>
   <footer class="site">
     <div class="wrap">
-      Identify a stock device tree blob by its hardware fingerprint. Results are
-      similarity + evidence, never a definitive clone/original verdict.
+      <p>
+        Uploaded DTBs are stored (content-addressed by md5) so the reference set
+        can grow and past results stay retrievable. No account is required.
+      </p>
+      <p>
+        Identify a stock device tree blob by its hardware fingerprint. Results are
+        similarity + evidence, never a definitive clone/original verdict.
+      </p>
     </div>
   </footer>
 </body>
