@@ -1,43 +1,126 @@
-"""Render a human-readable, reference-resolved DTS via dtspretty."""
+"""Render a human-readable, reference-resolved DTS for an uploaded DTB.
 
+When the DTB matches a registered base, common SoC content is replaced by the
+base's ``#include`` directives and only the board delta is emitted. Otherwise
+the full tree is rendered flat. Parsing and dereferencing are in-process using
+the modules absorbed from ``dtspretty``.
+"""
+
+import json
 import os
-import subprocess
-import sys
 
 from . import config
+from .dtbtree import parse_tree
+from .dts import (
+    dereference_phandles,
+    generate_restored_dts,
+    load_yaml_rules,
+    parse_dts_content,
+    parse_dts_symbols,
+)
+from .dtsdelta import registry_revision, render_delta, select_base
+from .dtsformat import wrap_dts
+from .fdt_compat import load_dtb_bytes
+
+# Bump when the rendered text format changes, to invalidate cached renders.
+RENDER_VERSION = 4
 
 
 def _dts_path(md5):
     return os.path.join(config.DTS_DIR, md5 + ".dts")
 
 
+def _meta_path(md5):
+    return os.path.join(config.DTS_DIR, md5 + ".meta.json")
+
+
+def render_restored_dts(dtb_path):
+    """Return a flat, reference-resolved DTS string for a DTB, or None."""
+    if not os.path.exists(dtb_path):
+        return None
+    try:
+        with open(dtb_path, "rb") as handle:
+            dt = load_dtb_bytes(handle.read())
+        dts = parse_dts_content(dt.to_dts(2))
+        phandle_to_path, path_to_symbol = parse_dts_symbols(dts)
+        rules = load_yaml_rules(config.RULES_FILE)
+        restored = dereference_phandles(dts, phandle_to_path, path_to_symbol, rules)
+        return wrap_dts(generate_restored_dts(restored, path_to_symbol))
+    except Exception:
+        return None
+
+
+def build_readable(dtb_path, registry=None):
+    """Return ``(text, meta)`` for a DTB, or ``(None, None)`` on failure."""
+    try:
+        with open(dtb_path, "rb") as handle:
+            data = handle.read()
+        query = parse_tree(data)
+    except Exception:
+        return None, None
+
+    revision = registry_revision(registry)
+    selected = select_base(query, registry)
+    if selected is not None:
+        text = wrap_dts(render_delta(query, selected["entry"], selected["tree"]))
+        meta = {
+            "flat": False,
+            "base_id": selected["entry"]["id"],
+            "soc": selected["entry"]["soc"],
+            "bsp": selected["entry"]["bsp"],
+            "includes": list(selected["entry"]["includes"]),
+            "score": round(selected["score"], 4),
+            "revision": revision,
+            "renderer": RENDER_VERSION,
+        }
+        return text, meta
+
+    text = render_restored_dts(dtb_path)
+    if not text:
+        return None, None
+    meta = {
+        "flat": True,
+        "base_id": None,
+        "soc": None,
+        "bsp": None,
+        "includes": [],
+        "score": None,
+        "revision": revision,
+        "renderer": RENDER_VERSION,
+    }
+    return text, meta
+
+
+def _cache_current(md5):
+    path = _meta_path(md5)
+    if not os.path.exists(path):
+        return False
+    try:
+        with open(path, encoding="utf-8") as handle:
+            meta = json.load(handle)
+    except (OSError, ValueError):
+        return False
+    return (
+        meta.get("revision") == registry_revision(None)
+        and meta.get("renderer") == RENDER_VERSION
+    )
+
+
 def render_dts(md5, dtb_path, force=False):
     """Return the path to a cached readable DTS for a DTB, or None on failure."""
     output = _dts_path(md5)
-    if os.path.exists(output) and not force:
+    if os.path.exists(output) and not force and _cache_current(md5):
         return output
 
-    script = os.path.join(config.DTSPRETTY_DIR, "dtspretty.py")
-    if not (os.path.exists(script) and os.path.exists(config.RULES_FILE) and os.path.exists(dtb_path)):
-        return None
-
-    try:
-        completed = subprocess.run(
-            [sys.executable, script, "-r", config.RULES_FILE, dtb_path],
-            cwd=config.DTSPRETTY_DIR,
-            capture_output=True,
-            text=True,
-            timeout=180,
-        )
-    except (OSError, subprocess.SubprocessError):
-        return None
-
-    if not completed.stdout.strip():
+    text, meta = build_readable(dtb_path)
+    if not text:
         return None
 
     os.makedirs(config.DTS_DIR, exist_ok=True)
     with open(output, "w", encoding="utf-8") as handle:
-        handle.write(completed.stdout)
+        handle.write(text)
+    with open(_meta_path(md5), "w", encoding="utf-8") as handle:
+        json.dump(meta, handle)
     return output
 
 
@@ -47,3 +130,11 @@ def read_dts(md5):
         return None
     with open(path, encoding="utf-8", errors="replace") as handle:
         return handle.read()
+
+
+def read_meta(md5):
+    path = _meta_path(md5)
+    if not os.path.exists(path):
+        return None
+    with open(path, encoding="utf-8") as handle:
+        return json.load(handle)

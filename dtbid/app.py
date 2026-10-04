@@ -6,9 +6,10 @@ from flask import Flask, abort, jsonify, redirect, render_template, request, url
 
 from . import config
 from .catalog import build_catalog, load_catalog
+from .dtsformat import highlight_dts
 from .fingerprint import InvalidDtb
 from .matching import identify
-from .pretty import read_dts, render_dts
+from .pretty import read_dts, read_meta, render_dts
 from .store import Store, UploadTooLarge
 
 
@@ -104,6 +105,17 @@ def create_app(store=None, catalog=None):
         if text is None:
             return ("Readable DTS is not available for this file.", 503, {"content-type": "text/plain"})
         return (text, 200, {"content-type": "text/plain; charset=utf-8"})
+
+    @app.get("/r/<md5>/dts.json")
+    def result_dts_json(md5):
+        entry = app.store.get(md5)
+        if entry is None:
+            abort(404)
+        dtb_path = os.path.join(app.store.dtb_dir, md5 + ".dtb")
+        if render_dts(md5, dtb_path) is None:
+            return jsonify({"error": "unavailable"}), 503
+        text = read_dts(md5)
+        return jsonify({"text": text, "html": highlight_dts(text), "meta": read_meta(md5)})
 
     return app
 

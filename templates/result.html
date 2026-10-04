@@ -111,6 +111,58 @@
       Fingerprinted as <span class="mono">{{ entry.md5 }}</span>
       ({{ entry.filename }}, {{ entry.size }} bytes).
     </p>
-    <p><a href="{{ url_for('result_dts', md5=entry.md5) }}">View readable, reference-resolved device tree &rarr;</a></p>
+    <p class="dts-meta muted small" id="dts-meta"></p>
+    <p class="dts-toolbar">
+      <button type="button" class="secondary" id="dts-toggle"
+              data-json="{{ url_for('result_dts_json', md5=entry.md5) }}">
+        Show decoded DTS
+      </button>
+      <a class="download" href="{{ url_for('result_dts', md5=entry.md5) }}" download>Download .dts</a>
+    </p>
+    <pre class="dts" id="dts-view" hidden></pre>
+    <script>
+      (function () {
+        var button = document.getElementById("dts-toggle");
+        var view = document.getElementById("dts-view");
+        var meta = document.getElementById("dts-meta");
+        var loaded = false;
+        function showMeta(info) {
+          if (!info) { return; }
+          if (info.flat) {
+            meta.textContent = "No matching reference base; showing the full decoded tree.";
+            return;
+          }
+          var parts = info.includes.map(function (name) { return '#include "' + name + '"'; });
+          meta.textContent = "Common SoC content replaced by the " + info.soc + " " + info.bsp +
+            " base (coverage " + Math.round(info.score * 100) + "%): " + parts.join(" ");
+        }
+        button.addEventListener("click", async function () {
+          if (!view.hidden) {
+            view.hidden = true;
+            button.textContent = "Show decoded DTS";
+            return;
+          }
+          view.hidden = false;
+          button.textContent = "Hide decoded DTS";
+          if (loaded) { return; }
+          button.disabled = true;
+          try {
+            var response = await fetch(button.dataset.json);
+            if (!response.ok) { throw new Error("unavailable"); }
+            var payload = await response.json();
+            view.innerHTML = payload.html || "";
+            if (!payload.html) { view.textContent = payload.text; }
+            showMeta(payload.meta);
+            loaded = true;
+          } catch (error) {
+            view.hidden = true;
+            button.textContent = "Show decoded DTS";
+            meta.textContent = "Decoded device tree is not available for this file.";
+          } finally {
+            button.disabled = false;
+          }
+        });
+      })();
+    </script>
   </section>
 {% endblock %}

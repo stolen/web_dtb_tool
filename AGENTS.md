@@ -27,6 +27,12 @@ python3 -m venv --system-site-packages .venv
 .venv/bin/python -m dtbid.bootstrap
 .venv/bin/python -m dtbid.bootstrap --skip-store   # catalog only
 
+# rebuild reference bases (offline; needs cpp, dtc, vendor trees)
+for v in 4_4 4_19 5_10 6_1 6_6 6_12; do
+  export DTBID_TREE_RK3326_$v=/path/to/kernel-$v
+done
+.venv/bin/python -m dtbid.build_bases
+
 # run the service
 .venv/bin/python -m dtbid.app                      # http://127.0.0.1:8000
 
@@ -46,12 +52,13 @@ checks. Tests that need the bootstrapped corpus (`tests/test_e2e.py`) skip when
   `--system-site-packages` to reuse the system PyYAML.
 - Sibling venvs (`../overlay_server/*venv`, `../dtspretty/.venv`) are **broken**
   (built for python3.13, which no longer exists). Do not reuse them.
-- The DTB parser is the in-tree `fdt` package from the sibling `dtspretty`
-  checkout, not a pip package. `dtbid/fdt_compat.py` appends `DTSPRETTY_DIR` to
-  `sys.path`. Override with `DTSPRETTY_DIR` / `DTBID_RULES_FILE` if the checkout
-  moves.
-- `pretty.py` shells out to `dtspretty.py -r rk.yaml` using the project venv
-  interpreter, with `cwd=DTSPRETTY_DIR`.
+- The DTB parser (`dtbid/fdt/`) and the DTS rules (`dtbid/dts/rules/`) are
+  vendored in-repo; there is no `DTSPRETTY_DIR` dependency and `pretty.py` does
+  not shell out. `dtbid/fdt/` is excluded from `ruff` as byte-faithful vendored
+  code (see `ruff.toml`).
+- Reference bases live in `data/bases/` (`manifest.json` + a compiled `.dtb`
+  per BSP generation). They are committed; regenerate with
+  `python -m dtbid.build_bases` only when the bases need to change.
 - Runtime storage (`var/`) and `.venv/` are gitignored. `data/catalog.json` is
   generated (by bootstrap) and is not ignored.
 
@@ -60,15 +67,22 @@ checks. Tests that need the bootstrapped corpus (`tests/test_e2e.py`) skip when
 ```
 dtbid/            service package
   config.py       paths + feature weights + thresholds (env-overridable)
-  fdt_compat.py   imports the in-tree fdt parser
+  fdt/            vendored FDT parser (from dtspretty)
+  fdt_compat.py   import shim for the vendored fdt parser
+  dts/            DTS parse/dereference/render + rules (from dtspretty)
   fingerprint.py  DTB -> normalized hardware fingerprint
   catalog.py      mainline profiles + community labels -> catalog.json
   matching.py     weighted similarity, two passes, evidence, confidence
   store.py        content-addressed SQLite + blobs (per-op connections)
-  pretty.py       readable DTS via dtspretty
+  dtbtree.py      parsed, canonically-dereferenced tree
+  dtsdelta.py     base selection + board delta rendering
+  dtsformat.py    DTS line wrapping + syntax highlighting
+  bases.py        reference base manifest loader
+  build_bases.py  offline base regeneration
+  pretty.py       readable DTS (base-stripped or flat)
   app.py          Flask app (create_app factory)
   bootstrap.py    corpus fingerprinting + catalog build
-data/             mainline_profiles.yaml (authored) + catalog.json (generated)
+data/             mainline_profiles.yaml + catalog.json + bases/
 templates/ static/ web UI
 tests/            pytest suite + DTB fixtures
 var/              runtime storage (gitignored)
@@ -86,6 +100,12 @@ var/              runtime storage (gitignored)
 - Root `compatible`/`model` strings are near-useless for identity (385/895 share
   `rockchip,rk3326-evb-lp3-v12-linux`). The discriminating features are panel,
   joypad topology, and audio.
+- Reference bases are per `(SoC, BSP branch)`; the registry covers rockchip
+  `develop-4.4` (`/amba`, `hevc_service`), `4.19`, `5.10` (`/bus`), `6.1`,
+  `6.6`, and `6.12`. Selection is by canonical node/property coverage; below
+  `config.BASE_MATCH_FLOOR` the DTS renders flat without an `#include`.
+  Canonicalization dereferences phandles with the `dtbid/dts/rules` set so
+  phandle numbering does not create false differences.
 - Panel controller and joypad driver names differ between vendor BSP trees and
   mainline. `fingerprint.py` normalizes joypad driver names into families
   (`singleadc`, `odroidgo2`, `xu10`, `legacy-rocknix`, `play-joystick`).

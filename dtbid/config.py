@@ -14,9 +14,8 @@ def _path(env_name, default):
     return os.path.abspath(os.environ.get(env_name, default))
 
 
-# External tools / data reused from sibling projects.
-DTSPRETTY_DIR = _path("DTSPRETTY_DIR", "/home/stolen/soft/dtspretty")
-RULES_FILE = _path("DTBID_RULES_FILE", os.path.join(DTSPRETTY_DIR, "rk.yaml"))
+# Dereferencing rules, absorbed from the sibling dtspretty project.
+RULES_FILE = _path("DTBID_RULES_FILE", os.path.join(ROOT, "dtbid", "dts", "rules", "rk.yaml"))
 
 # In-repo inputs.
 USER_DTBS_DIR = _path("DTBID_USER_DTBS", os.path.join(ROOT, "user_dtbs"))
@@ -30,6 +29,8 @@ MAINLINE_DTS_DIR = _path(
 DATA_DIR = _path("DTBID_DATA", os.path.join(ROOT, "data"))
 MAINLINE_PROFILES_FILE = os.path.join(DATA_DIR, "mainline_profiles.yaml")
 CATALOG_FILE = os.path.join(DATA_DIR, "catalog.json")
+BASES_DIR = _path("DTBID_BASES", os.path.join(DATA_DIR, "bases"))
+BASES_MANIFEST = os.path.join(BASES_DIR, "manifest.json")
 
 # Runtime storage (uploads, fingerprints, rendered dts, index).
 VAR_DIR = _path("DTBID_VAR", os.path.join(ROOT, "var"))
@@ -94,3 +95,7 @@ MAINLINE_WEIGHTS = {k: v for k, v in FEATURE_WEIGHTS.items() if k in MAINLINE_FE
 HIGH_SCORE = 0.80
 HIGH_MARGIN = 0.05
 MEDIUM_SCORE = 0.50
+
+# Minimum canonical node/property coverage for a reference base to be selected.
+# Below this the DTS is rendered flat, without an #include.
+BASE_MATCH_FLOOR = float(os.environ.get("DTBID_BASE_MATCH_FLOOR", "0.5"))

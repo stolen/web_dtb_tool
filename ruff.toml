@@ -7,3 +7,6 @@ ignore = ["E501"]
 
 [lint.per-file-ignores]
 "tests/*" = ["E402"]
+
+# Vendored parser from the sibling dtspretty project; kept byte-faithful.
+"dtbid/fdt/*" = ["E701", "E712", "E721", "E722", "B006", "B905", "F401", "I001", "SIM", "UP018", "UP032"]

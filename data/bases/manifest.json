@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "bases": [
+    {
+      "id": "rk3326-develop-4.4",
+      "soc": "rk3326",
+      "bsp": "develop-4.4",
+      "source": "https://github.com/rockchip-linux/kernel",
+      "revision": "develop-4.4",
+      "includes": [
+        "rk3326.dtsi",
+        "rk3326-linux.dtsi"
+      ],
+      "dtb": "rk3326-develop-4.4.dtb"
+    },
+    {
+      "id": "rk3326-develop-4.19",
+      "soc": "rk3326",
+      "bsp": "develop-4.19",
+      "source": "https://github.com/rockchip-linux/kernel",
+      "revision": "develop-4.19",
+      "includes": [
+        "rk3326.dtsi",
+        "rk3326-linux.dtsi"
+      ],
+      "dtb": "rk3326-develop-4.19.dtb"
+    },
+    {
+      "id": "rk3326-develop-5.10",
+      "soc": "rk3326",
+      "bsp": "develop-5.10",
+      "source": "https://github.com/rockchip-linux/kernel",
+      "revision": "develop-5.10",
+      "includes": [
+        "rk3326.dtsi",
+        "rk3326-linux.dtsi"
+      ],
+      "dtb": "rk3326-develop-5.10.dtb"
+    },
+    {
+      "id": "rk3326-develop-6.1",
+      "soc": "rk3326",
+      "bsp": "develop-6.1",
+      "source": "https://github.com/rockchip-linux/kernel",
+      "revision": "develop-6.1",
+      "includes": [
+        "rk3326.dtsi",
+        "rk3326-linux.dtsi"
+      ],
+      "dtb": "rk3326-develop-6.1.dtb"
+    },
+    {
+      "id": "rk3326-develop-6.6",
+      "soc": "rk3326",
+      "bsp": "develop-6.6",
+      "source": "https://github.com/rockchip-linux/kernel",
+      "revision": "develop-6.6",
+      "includes": [
+        "rk3326.dtsi",
+        "rk3326-linux.dtsi"
+      ],
+      "dtb": "rk3326-develop-6.6.dtb"
+    },
+    {
+      "id": "rk3326-develop-6.12",
+      "soc": "rk3326",
+      "bsp": "develop-6.12",
+      "source": "https://github.com/rockchip-linux/kernel",
+      "revision": "develop-6.12",
+      "includes": [
+        "rk3326.dtsi",
+        "rk3326-linux.dtsi"
+      ],
+      "dtb": "rk3326-develop-6.12.dtb"
+    }
+  ]
+}

@@ -93,3 +93,26 @@ def test_readable_dts_endpoint(tmp_path, catalog):
     assert response.status_code == 200
     assert "dts-v1" in response.get_data(as_text=True)
     store.close()
+
+
+def test_result_page_has_inline_dts_component(tmp_path, catalog):
+    client, store = make_client(tmp_path, catalog)
+    md5 = store.md5_of(fixture_bytes("k36_st7703.dtb"))
+    body = client.get(f"/r/{md5}").get_data(as_text=True)
+    assert 'id="dts-view"' in body
+    assert 'id="dts-toggle"' in body
+    assert f"/r/{md5}/dts.json" in body
+    store.close()
+
+
+def test_readable_dts_json_reports_base(tmp_path, catalog):
+    client, store = make_client(tmp_path, catalog)
+    md5 = store.md5_of(fixture_bytes("k36_st7703.dtb"))
+    response = client.get(f"/r/{md5}/dts.json")
+    assert response.status_code == 200
+    payload = response.get_json()
+    assert payload["meta"]["base_id"] == "rk3326-develop-5.10"
+    assert '#include "rk3326.dtsi"' in payload["text"]
+    assert 'class="t-directive"' in payload["html"]
+    assert 'class="t-ref"' in payload["html"]
+    store.close()

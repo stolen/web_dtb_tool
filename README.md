@@ -27,7 +27,9 @@ map many-to-many.
    content-addressed by md5, with its fingerprint, so results are retrievable
    and the reference set grows with use.
 5. **Web** (`dtbid/app.py`, `templates/`) - upload, result, and a readable,
-   reference-resolved device tree rendered by `dtspretty`.
+   reference-resolved device tree shown inline, syntax-highlighted and wrapped at
+   100 columns. When the DTB matches a reference base, common SoC content is
+   replaced by `#include` directives and only the board delta is shown.
 
 ## Setup
 
@@ -36,13 +38,8 @@ python3 -m venv --system-site-packages .venv
 .venv/bin/pip install -r requirements.txt
 ```
 
-The parser is reused from a sibling `dtspretty` checkout. Point at it if it is
-not at the default location:
-
-```bash
-export DTSPRETTY_DIR=/path/to/dtspretty
-export DTBID_RULES_FILE=/path/to/dtspretty/rk.yaml
-```
+The DTS parser and dereferencing rules are vendored in this repo, so no sibling
+checkout is required. Reference bases are committed under `data/bases/`.
 
 ## Build the catalog and corpus
 
@@ -56,6 +53,30 @@ failures), builds the catalog from `data/mainline_profiles.yaml` and
 
 Use `--skip-store` to rebuild only the catalog.
 
+## Rebuild the reference bases
+
+Reference bases pair a compiled SoC DTB with the source files a reconstructed
+board DTS should `#include`. One base is built per vendor generation:
+`develop-4.4` (`/amba`, `hevc_service`), `develop-4.19`, `develop-5.10`
+(`/bus`), `develop-6.1`, `develop-6.6`, and `develop-6.12`. Selection picks the
+closest by canonical coverage.
+
+Bases are committed and used offline; rebuilding needs `cpp`, `dtc`, and a
+checkout of each vendor tree:
+
+```bash
+DTBID_TREE_RK3326_4_4=/path/to/kernel-4.4 \
+DTBID_TREE_RK3326_4_19=/path/to/kernel-4.19 \
+DTBID_TREE_RK3326_5_10=/path/to/kernel-5.10 \
+DTBID_TREE_RK3326_6_1=/path/to/kernel-6.1 \
+DTBID_TREE_RK3326_6_6=/path/to/kernel-6.6 \
+DTBID_TREE_RK3326_6_12=/path/to/kernel-6.12 \
+  .venv/bin/python -m dtbid.build_bases
+```
+
+Tree paths can also be passed as `--tree rk3326-develop-5.10=/path`. This
+writes `data/bases/<id>.dtb` and `data/bases/manifest.json`.
+
 ## Run
 
 ```bash
@@ -63,8 +84,9 @@ Use `--skip-store` to rebuild only the catalog.
 # http://127.0.0.1:8000
 ```
 
-Upload a stock DTB; results are served at `/r/<md5>` and the readable device
-tree at `/r/<md5>/dts`.
+Upload a stock DTB; results are served at `/r/<md5>`. The decoded device tree is
+shown inline on the result page and is also available as plain text at
+`/r/<md5>/dts`.
 
 ## Tests
 
@@ -103,9 +125,9 @@ present on the profile. Then rerun the catalog build. Values for
 ## Configuration
 
 All paths and tuning values live in `dtbid/config.py` and can be overridden by
-environment variables (`DTSPRETTY_DIR`, `DTBID_USER_DTBS`, `DTBID_FEEDBACK`,
-`DTBID_MAINLINE_DTS`, `DTBID_VAR`, `DTBID_RULES_FILE`,
-`DTBID_MAX_UPLOAD_BYTES`).
+environment variables (`DTBID_USER_DTBS`, `DTBID_FEEDBACK`,
+`DTBID_MAINLINE_DTS`, `DTBID_VAR`, `DTBID_DATA`, `DTBID_BASES`,
+`DTBID_BASE_MATCH_FLOOR`, `DTBID_RULES_FILE`, `DTBID_MAX_UPLOAD_BYTES`).
 
 ## Layout
 
@@ -115,9 +137,15 @@ dtbid/            service package
   catalog.py      reference catalog build/load
   matching.py     weighted similarity + evidence
   store.py        content-addressed storage + index
-  pretty.py       readable DTS via dtspretty
+  fdt/            vendored FDT parser (from dtspretty)
+  dts/            DTS parse/dereference/render + rules (from dtspretty)
+  dtbtree.py      parsed, canonically-dereferenced tree
+  dtsdelta.py     base selection + board delta rendering
+  bases.py        reference base manifest loader
+  build_bases.py  offline base regeneration
+  pretty.py       readable DTS (base-stripped or flat)
   app.py          Flask app
-data/             reviewed mainline profiles + generated catalog
+data/             mainline profiles, catalog, and reference bases
 templates/ static/ web UI
 tests/            pytest suite and DTB fixtures
 var/              runtime storage (gitignored)

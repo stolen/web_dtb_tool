@@ -127,4 +127,25 @@ pre.dts {
   padding: 16px;
   overflow: auto;
   max-height: 560px;
+  white-space: pre-wrap;
+  word-break: break-word;
 }
+
+button.secondary {
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+pre.dts .t-comment { color: #6b7280; font-style: italic; }
+pre.dts .t-directive { color: #c084fc; }
+pre.dts .t-string { color: #86efac; }
+pre.dts .t-ref { color: var(--accent); }
+pre.dts .t-number { color: #f0b072; }
+pre.dts .t-const { color: var(--mid); }
+pre.dts .t-label { color: #7dd3fc; }
+pre.dts .t-name { color: var(--text); }
+
+.dts-toolbar { display: flex; align-items: center; gap: 14px; margin: 14px 0 10px; }
+.dts-meta { margin: 10px 0 0; }
+a.download { font-size: 13px; }
