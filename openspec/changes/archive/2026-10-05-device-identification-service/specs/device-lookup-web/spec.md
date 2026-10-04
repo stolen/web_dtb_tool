@@ -1,0 +1,59 @@
+## Purpose
+
+Let a user upload a device tree blob and see the closest known device and the evidence behind the match, in a readable web experience.
+
+## ADDED Requirements
+
+### Requirement: DTB upload
+The web interface SHALL provide a form to upload a stock DTB and submit it for identification.
+
+#### Scenario: Upload submitted
+- **WHEN** a user selects a DTB file and submits the form
+- **THEN** the file is sent for fingerprinting and identification
+
+#### Scenario: Missing file
+- **WHEN** a user submits without selecting a file
+- **THEN** the interface explains that a file is required and does not submit
+
+### Requirement: Result presentation
+The result view SHALL show the closest device(s), the closest supported mainline target, and the matching and differing features as evidence.
+
+#### Scenario: Result shown
+- **WHEN** identification succeeds
+- **THEN** the interface shows the closest device, the closest supported target, and the evidence diff
+
+#### Scenario: Low confidence shown
+- **WHEN** no close match exists
+- **THEN** the interface shows the nearest neighbors and indicates low confidence
+
+### Requirement: Readable device tree
+The result view SHALL provide a human-readable decoded device tree so the user can explore the underlying technology.
+
+#### Scenario: Decoded tree available
+- **WHEN** a user views a result
+- **THEN** a readable, reference-resolved device tree for the uploaded DTB is available
+
+### Requirement: Clear error reporting
+The interface SHALL report invalid or failed uploads clearly without exposing internal details.
+
+#### Scenario: Invalid file reported
+- **WHEN** an uploaded file cannot be parsed
+- **THEN** the interface shows a clear message that the file is not a valid DTB
+
+### Requirement: Stable retrievable results
+The system SHALL make a result retrievable by the DTB's content identity so a result can be shared or revisited.
+
+#### Scenario: Revisit by identity
+- **WHEN** a stored identity is opened
+- **THEN** the interface shows the same result without requiring a new upload
+
+#### Scenario: No account required
+- **WHEN** a user uploads and views a result
+- **THEN** no login or account is required
+
+### Requirement: Upload disclosure
+The interface SHALL disclose that uploaded DTBs are stored.
+
+#### Scenario: Storage disclosed
+- **WHEN** a user is about to upload
+- **THEN** the interface states that the uploaded DTB will be stored

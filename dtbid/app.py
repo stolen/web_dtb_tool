@@ -1,0 +1,117 @@
+"""Flask application for the RK3326 device identification service."""
+
+import os
+
+from flask import Flask, abort, jsonify, redirect, render_template, request, url_for
+
+from . import config
+from .catalog import build_catalog, load_catalog
+from .fingerprint import InvalidDtb
+from .matching import identify
+from .pretty import read_dts, render_dts
+from .store import Store, UploadTooLarge
+
+
+def _catalog():
+    try:
+        return load_catalog()
+    except (FileNotFoundError, ValueError):
+        return build_catalog()
+
+
+def create_app(store=None, catalog=None):
+    app = Flask(
+        __name__,
+        template_folder=os.path.join(config.ROOT, "templates"),
+        static_folder=os.path.join(config.ROOT, "static"),
+    )
+    app.config["MAX_CONTENT_LENGTH"] = config.MAX_UPLOAD_BYTES
+    app.store = store or Store()
+    app.catalog = catalog or _catalog()
+
+    def _result(md5):
+        entry = app.store.get(md5)
+        if entry is None:
+            return None
+        corpus = app.store.all_fingerprints()
+        result = identify(entry["fingerprint"], corpus, app.catalog, top_n=5)
+        # Enrich neighbors with their stored filename when they carry no labels.
+        for neighbor in result["neighbors"]:
+            if not neighbor.get("dtb"):
+                stored = app.store.get(neighbor["md5"])
+                neighbor["dtb"] = stored["filename"] if stored else None
+        return entry, result
+
+    @app.get("/")
+    def index():
+        return render_template("index.html", stats=app.catalog.get("stats", {}), error=None)
+
+    @app.get("/health")
+    def health():
+        return jsonify({"status": "ok", "stored": app.store.count()})
+
+    @app.post("/identify")
+    def identify_upload():
+        upload = request.files.get("dtb")
+        if upload is None or not upload.filename:
+            return (
+                render_template(
+                    "index.html",
+                    stats=app.catalog.get("stats", {}),
+                    error="Please choose a DTB file to upload.",
+                ),
+                400,
+            )
+        data = upload.read()
+        try:
+            entry = app.store.store(data, os.path.basename(upload.filename))
+        except UploadTooLarge:
+            return (
+                render_template(
+                    "index.html",
+                    stats=app.catalog.get("stats", {}),
+                    error="That file is too large to be a device tree blob.",
+                ),
+                413,
+            )
+        except InvalidDtb:
+            return (
+                render_template(
+                    "index.html",
+                    stats=app.catalog.get("stats", {}),
+                    error="That file is not a valid device tree blob.",
+                ),
+                400,
+            )
+        return redirect(url_for("result", md5=entry["md5"]))
+
+    @app.get("/r/<md5>")
+    def result(md5):
+        built = _result(md5)
+        if built is None:
+            abort(404)
+        entry, result = built
+        return render_template("result.html", entry=entry, result=result)
+
+    @app.get("/r/<md5>/dts")
+    def result_dts(md5):
+        entry = app.store.get(md5)
+        if entry is None:
+            abort(404)
+        dtb_path = os.path.join(app.store.dtb_dir, md5 + ".dtb")
+        render_dts(md5, dtb_path)
+        text = read_dts(md5)
+        if text is None:
+            return ("Readable DTS is not available for this file.", 503, {"content-type": "text/plain"})
+        return (text, 200, {"content-type": "text/plain; charset=utf-8"})
+
+    return app
+
+
+def main():
+    app = create_app()
+    app.run(host="0.0.0.0", port=8000, debug=False)
+
+
+if __name__ == "__main__":
+    main()

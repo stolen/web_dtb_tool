@@ -1,0 +1,96 @@
+"""Central configuration: paths and tuning values.
+
+All paths are configurable through environment variables so the service can run
+against a different checkout or a different rule set without code changes.
+"""
+
+import os
+
+# Repository root (parent of the ``dtbid`` package).
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def _path(env_name, default):
+    return os.path.abspath(os.environ.get(env_name, default))
+
+
+# External tools / data reused from sibling projects.
+DTSPRETTY_DIR = _path("DTSPRETTY_DIR", "/home/stolen/soft/dtspretty")
+RULES_FILE = _path("DTBID_RULES_FILE", os.path.join(DTSPRETTY_DIR, "rk.yaml"))
+
+# In-repo inputs.
+USER_DTBS_DIR = _path("DTBID_USER_DTBS", os.path.join(ROOT, "user_dtbs"))
+FEEDBACK_DIR = _path("DTBID_FEEDBACK", os.path.join(ROOT, "dtb_feedback"))
+MAINLINE_DTS_DIR = _path(
+    "DTBID_MAINLINE_DTS",
+    os.path.join(ROOT, "rocknix-devices", "RK3326", "linux", "dts", "rockchip"),
+)
+
+# Generated catalog and reference data.
+DATA_DIR = _path("DTBID_DATA", os.path.join(ROOT, "data"))
+MAINLINE_PROFILES_FILE = os.path.join(DATA_DIR, "mainline_profiles.yaml")
+CATALOG_FILE = os.path.join(DATA_DIR, "catalog.json")
+
+# Runtime storage (uploads, fingerprints, rendered dts, index).
+VAR_DIR = _path("DTBID_VAR", os.path.join(ROOT, "var"))
+DTB_DIR = os.path.join(VAR_DIR, "dtbs")
+DTS_DIR = os.path.join(VAR_DIR, "dts")
+INDEX_DB = os.path.join(VAR_DIR, "index.sqlite3")
+
+# A DTBs are ~100K; 512K is a generous ceiling.
+MAX_UPLOAD_BYTES = int(os.environ.get("DTBID_MAX_UPLOAD_BYTES", 512 * 1024))
+
+# Similarity tuning.  See design.md - weights are refined after the first build.
+FEATURE_WEIGHTS = {
+    "panel.controller": 5.0,
+    "panel.reset.controller": 3.0,
+    "panel.reset.pin": 4.0,
+    "panel.reset.polarity": 2.0,
+    "panel.lanes": 4.0,
+    "panel.format": 1.0,
+    "panel.init_seq.hash": 3.0,
+    "panel.timings.clock_frequency": 2.0,
+    "panel.timings.hactive": 3.0,
+    "panel.timings.vactive": 3.0,
+    "joypad.family": 4.0,
+    "joypad.driver": 1.0,
+    "joypad.node": 0.5,
+    "joypad.amux_count": 2.0,
+    "joypad.adc_channels": 1.0,
+    "joypad.invert_absx": 1.0,
+    "joypad.invert_absy": 1.0,
+    "keys.adc_keys": 3.0,
+    "keys.gpio_keys_vol": 3.0,
+    "audio.codec": 2.0,
+    "audio.amp.present": 3.0,
+    "audio.hp_det.present": 2.0,
+    "wireless.chip": 2.0,
+    "memory.size_bytes": 2.0,
+    "root.compatible": 0.5,
+    "root.model": 0.5,
+}
+
+# Features that only exist on the stock/corpus side (in-tree mainline drivers
+# do not encode them).  Excluded from the mainline comparison pass.
+CORPUS_ONLY_FEATURES = {"panel.init_seq.hash"}
+
+# Features a mainline device tree can actually express.  The mainline pass
+# compares only this subset so the score is not diluted by stock-only fields
+# that mainline sources never carry (timings, lanes, memory, wireless, ...).
+MAINLINE_FEATURES = {
+    "panel.controller",
+    "panel.reset.controller",
+    "panel.reset.pin",
+    "panel.reset.polarity",
+    "joypad.family",
+    "keys.adc_keys",
+    "keys.gpio_keys_vol",
+    "root.compatible",
+}
+
+MAINLINE_WEIGHTS = {k: v for k, v in FEATURE_WEIGHTS.items() if k in MAINLINE_FEATURES}
+
+# Confidence thresholds.
+HIGH_SCORE = 0.80
+HIGH_MARGIN = 0.05
+MEDIUM_SCORE = 0.50

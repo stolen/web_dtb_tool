@@ -1,0 +1,178 @@
+# Reviewed mainline RK3326 device profiles (vocabulary tier "A").
+#
+# Each profile is derived from a device tree under
+# rocknix-devices/RK3326/linux/dts/rockchip/.  Only features we are confident
+# about are listed; matching compares only fields present on both sides, so
+# partial profiles are intentional.  `panel.controller` may be a list when a
+# device ships with more than one panel variant.
+soc: rk3326
+profiles:
+  - id: r36s
+    name: "Game Console R36S"
+    source: rk3326-gameconsole-r36s.dts
+    model: "Game Console R36S"
+    compatible: ["gameconsole,r35s", "gameconsole,r36s", "rockchip,rk3326"]
+    fingerprint:
+      panel:
+        present: true
+        controller: ["sitronix,st7703", "elida,kd35t133"]
+        reset: {controller: gpio3, pin: 16, polarity: active-low}
+      joypad: {present: true, family: singleadc}
+      keys: {present: true, adc_keys: false, gpio_keys_vol: true}
+
+  - id: r33s
+    name: "Game Console R33S"
+    source: rk3326-gameconsole-r33s.dts
+    model: "Game Console R33S"
+    compatible: ["gameconsole,r33s", "rockchip,rk3326"]
+    fingerprint:
+      panel:
+        present: true
+        controller: ["sitronix,st7703", "elida,kd35t133"]
+        reset: {controller: gpio3, pin: 16, polarity: active-low}
+      joypad: {present: true, family: singleadc}
+      keys: {present: true, adc_keys: false, gpio_keys_vol: true}
+
+  - id: eeclone
+    name: "Generic EE clone"
+    source: rk3326-gameconsole-eeclone.dts
+    model: "Generic EE clone"
+    compatible: ["gameconsole,eeclone", "rockchip,rk3326"]
+    fingerprint:
+      panel:
+        present: true
+        controller: ["sitronix,st7703", "magicx,xu10-panel"]
+        reset: {controller: gpio3, pin: 15, polarity: active-low}
+      joypad: {present: true, family: singleadc}
+
+  - id: odroid_go2
+    name: "ODROID-GO Advance"
+    source: rk3326-odroid-go2.dts
+    model: "ODROID-GO Advance"
+    compatible: ["hardkernel,rk3326-odroid-go2", "rockchip,rk3326"]
+    fingerprint:
+      panel:
+        present: true
+        controller: ["elida,kd35t133"]
+        reset: {controller: gpio3, pin: 16, polarity: active-low}
+      joypad: {present: true, family: odroidgo2}
+
+  - id: odroid_go2_v11
+    name: "ODROID-GO Advance Black Edition"
+    source: rk3326-odroid-go2-v11.dts
+    model: "ODROID-GO Advance Black Edition"
+    compatible: ["hardkernel,rk3326-odroid-go2-v11", "rockchip,rk3326"]
+    fingerprint:
+      panel:
+        present: true
+        controller: ["elida,kd35t133"]
+        reset: {controller: gpio3, pin: 9, polarity: active-low}
+      joypad: {present: true, family: legacy-rocknix}
+
+  - id: odroid_go3
+    name: "ODROID-GO Super"
+    source: rk3326-odroid-go3.dts
+    model: "ODROID-GO Super"
+    compatible: ["hardkernel,rk3326-odroid-go3", "rockchip,rk3326"]
+    fingerprint:
+      panel:
+        present: true
+        controller: ["elida,kd50t048a", "sitronix,st7701"]
+        reset: {controller: gpio3, pin: 16, polarity: active-high}
+      joypad: {present: true, family: singleadc}
+
+  - id: xu10
+    name: "MagicX XU10"
+    source: rk3326-magicx-xu10.dts
+    model: "MagicX XU10"
+    compatible: ["magicx,xu10", "rockchip,rk3326"]
+    fingerprint:
+      panel:
+        present: true
+        controller: ["sitronix,st7703", "magicx,xu10-panel"]
+        reset: {controller: gpio3, pin: 15, polarity: active-low}
+      joypad: {present: true, family: xu10}
+
+  - id: xu_mini_m
+    name: "MagicX XU Mini M"
+    source: rk3326-magicx-xu-mini-m.dts
+    model: "MagicX XU Mini M"
+    compatible: ["magicx,xu-mini-m", "rockchip,rk3326"]
+    fingerprint:
+      panel: {present: true}
+      joypad: {present: true, family: singleadc}
+
+  - id: rgb10
+    name: "Powkiddy RGB10"
+    source: rk3326-powkiddy-rgb10.dts
+    model: "Powkiddy RGB10"
+    compatible: ["powkiddy,rk3326-rgb10", "rockchip,rk3326"]
+    fingerprint:
+      panel: {present: true, controller: ["elida,kd35t133"]}
+      joypad: {present: true, family: legacy-rocknix}
+
+  - id: rgb10x
+    name: "Powkiddy RGB10X"
+    source: rk3326-powkiddy-rgb10x.dts
+    model: "Powkiddy RGB10X"
+    compatible: ["powkiddy,rk3326-rgb10x", "rockchip,rk3326"]
+    fingerprint:
+      panel: {present: true}
+      joypad: {present: true, family: singleadc}
+      keys: {present: true, adc_keys: false, gpio_keys_vol: true}
+
+  - id: rgb20s
+    name: "Powkiddy RGB20S"
+    source: rk3326-powkiddy-rgb20s.dts
+    model: "Powkiddy RGB20S"
+    compatible: ["powkiddy,rgb20s", "rockchip,rk3326"]
+    fingerprint:
+      panel: {present: true}
+      joypad: {present: true, family: singleadc}
+
+  - id: g350
+    name: "BatleXP G350"
+    source: rk3326-batlexp-g350.dts
+    model: "BatleXP G350"
+    compatible: ["batlexp,g350", "rockchip,rk3326"]
+    fingerprint:
+      panel:
+        present: true
+        reset: {controller: gpio3, pin: 16, polarity: active-low}
+      joypad: {present: true, family: singleadc}
+      keys: {present: true, adc_keys: false, gpio_keys_vol: true}
+
+  - id: rg351m
+    name: "Anbernic RG351M"
+    source: rk3326-anbernic-rg351m.dts
+    model: "Anbernic RG351M"
+    compatible: ["anbernic,rg351m", "rockchip,rk3326"]
+    fingerprint:
+      panel: {present: true, controller: ["elida,kd35t133"]}
+
+  - id: rg351v
+    name: "Anbernic RG351V"
+    source: rk3326-anbernic-rg351v.dts
+    model: "Anbernic RG351V"
+    compatible: ["anbernic,rg351v", "rockchip,rk3326"]
+    fingerprint:
+      panel: {present: true}
+
+  - id: gameforce_chi
+    name: "GameForce Chi"
+    source: rk3326-gameforce-chi.dts
+    model: "GameForce Chi"
+    compatible: ["gameforce,chi", "rockchip,rk3326"]
+    fingerprint:
+      panel: {present: true}
+
+  - id: gkd_pixel2
+    name: "GameKiddy GKD Pixel2"
+    source: rk3326s-gkd-pixel2.dts
+    model: "GameKiddy GKD Pixel2"
+    compatible: ["gamekiddy,gkd-pixel2", "rockchip,rk3326"]
+    fingerprint:
+      panel:
+        present: true
+        reset: {controller: gpio0, pin: 4, polarity: active-low}
+      joypad: {present: true, family: singleadc}

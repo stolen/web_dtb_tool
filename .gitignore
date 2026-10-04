@@ -1,0 +1,9 @@
+# OpenSpec service
+.venv/
+var/
+__pycache__/
+*.pyc
+.pytest_cache/
+/rocknix-devices
+/user_dtbs
+/dtb_feedback

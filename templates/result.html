@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}Result · {{ entry.md5[:12] }}{% endblock %}
+{% block content %}
+  <section class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap">
+      <div>
+        <h2 style="margin-bottom:6px">Closest supported device</h2>
+        {% if result.closest_supported %}
+          <div class="answer">
+            {{ result.closest_supported.name }}
+            <span class="sub">
+              similarity {{ '%.0f'|format(result.closest_supported.score * 100) }}%
+              · source <span class="mono">{{ result.closest_supported.source }}</span>
+            </span>
+          </div>
+        {% else %}
+          <div class="answer muted">No mainline profiles available</div>
+        {% endif %}
+      </div>
+      <span class="badge {{ result.confidence.level }}">{{ result.confidence.level }} confidence</span>
+    </div>
+    <p class="disclosure">
+      score {{ '%.2f'|format(result.confidence.score) }} ·
+      margin over next {{ '%.2f'|format(result.confidence.margin) }} ·
+      this is a similarity result, not a clone/original verdict.
+    </p>
+  </section>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Closest mainline devices</h2>
+      <table>
+        <thead><tr><th>Device</th><th>Score</th></tr></thead>
+        <tbody>
+        {% for item in result.mainline %}
+          <tr>
+            <td>{{ item.name }}<br><span class="muted small mono">{{ item.source }}</span></td>
+            <td class="score">{{ '%.2f'|format(item.score) }}
+              <div class="bar"><span style="width: {{ (item.score * 100)|round(1) }}%"></span></div>
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>Community names</h2>
+      {% if result.community %}
+        <div class="tags">
+          {% for name in result.community %}
+            <span class="tag-pill">{{ name.name }}</span>
+          {% endfor %}
+        </div>
+        <p class="disclosure">Names come from user feedback for nearby DTBs. Descriptive only.</p>
+      {% else %}
+        <p class="muted">No community labels for nearby devices.</p>
+      {% endif %}
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>Evidence vs. closest supported device</h2>
+    <div class="grid">
+      <div>
+        <h2 style="color:var(--good)">Matches</h2>
+        <ul class="clean small">
+          {% for d in result.evidence.matches %}
+            <li><span class="mono">{{ d.field }}</span> = <span class="mono">{{ d.query }}</span></li>
+          {% else %}
+            <li class="muted">no shared matching features</li>
+          {% endfor %}
+        </ul>
+      </div>
+      <div>
+        <h2 style="color:var(--mid)">Differs</h2>
+        <ul class="clean small">
+          {% for d in result.evidence.differs %}
+            <li>
+              <span class="mono">{{ d.field }}</span>:
+              yours <span class="mono">{{ d.query }}</span>,
+              reference <span class="mono">{{ d.reference }}</span>
+            </li>
+          {% else %}
+            <li class="muted">no differing shared features</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Nearby uploaded devices</h2>
+    <table>
+      <thead><tr><th>DTB</th><th>Labels</th><th>Score</th></tr></thead>
+      <tbody>
+      {% for n in result.neighbors %}
+        <tr>
+          <td class="mono">{{ n.dtb or n.md5 }}</td>
+          <td>{% for label in n.labels %}<span class="tag-pill">{{ label }}</span> {% endfor %}</td>
+          <td class="score">{{ '%.2f'|format(n.score) }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>Explore the technology</h2>
+    <p class="small">
+      Fingerprinted as <span class="mono">{{ entry.md5 }}</span>
+      ({{ entry.filename }}, {{ entry.size }} bytes).
+    </p>
+    <p><a href="{{ url_for('result_dts', md5=entry.md5) }}">View readable, reference-resolved device tree &rarr;</a></p>
+  </section>
+{% endblock %}

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block content %}
+  <section class="card hero">
+    <h1>What handheld is this DTB for?</h1>
+    <p>
+      Upload a <strong>stock</strong> device tree blob and we will fingerprint its
+      panel, joypad, audio, and keys, then show the closest known device and why.
+    </p>
+
+    {% if error %}<div class="error" style="margin-top:18px">{{ error }}</div>{% endif %}
+
+    <form class="upload" method="post" action="{{ url_for('identify_upload') }}" enctype="multipart/form-data">
+      <input type="file" name="dtb" accept=".dtb,application/octet-stream" required>
+      <button type="submit">Identify device</button>
+    </form>
+    <p class="disclosure">
+      Uploaded DTBs are stored (content-addressed by md5) so the reference set can
+      grow and past results stay retrievable. No account is required.
+    </p>
+  </section>
+
+  <section class="card">
+    <h2>Reference set</h2>
+    <div class="grid">
+      <ul class="clean small">
+        <li><strong>{{ stats.mainline_profiles or 0 }}</strong> mainline device profiles</li>
+        <li><strong>{{ stats.mainline_sources_found or 0 }}</strong> profile sources found on disk</li>
+        <li><strong>{{ stats.labeled_dtbs or 0 }}</strong> DTBs with community labels</li>
+      </ul>
+      <ul class="clean small">
+        <li><strong>{{ stats.distinct_community_names or 0 }}</strong> distinct community names</li>
+        <li><strong>{{ stats.reports or 0 }}</strong> feedback reports parsed</li>
+        <li><strong>{{ stats.skipped_junk or 0 }}</strong> junk labels skipped</li>
+      </ul>
+    </div>
+  </section>
+{% endblock %}
