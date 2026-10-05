@@ -61,6 +61,8 @@ def main(argv=None):
         print(f"parse failures: {len(failures)}")
         for filename, reason in failures[:20]:
             print(f"  - {filename}: {reason}")
+        backfilled = store.backfill_features()
+        print(f"backfilled feature sets for {backfilled} DTBs")
         print(f"store contains {store.count()} unique DTBs")
         store.close()
 
@@ -69,7 +71,11 @@ def main(argv=None):
     stats = catalog["stats"]
     print(f"catalog written to {path}")
     print(
-        "  mainline profiles: {mainline_profiles} "
+        "  reference families: {families} "
+        "(reference DTBs: {reference_dtbs}, variants: {variant_dtbs})".format(**stats)
+    )
+    print(
+        "  mainline targets: {mainline_targets} "
         "(sources found: {mainline_sources_found})".format(**stats)
     )
     print(

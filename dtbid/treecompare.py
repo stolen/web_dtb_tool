@@ -1,0 +1,99 @@
+"""Canonical device-tree comparison: feature sets, deviation sets, similarity.
+
+Builds on :mod:`dtbid.dtbtree`, which parses a DTB into a canonically
+dereferenced tree whose phandle references are symbolic and whose rule-mapped
+values are restored.  Every comparison here is set logic over those canonical
+tokens, so results are deterministic and independent of phandle allocation
+order.
+
+Three granularities share one kernel:
+
+* family selection - coverage/overlap of a query against a reference tree;
+* candidate retrieval - Jaccard over deviation sets against a family reference;
+* precise score - Jaccard over full feature sets.
+"""
+
+from .dtbtree import coverage as _coverage
+from .dtbtree import feature_set, parse_tree
+
+__all__ = [
+    "attribute_diff",
+    "attribute_name",
+    "canonical_tokens",
+    "deviation_set",
+    "deviation_similarity",
+    "feature_similarity",
+    "parse_tree",
+    "tree_coverage",
+    "tree_similarity",
+]
+
+
+def attribute_name(token):
+    """Reduce a canonical feature token to the attribute name it identifies."""
+    if token.startswith("prop:"):
+        return token.rsplit("=", 1)[0]
+    return token
+
+
+def canonical_tokens(tree):
+    """Return the canonical feature set for a parsed tree."""
+    return feature_set(tree)
+
+
+def deviation_set(query, reference):
+    """Attribute names that differ between two trees.
+
+    A name is included when it is present on only one side, or present on both
+    with a different canonical value.
+    """
+    return {attribute_name(token) for token in (feature_set(query) ^ feature_set(reference))}
+
+
+def _jaccard(a, b):
+    union = a | b
+    if not union:
+        return 1.0
+    return len(a & b) / len(union)
+
+
+def deviation_similarity(a, b):
+    """Jaccard similarity between two deviation sets."""
+    return _jaccard(a, b)
+
+
+def tree_similarity(query, reference):
+    """Jaccard similarity between two canonical trees' feature sets."""
+    return _jaccard(feature_set(query), feature_set(reference))
+
+
+def feature_similarity(a, b):
+    """Jaccard similarity between two already-computed feature sets."""
+    return _jaccard(a, b)
+
+
+def tree_coverage(query, reference):
+    """Fraction of the query's canonical features present in the reference."""
+    return _coverage(query, reference)
+
+
+def attribute_diff(query, reference, limit=None):
+    """Added, changed, and removed attribute names between two trees.
+
+    Returned for evidence; values are carried as the canonical token so the
+    caller can render the query's value alongside the reference's.
+    """
+    q_tokens = feature_set(query)
+    r_tokens = feature_set(reference)
+    q_names = {attribute_name(token): token for token in q_tokens}
+    r_names = {attribute_name(token): token for token in r_tokens}
+    added = sorted(name for name in q_names if name not in r_names)
+    removed = sorted(name for name in r_names if name not in q_names)
+    changed = sorted(
+        name
+        for name in q_names.keys() & r_names.keys()
+        if q_names[name] != r_names[name]
+    )
+    if limit:
+        added, changed, removed = added[:limit], changed[:limit], removed[:limit]
+    return {"added": added, "changed": changed, "removed": removed}

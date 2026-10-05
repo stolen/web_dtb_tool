@@ -1,17 +1,26 @@
-"""Similarity matching and evidence generation.
+"""Vendor-reference matching: family -> deviation -> precise score.
 
-Two passes (see design.md):
-
-* corpus pass - full fingerprint including stock-only fields such as the panel
-  init-sequence identity; finds the nearest uploaded devices and their labels.
-* mainline pass - shared-feature subset; finds the closest supported device.
+See design.md.  The coarse fingerprint prefilters candidate families;
+structural tree comparison confirms the family; deviation-set similarity
+retrieves candidate variants; the precise full-tree score ranks them.  The
+actionable answer is the selected family's declared mainline target.
 """
 
-from collections import Counter
-
 from . import config
+from .fingerprint import fingerprint_from_dtb_bytes
+from .treecompare import (
+    attribute_diff,
+    canonical_tokens,
+    deviation_set,
+    deviation_similarity,
+    feature_similarity,
+    tree_coverage,
+    tree_similarity,
+)
+from .vendorrefs import family_trees, load_manifest
 
 _MISSING = object()
+_REFERENCE_FP_CACHE = {}
 
 
 def get_path(fingerprint, path):
@@ -44,9 +53,9 @@ def compare_value(a, b):
 
 
 def similarity(query, reference, weights=None, exclude=()):
-    """Weighted feature similarity plus per-field detail.
+    """Weighted coarse-fingerprint similarity, used only to prefilter families.
 
-    The denominator is the weight of every feature the *query* exhibits, so a
+    The denominator is the weight of every feature the query exhibits, so a
     sparse reference profile cannot win by simply not specifying features the
     query has.  A feature the reference omits counts as a miss.
     """
@@ -81,23 +90,32 @@ def similarity(query, reference, weights=None, exclude=()):
     return score, details
 
 
-def rank(query, entries, weights=None, exclude=()):
-    weights = weights or config.FEATURE_WEIGHTS
-    ranked = []
-    for entry in entries:
-        score, details = similarity(query, entry["fingerprint"], weights, exclude)
-        ranked.append({**entry, "score": score, "details": details})
-    ranked.sort(key=lambda item: (-item["score"], str(item.get("id", ""))))
-    return ranked
+def _reference_fingerprint(path):
+    cached = _REFERENCE_FP_CACHE.get(path)
+    if cached is not None:
+        return cached
+    with open(path, "rb") as handle:
+        fingerprint = fingerprint_from_dtb_bytes(handle.read())
+    _REFERENCE_FP_CACHE[path] = fingerprint
+    return fingerprint
 
 
-def _confidence(mainline_ranked):
-    if not mainline_ranked:
+def _target_index(catalog):
+    return {target["id"]: target for target in catalog.get("mainline_targets", [])}
+
+
+def _confidence(selected, ranked):
+    if selected is None:
         return {"level": "low", "score": 0.0, "margin": 0.0}
-    top = mainline_ranked[0]["score"]
-    second = mainline_ranked[1]["score"] if len(mainline_ranked) > 1 else 0.0
+    top = selected["score"]
+    others = [
+        item["score"] for item in ranked if item["family"]["id"] != selected["family"]["id"]
+    ]
+    second = max(others) if others else 0.0
     margin = top - second
-    if top >= config.HIGH_SCORE and margin >= config.HIGH_MARGIN:
+    if selected["coverage"] < config.FAMILY_COVERAGE_FLOOR:
+        level = "low"
+    elif top >= config.HIGH_SCORE and margin >= config.HIGH_MARGIN:
         level = "high"
     elif top >= config.MEDIUM_SCORE:
         level = "medium"
@@ -106,88 +124,114 @@ def _confidence(mainline_ranked):
     return {"level": level, "score": round(top, 4), "margin": round(margin, 4)}
 
 
-def _evidence(details):
-    specified = [d for d in details if d.get("reference_present")]
-    matches = [d for d in specified if d["match"] >= 0.999]
-    differs = [d for d in specified if d["match"] < 0.999]
-    matches.sort(key=lambda d: (-d["weight"], d["field"]))
-    differs.sort(key=lambda d: (-d["weight"], d["field"]))
-    return {"matches": matches, "differs": differs}
+def _family_result(item, catalog):
+    family = item["family"]
+    return {
+        "id": family["id"],
+        "names": list(family["names"]),
+        "mainline_target": family["mainline_target"],
+        "target": _target_index(catalog).get(family["mainline_target"]),
+        "score": round(item["score"], 4),
+        "coverage": round(item["coverage"], 4),
+        "evidence": item["evidence"],
+    }
 
 
-def _community_ranking(corpus_ranked, catalog, top_n):
-    scores = Counter()
-    for neighbor in corpus_ranked[: max(top_n, 5)]:
-        entry = (catalog.get("community_labels") or {}).get(neighbor["id"]) or {}
-        for name, count in (entry.get("names") or {}).items():
-            scores[name] += count * max(neighbor["score"], 0.01)
-    return [
-        {"name": name, "score": round(score, 4)}
-        for name, score in scores.most_common(8)
-    ]
-
-
-def identify(query_fingerprint, corpus_fingerprints, catalog, top_n=5, weights=None):
-    """Match a fingerprint against corpus devices and mainline profiles."""
-    weights = weights or config.FEATURE_WEIGHTS
-
-    corpus_entries = [
-        {"id": md5, "fingerprint": fp} for md5, fp in (corpus_fingerprints or {}).items()
-    ]
-    corpus_ranked = rank(query_fingerprint, corpus_entries, weights)
-
-    mainline_entries = []
-    for profile in catalog.get("mainline_profiles", []):
-        mainline_entries.append(
+def _neighbors(query_features, catalog, corpus_features, top_n):
+    labels = catalog.get("community_labels") or {}
+    ranked = []
+    for md5, features in (corpus_features or {}).items():
+        ranked.append(
             {
-                "id": profile["id"],
-                "name": profile["name"],
-                "source": profile.get("source"),
-                "compatible": profile.get("compatible", []),
-                "fingerprint": profile.get("fingerprint", {}),
+                "md5": md5,
+                "score": round(feature_similarity(query_features, features), 4),
             }
         )
-    mainline_ranked = rank(
-        query_fingerprint, mainline_entries, config.MAINLINE_WEIGHTS
-    )
+    ranked.sort(key=lambda item: (-item["score"], item["md5"]))
+    result = []
+    for item in ranked[:top_n]:
+        entry = labels.get(item["md5"]) or {}
+        result.append(
+            {
+                "md5": item["md5"],
+                "dtb": entry.get("dtb"),
+                "labels": list((entry.get("names") or {}).keys()),
+                "score": item["score"],
+            }
+        )
+    return result
 
-    communities = _community_ranking(corpus_ranked, catalog, top_n)
-    closest = mainline_ranked[0] if mainline_ranked else None
-    evidence = _evidence(closest["details"]) if closest else {"matches": [], "differs": []}
+
+def identify(
+    query_tree,
+    query_fingerprint,
+    catalog,
+    families=None,
+    corpus_features=None,
+    top_n=5,
+    candidate_limit=None,
+):
+    """Match a canonical query tree against vendor reference families."""
+    families = families if families is not None else load_manifest()
+    candidate_limit = candidate_limit or config.DEVIATION_CANDIDATE_LIMIT
+    query_features = canonical_tokens(query_tree)
+
+    prefiltered = []
+    for family in families:
+        reference_fingerprint = _reference_fingerprint(family["reference"])
+        score, _ = similarity(query_fingerprint, reference_fingerprint)
+        prefiltered.append((score, family))
+    prefiltered.sort(key=lambda item: (-item[0], item[1]["id"]))
+    shortlist = [family for _, family in prefiltered[: config.FAMILY_PREFILTER_SIZE]]
+    if not shortlist:
+        shortlist = [family for _, family in prefiltered]
+
+    items = []
+    for family in shortlist:
+        reference_tree, variants = family_trees(family)
+        coverage = tree_coverage(query_tree, reference_tree)
+        query_deviation = deviation_set(query_tree, reference_tree)
+        candidates = []
+        for path, variant_tree in variants:
+            variant_deviation = deviation_set(variant_tree, reference_tree)
+            candidates.append(
+                {
+                    "path": path,
+                    "deviation_similarity": deviation_similarity(
+                        query_deviation, variant_deviation
+                    ),
+                    "score": tree_similarity(query_tree, variant_tree),
+                }
+            )
+        candidates.sort(key=lambda c: (-c["deviation_similarity"], -c["score"], c["path"]))
+        if candidates:
+            best = max(candidates, key=lambda c: (c["score"], -c["deviation_similarity"]))
+            precise = best["score"]
+            evidence_tree = next(tree for path, tree in variants if path == best["path"])
+            variant = {"path": best["path"], "score": round(precise, 4)}
+        else:
+            precise = tree_similarity(query_tree, reference_tree)
+            evidence_tree = reference_tree
+            variant = None
+        items.append(
+            {
+                "family": family,
+                "coverage": coverage,
+                "score": precise,
+                "evidence": attribute_diff(query_tree, evidence_tree),
+                "variant": variant,
+                "candidates": candidates[:candidate_limit],
+            }
+        )
+
+    ranked = sorted(items, key=lambda item: (-item["score"], item["family"]["id"]))
+    selected = ranked[0] if ranked else None
 
     return {
-        "confidence": _confidence(mainline_ranked),
-        "closest_supported": (
-            {
-                "id": closest["id"],
-                "name": closest["name"],
-                "source": closest.get("source"),
-                "score": round(closest["score"], 4),
-            }
-            if closest
-            else None
-        ),
-        "mainline": [
-            {
-                "id": item["id"],
-                "name": item["name"],
-                "source": item.get("source"),
-                "score": round(item["score"], 4),
-                "evidence": _evidence(item["details"]),
-            }
-            for item in mainline_ranked[:top_n]
-        ],
-        "community": communities,
-        "neighbors": [
-            {
-                "md5": item["id"],
-                "dtb": (catalog.get("community_labels", {}).get(item["id"]) or {}).get("dtb"),
-                "labels": list(
-                    ((catalog.get("community_labels", {}).get(item["id"]) or {}).get("names") or {}).keys()
-                ),
-                "score": round(item["score"], 4),
-            }
-            for item in corpus_ranked[:top_n]
-        ],
-        "evidence": evidence,
+        "confidence": _confidence(selected, ranked),
+        "family": _family_result(selected, catalog) if selected else None,
+        "families": [_family_result(item, catalog) for item in ranked[:top_n]],
+        "variant": selected["variant"] if selected else None,
+        "evidence": selected["evidence"] if selected else {"added": [], "changed": [], "removed": []},
+        "neighbors": _neighbors(query_features, catalog, corpus_features, top_n),
     }

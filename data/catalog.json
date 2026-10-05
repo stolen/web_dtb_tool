@@ -376,456 +376,126 @@
       }
     }
   },
-  "mainline_profiles": [
+  "family_ids": [
+    "k36",
+    "r36s",
+    "odroid_go2",
+    "rgb20s",
+    "xu10",
+    "gkd_pixel2",
+    "rg351v"
+  ],
+  "mainline_targets": [
     {
-      "compatible": [
-        "gameconsole,r35s",
-        "gameconsole,r36s",
-        "rockchip,rk3326"
-      ],
-      "fingerprint": {
-        "joypad": {
-          "family": "singleadc",
-          "present": true
-        },
-        "keys": {
-          "adc_keys": false,
-          "gpio_keys_vol": true,
-          "present": true
-        },
-        "panel": {
-          "controller": [
-            "sitronix,st7703",
-            "elida,kd35t133"
-          ],
-          "present": true,
-          "reset": {
-            "controller": "gpio3",
-            "pin": 16,
-            "polarity": "active-low"
-          }
-        }
-      },
       "id": "r36s",
-      "model": "Game Console R36S",
       "name": "Game Console R36S",
-      "soc": "rk3326",
       "source": "rk3326-gameconsole-r36s.dts",
-      "source_exists": true,
-      "source_path": "/home/stolen/soft/web_dtb_tool/rocknix-devices/RK3326/linux/dts/rockchip/rk3326-gameconsole-r36s.dts"
+      "source_exists": true
     },
     {
-      "compatible": [
-        "gameconsole,r33s",
-        "rockchip,rk3326"
-      ],
-      "fingerprint": {
-        "joypad": {
-          "family": "singleadc",
-          "present": true
-        },
-        "keys": {
-          "adc_keys": false,
-          "gpio_keys_vol": true,
-          "present": true
-        },
-        "panel": {
-          "controller": [
-            "sitronix,st7703",
-            "elida,kd35t133"
-          ],
-          "present": true,
-          "reset": {
-            "controller": "gpio3",
-            "pin": 16,
-            "polarity": "active-low"
-          }
-        }
-      },
       "id": "r33s",
-      "model": "Game Console R33S",
       "name": "Game Console R33S",
-      "soc": "rk3326",
       "source": "rk3326-gameconsole-r33s.dts",
-      "source_exists": true,
-      "source_path": "/home/stolen/soft/web_dtb_tool/rocknix-devices/RK3326/linux/dts/rockchip/rk3326-gameconsole-r33s.dts"
+      "source_exists": true
     },
     {
-      "compatible": [
-        "gameconsole,eeclone",
-        "rockchip,rk3326"
-      ],
-      "fingerprint": {
-        "joypad": {
-          "family": "singleadc",
-          "present": true
-        },
-        "panel": {
-          "controller": [
-            "sitronix,st7703",
-            "magicx,xu10-panel"
-          ],
-          "present": true,
-          "reset": {
-            "controller": "gpio3",
-            "pin": 15,
-            "polarity": "active-low"
-          }
-        }
-      },
       "id": "eeclone",
-      "model": "Generic EE clone",
       "name": "Generic EE clone",
-      "soc": "rk3326",
       "source": "rk3326-gameconsole-eeclone.dts",
-      "source_exists": true,
-      "source_path": "/home/stolen/soft/web_dtb_tool/rocknix-devices/RK3326/linux/dts/rockchip/rk3326-gameconsole-eeclone.dts"
+      "source_exists": true
     },
     {
-      "compatible": [
-        "hardkernel,rk3326-odroid-go2",
-        "rockchip,rk3326"
-      ],
-      "fingerprint": {
-        "joypad": {
-          "family": "odroidgo2",
-          "present": true
-        },
-        "panel": {
-          "controller": [
-            "elida,kd35t133"
-          ],
-          "present": true,
-          "reset": {
-            "controller": "gpio3",
-            "pin": 16,
-            "polarity": "active-low"
-          }
-        }
-      },
       "id": "odroid_go2",
-      "model": "ODROID-GO Advance",
       "name": "ODROID-GO Advance",
-      "soc": "rk3326",
       "source": "rk3326-odroid-go2.dts",
-      "source_exists": true,
-      "source_path": "/home/stolen/soft/web_dtb_tool/rocknix-devices/RK3326/linux/dts/rockchip/rk3326-odroid-go2.dts"
+      "source_exists": true
     },
     {
-      "compatible": [
-        "hardkernel,rk3326-odroid-go2-v11",
-        "rockchip,rk3326"
-      ],
-      "fingerprint": {
-        "joypad": {
-          "family": "legacy-rocknix",
-          "present": true
-        },
-        "panel": {
-          "controller": [
-            "elida,kd35t133"
-          ],
-          "present": true,
-          "reset": {
-            "controller": "gpio3",
-            "pin": 9,
-            "polarity": "active-low"
-          }
-        }
-      },
       "id": "odroid_go2_v11",
-      "model": "ODROID-GO Advance Black Edition",
       "name": "ODROID-GO Advance Black Edition",
-      "soc": "rk3326",
       "source": "rk3326-odroid-go2-v11.dts",
-      "source_exists": true,
-      "source_path": "/home/stolen/soft/web_dtb_tool/rocknix-devices/RK3326/linux/dts/rockchip/rk3326-odroid-go2-v11.dts"
+      "source_exists": true
     },
     {
-      "compatible": [
-        "hardkernel,rk3326-odroid-go3",
-        "rockchip,rk3326"
-      ],
-      "fingerprint": {
-        "joypad": {
-          "family": "singleadc",
-          "present": true
-        },
-        "panel": {
-          "controller": [
-            "elida,kd50t048a",
-            "sitronix,st7701"
-          ],
-          "present": true,
-          "reset": {
-            "controller": "gpio3",
-            "pin": 16,
-            "polarity": "active-high"
-          }
-        }
-      },
       "id": "odroid_go3",
-      "model": "ODROID-GO Super",
       "name": "ODROID-GO Super",
-      "soc": "rk3326",
       "source": "rk3326-odroid-go3.dts",
-      "source_exists": true,
-      "source_path": "/home/stolen/soft/web_dtb_tool/rocknix-devices/RK3326/linux/dts/rockchip/rk3326-odroid-go3.dts"
+      "source_exists": true
     },
     {
-      "compatible": [
-        "magicx,xu10",
-        "rockchip,rk3326"
-      ],
-      "fingerprint": {
-        "joypad": {
-          "family": "xu10",
-          "present": true
-        },
-        "panel": {
-          "controller": [
-            "sitronix,st7703",
-            "magicx,xu10-panel"
-          ],
-          "present": true,
-          "reset": {
-            "controller": "gpio3",
-            "pin": 15,
-            "polarity": "active-low"
-          }
-        }
-      },
       "id": "xu10",
-      "model": "MagicX XU10",
       "name": "MagicX XU10",
-      "soc": "rk3326",
       "source": "rk3326-magicx-xu10.dts",
-      "source_exists": true,
-      "source_path": "/home/stolen/soft/web_dtb_tool/rocknix-devices/RK3326/linux/dts/rockchip/rk3326-magicx-xu10.dts"
+      "source_exists": true
     },
     {
-      "compatible": [
-        "magicx,xu-mini-m",
-        "rockchip,rk3326"
-      ],
-      "fingerprint": {
-        "joypad": {
-          "family": "singleadc",
-          "present": true
-        },
-        "panel": {
-          "present": true
-        }
-      },
       "id": "xu_mini_m",
-      "model": "MagicX XU Mini M",
       "name": "MagicX XU Mini M",
-      "soc": "rk3326",
       "source": "rk3326-magicx-xu-mini-m.dts",
-      "source_exists": true,
-      "source_path": "/home/stolen/soft/web_dtb_tool/rocknix-devices/RK3326/linux/dts/rockchip/rk3326-magicx-xu-mini-m.dts"
+      "source_exists": true
     },
     {
-      "compatible": [
-        "powkiddy,rk3326-rgb10",
-        "rockchip,rk3326"
-      ],
-      "fingerprint": {
-        "joypad": {
-          "family": "legacy-rocknix",
-          "present": true
-        },
-        "panel": {
-          "controller": [
-            "elida,kd35t133"
-          ],
-          "present": true
-        }
-      },
       "id": "rgb10",
-      "model": "Powkiddy RGB10",
       "name": "Powkiddy RGB10",
-      "soc": "rk3326",
       "source": "rk3326-powkiddy-rgb10.dts",
-      "source_exists": true,
-      "source_path": "/home/stolen/soft/web_dtb_tool/rocknix-devices/RK3326/linux/dts/rockchip/rk3326-powkiddy-rgb10.dts"
+      "source_exists": true
     },
     {
-      "compatible": [
-        "powkiddy,rk3326-rgb10x",
-        "rockchip,rk3326"
-      ],
-      "fingerprint": {
-        "joypad": {
-          "family": "singleadc",
-          "present": true
-        },
-        "keys": {
-          "adc_keys": false,
-          "gpio_keys_vol": true,
-          "present": true
-        },
-        "panel": {
-          "present": true
-        }
-      },
       "id": "rgb10x",
-      "model": "Powkiddy RGB10X",
       "name": "Powkiddy RGB10X",
-      "soc": "rk3326",
       "source": "rk3326-powkiddy-rgb10x.dts",
-      "source_exists": true,
-      "source_path": "/home/stolen/soft/web_dtb_tool/rocknix-devices/RK3326/linux/dts/rockchip/rk3326-powkiddy-rgb10x.dts"
+      "source_exists": true
     },
     {
-      "compatible": [
-        "powkiddy,rgb20s",
-        "rockchip,rk3326"
-      ],
-      "fingerprint": {
-        "joypad": {
-          "family": "singleadc",
-          "present": true
-        },
-        "panel": {
-          "present": true
-        }
-      },
       "id": "rgb20s",
-      "model": "Powkiddy RGB20S",
       "name": "Powkiddy RGB20S",
-      "soc": "rk3326",
       "source": "rk3326-powkiddy-rgb20s.dts",
-      "source_exists": true,
-      "source_path": "/home/stolen/soft/web_dtb_tool/rocknix-devices/RK3326/linux/dts/rockchip/rk3326-powkiddy-rgb20s.dts"
+      "source_exists": true
     },
     {
-      "compatible": [
-        "batlexp,g350",
-        "rockchip,rk3326"
-      ],
-      "fingerprint": {
-        "joypad": {
-          "family": "singleadc",
-          "present": true
-        },
-        "keys": {
-          "adc_keys": false,
-          "gpio_keys_vol": true,
-          "present": true
-        },
-        "panel": {
-          "present": true,
-          "reset": {
-            "controller": "gpio3",
-            "pin": 16,
-            "polarity": "active-low"
-          }
-        }
-      },
       "id": "g350",
-      "model": "BatleXP G350",
       "name": "BatleXP G350",
-      "soc": "rk3326",
       "source": "rk3326-batlexp-g350.dts",
-      "source_exists": true,
-      "source_path": "/home/stolen/soft/web_dtb_tool/rocknix-devices/RK3326/linux/dts/rockchip/rk3326-batlexp-g350.dts"
+      "source_exists": true
     },
     {
-      "compatible": [
-        "anbernic,rg351m",
-        "rockchip,rk3326"
-      ],
-      "fingerprint": {
-        "panel": {
-          "controller": [
-            "elida,kd35t133"
-          ],
-          "present": true
-        }
-      },
       "id": "rg351m",
-      "model": "Anbernic RG351M",
       "name": "Anbernic RG351M",
-      "soc": "rk3326",
       "source": "rk3326-anbernic-rg351m.dts",
-      "source_exists": true,
-      "source_path": "/home/stolen/soft/web_dtb_tool/rocknix-devices/RK3326/linux/dts/rockchip/rk3326-anbernic-rg351m.dts"
+      "source_exists": true
     },
     {
-      "compatible": [
-        "anbernic,rg351v",
-        "rockchip,rk3326"
-      ],
-      "fingerprint": {
-        "panel": {
-          "present": true
-        }
-      },
       "id": "rg351v",
-      "model": "Anbernic RG351V",
       "name": "Anbernic RG351V",
-      "soc": "rk3326",
       "source": "rk3326-anbernic-rg351v.dts",
-      "source_exists": true,
-      "source_path": "/home/stolen/soft/web_dtb_tool/rocknix-devices/RK3326/linux/dts/rockchip/rk3326-anbernic-rg351v.dts"
+      "source_exists": true
     },
     {
-      "compatible": [
-        "gameforce,chi",
-        "rockchip,rk3326"
-      ],
-      "fingerprint": {
-        "panel": {
-          "present": true
-        }
-      },
       "id": "gameforce_chi",
-      "model": "GameForce Chi",
       "name": "GameForce Chi",
-      "soc": "rk3326",
       "source": "rk3326-gameforce-chi.dts",
-      "source_exists": true,
-      "source_path": "/home/stolen/soft/web_dtb_tool/rocknix-devices/RK3326/linux/dts/rockchip/rk3326-gameforce-chi.dts"
+      "source_exists": true
     },
     {
-      "compatible": [
-        "gamekiddy,gkd-pixel2",
-        "rockchip,rk3326"
-      ],
-      "fingerprint": {
-        "joypad": {
-          "family": "singleadc",
-          "present": true
-        },
-        "panel": {
-          "present": true,
-          "reset": {
-            "controller": "gpio0",
-            "pin": 4,
-            "polarity": "active-low"
-          }
-        }
-      },
       "id": "gkd_pixel2",
-      "model": "GameKiddy GKD Pixel2",
       "name": "GameKiddy GKD Pixel2",
-      "soc": "rk3326",
       "source": "rk3326s-gkd-pixel2.dts",
-      "source_exists": true,
-      "source_path": "/home/stolen/soft/web_dtb_tool/rocknix-devices/RK3326/linux/dts/rockchip/rk3326s-gkd-pixel2.dts"
+      "source_exists": true
     }
   ],
   "soc": "rk3326",
   "stats": {
     "distinct_community_names": 90,
+    "families": 7,
     "labeled_dtbs": 57,
     "labeled_reports": 132,
-    "mainline_profiles": 16,
     "mainline_sources_found": 16,
+    "mainline_targets": 16,
+    "reference_dtbs": 7,
     "reports": 141,
     "skipped_junk": 6,
-    "skipped_reports": 3
+    "skipped_reports": 3,
+    "variant_dtbs": 27
   },
-  "version": 1
+  "version": 2
 }

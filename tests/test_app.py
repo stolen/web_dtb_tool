@@ -47,12 +47,12 @@ def test_result_page_keeps_upload_control(tmp_path, catalog):
     store.close()
 
 
-def test_result_has_collapsible_evidence_per_mainline_device(tmp_path, catalog):
+def test_result_has_collapsible_evidence_per_family(tmp_path, catalog):
     client, store = make_client(tmp_path, catalog)
     md5 = store.md5_of(fixture_bytes("k36_st7703.dtb"))
     body = client.get(f"/r/{md5}").get_data(as_text=True)
     devices = body.count('<li class="device">')
-    panels = body.count("Evidence vs. this device")
+    panels = body.count("DTS diff vs. this family")
     assert devices >= 1
     assert devices == panels
     assert '<details class="evidence" open' not in body
@@ -96,7 +96,7 @@ def test_valid_upload_reaches_result(tmp_path, catalog):
     assert page.status_code == 200
     body = page.get_data(as_text=True)
     assert "Game Console R" in body
-    assert "Evidence" in body
+    assert "DTS diff" in body
     assert "confidence" in body.lower()
     store.close()
 
@@ -106,7 +106,7 @@ def test_result_retrievable_without_reupload(tmp_path, catalog):
     md5 = store.md5_of(fixture_bytes("k36_st7703.dtb"))
     response = client.get(f"/r/{md5}")
     assert response.status_code == 200
-    assert "Closest supported device" in response.get_data(as_text=True)
+    assert "Matched reference family" in response.get_data(as_text=True)
     store.close()
 
 
@@ -145,4 +145,34 @@ def test_readable_dts_json_reports_base(tmp_path, catalog):
     assert '#include "rk3326.dtsi"' in payload["text"]
     assert 'class="t-directive"' in payload["html"]
     assert 'class="t-ref"' in payload["html"]
+    store.close()
+
+
+def test_diff_endpoint_returns_side_by_side_texts(tmp_path, catalog):
+    client, store = make_client(tmp_path, catalog)
+    md5 = store.md5_of(fixture_bytes("k36_st7703.dtb"))
+    response = client.get(f"/r/{md5}/diff.json?family=k36")
+    assert response.status_code == 200
+    payload = response.get_json()
+    assert payload["left"]["path"]
+    assert payload["left"]["text"]
+    assert payload["right"]["label"]
+    assert payload["right"]["text"]
+    store.close()
+
+
+def test_result_page_loads_diff2html_assets(tmp_path, catalog):
+    client, store = make_client(tmp_path, catalog)
+    md5 = store.md5_of(fixture_bytes("k36_st7703.dtb"))
+    body = client.get(f"/r/{md5}").get_data(as_text=True)
+    assert "vendor/diff.min.js" in body
+    assert "vendor/diff2html.min.js" in body
+    assert "vendor/diff2html.min.css" in body
+    store.close()
+
+
+def test_diff_endpoint_unknown_family_is_404(tmp_path, catalog):
+    client, store = make_client(tmp_path, catalog)
+    md5 = store.md5_of(fixture_bytes("k36_st7703.dtb"))
+    assert client.get(f"/r/{md5}/diff.json?family=nope").status_code == 404
     store.close()

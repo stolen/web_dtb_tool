@@ -2,13 +2,17 @@ from dtbid import config
 from dtbid.catalog import build_catalog, load_catalog, parse_feedback_labels, save_catalog
 
 
-def test_build_catalog_profiles_and_sources(catalog):
-    profiles = catalog["mainline_profiles"]
-    assert len(profiles) >= 15
-    assert catalog["stats"]["mainline_sources_found"] == len(profiles)
-    for profile in profiles:
-        assert profile["source_exists"], profile["source"]
-        assert profile["fingerprint"], profile["id"]
+def test_build_catalog_targets_and_sources(catalog):
+    targets = catalog["mainline_targets"]
+    assert len(targets) >= 15
+    for target in targets:
+        assert target["source_exists"], target["source"]
+    assert catalog["stats"]["mainline_sources_found"] == len(targets)
+
+
+def test_catalog_families(catalog):
+    assert catalog["stats"]["families"] >= 2
+    assert {"k36", "r36s"} <= set(catalog["family_ids"])
 
 
 def test_community_labels_linked_and_counted(catalog):
@@ -39,16 +43,17 @@ def test_catalog_round_trip(tmp_path):
     save_catalog(catalog, str(path))
     loaded = load_catalog(str(path))
     assert loaded["stats"] == catalog["stats"]
-    assert loaded["mainline_profiles"] == catalog["mainline_profiles"]
+    assert loaded["mainline_targets"] == catalog["mainline_targets"]
 
 
 def test_catalog_build_reproducible():
     first = build_catalog()
     second = build_catalog()
     assert first == second
-    assert first["stats"]["mainline_profiles"] >= 15
+    assert first["stats"]["families"] >= 2
 
 
 def test_catalog_assets_exist():
     assert config.MAINLINE_PROFILES_FILE
     assert config.MAINLINE_DTS_DIR
+    assert config.VENDOR_REFS_MANIFEST

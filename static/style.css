@@ -150,6 +150,41 @@ details.evidence > summary { cursor: pointer; color: var(--accent); font-size: 1
 .evidence-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 10px; }
 .evidence-title { font-size: 13px; font-weight: 700; margin: 0 0 6px; }
 
+.dts-diff { margin-top: 10px; overflow: auto; max-height: 560px; border: 1px solid var(--border); border-radius: 10px; }
+.diff-head { display: flex; position: sticky; top: 0; z-index: 1; background: var(--panel-2); border-bottom: 1px solid var(--border); }
+.diff-head .diff-label { flex: 1; padding: 6px 10px; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.diff-head .diff-label + .diff-label { border-left: 1px solid var(--border); }
+.dts-diff .d2h-wrapper { font-family: var(--mono); font-size: 12px; }
+.dts-diff .d2h-file-header { display: none; }
+.dts-diff .d2h-file-side-diff { overflow-x: auto; }
+.dts-diff .d2h-diff-table { font-size: inherit; }
+.dts-diff .d2h-diff-table td,
+.dts-diff .d2h-diff-table th {
+  padding: 0;
+  border-bottom: 0;
+  vertical-align: baseline;
+  line-height: 1.4;
+}
+.dts-diff .d2h-code-side-linenumber {
+  display: table-cell;
+  position: static;
+  width: auto;
+  min-width: 3em;
+  padding: 0 0.6em;
+  white-space: nowrap;
+  line-height: 1.4;
+}
+.dts-diff .d2h-code-side-line {
+  display: block;
+  padding: 0;
+  width: auto;
+  line-height: 1.4;
+}
+.dts-diff .d2h-code-line-prefix,
+.dts-diff .d2h-code-line-ctn {
+  vertical-align: baseline;
+}
+
 .tags { display: flex; flex-wrap: wrap; gap: 6px; }
 .tag-pill { background: var(--bg); border: 1px solid var(--border); border-radius: 999px; padding: 3px 10px; font-size: 13px; }
 

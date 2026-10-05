@@ -165,5 +165,4 @@ def _token_class(token, text, end):
         return "t-const"
     return "t-name"
 
-
 __all__ = ["WIDTH", "highlight_dts", "wrap_dts"]

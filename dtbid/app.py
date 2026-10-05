@@ -11,6 +11,8 @@ from .fingerprint import InvalidDtb
 from .matching import identify
 from .pretty import read_dts, read_meta, render_dts
 from .store import Store, UploadTooLarge
+from .treecompare import parse_tree
+from .vendorrefs import load_manifest
 
 
 def _catalog():
@@ -34,8 +36,18 @@ def create_app(store=None, catalog=None):
         entry = app.store.get(md5)
         if entry is None:
             return None
-        corpus = app.store.all_fingerprints()
-        result = identify(entry["fingerprint"], corpus, app.catalog, top_n=5)
+        data = app.store.load(md5)
+        if data is None:
+            return None
+        query_tree = parse_tree(data)
+        corpus_features = app.store.all_feature_sets()
+        result = identify(
+            query_tree,
+            entry["fingerprint"],
+            app.catalog,
+            corpus_features=corpus_features,
+            top_n=5,
+        )
         # Enrich neighbors with their stored filename when they carry no labels.
         for neighbor in result["neighbors"]:
             if not neighbor.get("dtb"):
@@ -129,6 +141,42 @@ def create_app(store=None, catalog=None):
             return jsonify({"error": "unavailable"}), 503
         text = read_dts(md5)
         return jsonify({"text": text, "html": highlight_dts(text), "meta": read_meta(md5)})
+
+    @app.get("/r/<md5>/diff.json")
+    def result_diff(md5):
+        entry = app.store.get(md5)
+        if entry is None:
+            abort(404)
+        family_id = request.args.get("family")
+        family = next((f for f in load_manifest() if f["id"] == family_id), None)
+        if family is None:
+            abort(404)
+
+        dtb_path = os.path.join(app.store.dtb_dir, md5 + ".dtb")
+        if render_dts(md5, dtb_path) is None:
+            return jsonify({"error": "unavailable"}), 503
+        right_text = read_dts(md5)
+
+        reference_path = family["reference"]
+        try:
+            with open(reference_path, "rb") as handle:
+                reference_md5 = Store.md5_of(handle.read())
+        except OSError:
+            return jsonify({"error": "unavailable"}), 503
+        if render_dts(reference_md5, reference_path) is None:
+            return jsonify({"error": "unavailable"}), 503
+        left_text = read_dts(reference_md5)
+
+        return jsonify(
+            {
+                "left": {
+                    "label": family["names"][0],
+                    "path": os.path.basename(reference_path),
+                    "text": left_text,
+                },
+                "right": {"label": entry["filename"], "text": right_text},
+            }
+        )
 
     return app
 

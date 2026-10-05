@@ -1,0 +1,70 @@
+## MODIFIED Requirements
+
+### Requirement: Ranked similarity matches
+The system SHALL rank reference families against a query device tree and return the matches in descending order of precise tree similarity.
+
+#### Scenario: Ranked list returned
+- **WHEN** a query device tree is matched against the catalog
+- **THEN** the system returns an ordered list of reference families from most to least similar
+
+### Requirement: Separate actionable and descriptive answers
+The system SHALL report the matched reference family as the descriptive answer and that family's declared mainline target as the actionable answer, and SHALL present them distinctly.
+
+#### Scenario: Closest supported target reported
+- **WHEN** a query matches a reference family
+- **THEN** the family's mainline target is reported as the recommended Rocknix target
+
+#### Scenario: Community name reported
+- **WHEN** a query matches a reference family
+- **THEN** the family's descriptive names are shown as the identity
+
+### Requirement: Evidence diff
+The system SHALL provide evidence for the matched reference family as the explicit set of canonical device-tree attributes that differ between the query and the family reference.
+
+#### Scenario: Matches and differences listed
+- **WHEN** a match is returned
+- **THEN** the system lists the canonical attributes that differ from the family reference
+
+#### Scenario: Top match included
+- **WHEN** a top match is selected
+- **THEN** the system lists the canonical attributes that differ from the family reference
+
+### Requirement: Unknown input still yields neighbors
+The system SHALL return the nearest reference families with a low-confidence indication even when no family matches closely, and SHALL be deterministic for the same query and catalog.
+
+#### Scenario: No close match
+- **WHEN** a query device tree is dissimilar to all reference families
+- **THEN** the system still returns the nearest families and flags low confidence
+
+#### Scenario: Determinism
+- **WHEN** the same query is matched twice against the same catalog
+- **THEN** the ranking and evidence are identical
+
+## ADDED Requirements
+
+### Requirement: Family identification
+The system SHALL select the reference family for a query by first shortlisting candidates with the coarse fingerprint and then confirming the selection with structural tree coverage, so that coarse features alone do not decide the family.
+
+#### Scenario: Structural confirmation
+- **WHEN** a query's coarse fingerprint is ambiguous between families
+- **THEN** the system uses structural tree coverage to choose the family
+
+### Requirement: Deviation-set candidate retrieval
+The system SHALL retrieve candidate devices from the catalog by comparing the query's deviation set, computed against the selected family reference, with the deviation sets stored for catalog entries.
+
+#### Scenario: Candidates retrieved by deviation
+- **WHEN** a family has been selected
+- **THEN** the system returns catalog entries whose deviation sets are closest to the query's
+
+### Requirement: Precise similarity score
+The system SHALL compute the final similarity score between the query and a candidate by full canonical tree comparison, not by the deviation set or the coarse fingerprint.
+
+#### Scenario: Final score from full comparison
+- **WHEN** candidates have been retrieved
+- **THEN** the reported score is computed from the full canonical tree comparison against each candidate
+
+## REMOVED Requirements
+
+### Requirement: Weighted features
+**Reason**: Weighted feature comparison against mainline profiles could not separate vendor families reliably and required field-level tuning to bridge vendor and mainline naming.
+**Migration**: Use the structural comparison capability `dtb-tree-comparison` and the family → deviation → precise cascade.

@@ -19,12 +19,12 @@
     <h2>Reference set</h2>
     <div class="grid">
       <ul class="clean small">
-        <li><strong>{{ stats.mainline_profiles or 0 }}</strong> mainline device profiles</li>
-        <li><strong>{{ stats.mainline_sources_found or 0 }}</strong> profile sources found on disk</li>
-        <li><strong>{{ stats.labeled_dtbs or 0 }}</strong> DTBs with community labels</li>
+        <li><strong>{{ stats.families or 0 }}</strong> vendor reference families</li>
+        <li><strong>{{ stats.variant_dtbs or 0 }}</strong> variant DTBs</li>
+        <li><strong>{{ stats.mainline_targets or 0 }}</strong> mainline targets</li>
       </ul>
       <ul class="clean small">
-        <li><strong>{{ stats.distinct_community_names or 0 }}</strong> distinct community names</li>
+        <li><strong>{{ stats.labeled_dtbs or 0 }}</strong> DTBs with community labels</li>
         <li><strong>{{ stats.reports or 0 }}</strong> feedback reports parsed</li>
         <li><strong>{{ stats.skipped_junk or 0 }}</strong> junk labels skipped</li>
       </ul>

@@ -31,6 +31,8 @@ MAINLINE_PROFILES_FILE = os.path.join(DATA_DIR, "mainline_profiles.yaml")
 CATALOG_FILE = os.path.join(DATA_DIR, "catalog.json")
 BASES_DIR = _path("DTBID_BASES", os.path.join(DATA_DIR, "bases"))
 BASES_MANIFEST = os.path.join(BASES_DIR, "manifest.json")
+VENDOR_REFS_DIR = _path("DTBID_VENDOR_REFS", os.path.join(DATA_DIR, "vendor_refs"))
+VENDOR_REFS_MANIFEST = os.path.join(VENDOR_REFS_DIR, "manifest.json")
 
 # Runtime storage (uploads, fingerprints, rendered dts, index).
 VAR_DIR = _path("DTBID_VAR", os.path.join(ROOT, "var"))
@@ -71,30 +73,18 @@ FEATURE_WEIGHTS = {
     "root.model": 0.5,
 }
 
-# Features that only exist on the stock/corpus side (in-tree mainline drivers
-# do not encode them).  Excluded from the mainline comparison pass.
-CORPUS_ONLY_FEATURES = {"panel.init_seq.hash"}
-
-# Features a mainline device tree can actually express.  The mainline pass
-# compares only this subset so the score is not diluted by stock-only fields
-# that mainline sources never carry (timings, lanes, memory, wireless, ...).
-MAINLINE_FEATURES = {
-    "panel.controller",
-    "panel.reset.controller",
-    "panel.reset.pin",
-    "panel.reset.polarity",
-    "joypad.family",
-    "keys.adc_keys",
-    "keys.gpio_keys_vol",
-    "root.compatible",
-}
-
-MAINLINE_WEIGHTS = {k: v for k, v in FEATURE_WEIGHTS.items() if k in MAINLINE_FEATURES}
-
 # Confidence thresholds.
-HIGH_SCORE = 0.80
-HIGH_MARGIN = 0.05
-MEDIUM_SCORE = 0.50
+HIGH_SCORE = float(os.environ.get("DTBID_HIGH_SCORE", "0.80"))
+HIGH_MARGIN = float(os.environ.get("DTBID_HIGH_MARGIN", "0.05"))
+MEDIUM_SCORE = float(os.environ.get("DTBID_MEDIUM_SCORE", "0.50"))
+
+# Vendor reference matching (see design.md).
+# Number of coarse-prefilter families carried into structural confirmation.
+FAMILY_PREFILTER_SIZE = int(os.environ.get("DTBID_FAMILY_PREFILTER_SIZE", "3"))
+# Minimum structural coverage for a family to be confirmed as the match.
+FAMILY_COVERAGE_FLOOR = float(os.environ.get("DTBID_FAMILY_COVERAGE_FLOOR", "0.65"))
+# Maximum deviation-set candidates re-ranked with the precise full-tree score.
+DEVIATION_CANDIDATE_LIMIT = int(os.environ.get("DTBID_DEVIATION_CANDIDATE_LIMIT", "10"))
 
 # Minimum canonical node/property coverage for a reference base to be selected.
 # Below this the DTS is rendered flat, without an #include.

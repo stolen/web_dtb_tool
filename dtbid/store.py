@@ -12,6 +12,7 @@ from datetime import UTC, datetime
 
 from . import config
 from .fingerprint import InvalidDtb, fingerprint_from_dtb_bytes
+from .treecompare import canonical_tokens, parse_tree
 
 
 class UploadTooLarge(ValueError):
@@ -36,10 +37,14 @@ class Store:
                     filename    TEXT NOT NULL,
                     size        INTEGER NOT NULL,
                     stored_at   TEXT NOT NULL,
-                    fingerprint TEXT NOT NULL
+                    fingerprint TEXT NOT NULL,
+                    features    TEXT
                 )
                 """
             )
+            columns = {row["name"] for row in conn.execute("PRAGMA table_info(dtbs)")}
+            if "features" not in columns:
+                conn.execute("ALTER TABLE dtbs ADD COLUMN features TEXT")
             conn.commit()
         finally:
             conn.close()
@@ -55,12 +60,14 @@ class Store:
         return hashlib.md5(data).hexdigest()
 
     def _row_to_entry(self, row):
+        features = row["features"]
         return {
             "md5": row["md5"],
             "filename": row["filename"],
             "size": row["size"],
             "stored_at": row["stored_at"],
             "fingerprint": json.loads(row["fingerprint"]),
+            "features": json.loads(features) if features else None,
         }
 
     def _blob_path(self, md5):
@@ -107,20 +114,23 @@ class Store:
             return existing
 
         fingerprint = fingerprint_from_dtb_bytes(data)  # raises InvalidDtb
+        features = sorted(canonical_tokens(parse_tree(data)))
 
         with open(self._blob_path(md5), "wb") as handle:
             handle.write(data)
         conn = self._connect()
         try:
             conn.execute(
-                "INSERT OR IGNORE INTO dtbs (md5, filename, size, stored_at, fingerprint) "
-                "VALUES (?, ?, ?, ?, ?)",
+                "INSERT OR IGNORE INTO dtbs "
+                "(md5, filename, size, stored_at, fingerprint, features) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
                 (
                     md5,
                     filename or f"{md5}.dtb",
                     len(data),
                     datetime.now(UTC).isoformat(),
                     json.dumps(fingerprint),
+                    json.dumps(features),
                 ),
             )
             conn.commit()
@@ -135,6 +145,49 @@ class Store:
             return {row["md5"]: json.loads(row["fingerprint"]) for row in cur.fetchall()}
         finally:
             conn.close()
+
+    def all_feature_sets(self):
+        conn = self._connect()
+        try:
+            cur = conn.execute("SELECT md5, features FROM dtbs")
+            return {
+                row["md5"]: frozenset(json.loads(row["features"]))
+                for row in cur.fetchall()
+                if row["features"]
+            }
+        finally:
+            conn.close()
+
+    def backfill_features(self):
+        """Compute and persist canonical feature sets for stored DTBs missing them."""
+        conn = self._connect()
+        try:
+            missing = [
+                row["md5"]
+                for row in conn.execute("SELECT md5 FROM dtbs WHERE features IS NULL")
+            ]
+        finally:
+            conn.close()
+        updated = 0
+        for md5 in missing:
+            data = self.load(md5)
+            if data is None:
+                continue
+            try:
+                features = sorted(canonical_tokens(parse_tree(data)))
+            except Exception:
+                continue
+            conn = self._connect()
+            try:
+                conn.execute(
+                    "UPDATE dtbs SET features = ? WHERE md5 = ?",
+                    (json.dumps(features), md5),
+                )
+                conn.commit()
+            finally:
+                conn.close()
+            updated += 1
+        return updated
 
     def count(self):
         conn = self._connect()

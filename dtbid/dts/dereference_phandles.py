@@ -1,6 +1,8 @@
 import re
 import sys
 
+UNRESOLVED_REF = "&__unresolved__"
+
 
 def dereference_phandles(dts, phandle_to_path, path_to_symbol, rules):
     """Restore references in the DTS structure following rules."""
@@ -38,7 +40,7 @@ def dereference_phandles(dts, phandle_to_path, path_to_symbol, rules):
                             tmp.append(ref_symbol)
                         else:
                             print(f"phandle = <0x{v:x}> cannot be resolved for rule {rule_name}", file=sys.stderr)
-                            tmp.append(f"ERROR_CANNOT_DEREFERENCE_0x{v:x}")
+                            tmp.append(UNRESOLVED_REF)
                     elif j == 'd':
                         tmp.append(str(v))
                     elif j == 'x':
@@ -61,8 +63,9 @@ def dereference_phandles(dts, phandle_to_path, path_to_symbol, rules):
                 # Resolve phandle to path
                 ref_path = phandle_to_path.get(value[i])
                 if not ref_path:
-                    # If phandle doesn't resolve, append as is
-                    resolved.append(hex(value[i]))
+                    # If phandle doesn't resolve, keep a stable placeholder so
+                    # comparison does not depend on phandle allocation order.
+                    resolved.append(UNRESOLVED_REF)
                     i += 1
                     continue
 

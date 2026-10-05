@@ -1,9 +1,9 @@
-"""Reference catalog: mainline device profiles + community name vocabulary.
+"""Reference catalog: vendor reference families + community name vocabulary.
 
 The catalog has two tiers (see design.md):
 
-* ``mainline_profiles`` - reviewed, authoritative device profiles derived from
-  the mainline RK3326 device trees.  Used as the actionable target.
+* ``families`` - curated vendor reference families from the committed manifest
+  (``data/vendor_refs/``).  Each family maps to an actionable mainline target.
 * ``community_labels`` - a per-DTB multiset of device names harvested from
   ``dtb_feedback``.  Descriptive only, never ground truth.
 """
@@ -14,6 +14,7 @@ import re
 from collections import Counter
 
 from . import config
+from .vendorrefs import load_manifest, validate_targets
 
 _FEEDBACK_NAME_RE = re.compile(r"^\s*([0-9a-f]{32})-", re.IGNORECASE)
 _MD5_DTB_RE = re.compile(r"^([0-9a-f]{32})-(.*)$", re.IGNORECASE)
@@ -125,11 +126,14 @@ def build_catalog(
     feedback_dir=None,
     user_dtbs_dir=None,
     mainline_dts_dir=None,
+    manifest_file=None,
 ):
     """Build the full catalog dict from repository inputs."""
     if mainline_dts_dir:
         config.MAINLINE_DTS_DIR = mainline_dts_dir
     soc, profiles = load_profiles(profiles_file)
+    families = load_manifest(manifest_file)
+    validate_targets(families, [profile["id"] for profile in profiles])
     labels, feedback_stats = parse_feedback_labels(feedback_dir)
     dtb_names = _dtb_name_by_md5(user_dtbs_dir or config.USER_DTBS_DIR)
 
@@ -140,15 +144,27 @@ def build_catalog(
             "dtb": dtb_names.get(md5),
         }
 
-    profile_ok = sum(1 for profile in profiles if profile["source_exists"])
+    targets = [
+        {
+            "id": profile["id"],
+            "name": profile["name"],
+            "source": profile["source"],
+            "source_exists": profile["source_exists"],
+        }
+        for profile in profiles
+    ]
     catalog = {
-        "version": 1,
+        "version": 2,
         "soc": soc,
-        "mainline_profiles": profiles,
+        "mainline_targets": targets,
+        "family_ids": [family["id"] for family in families],
         "community_labels": community_labels,
         "stats": {
-            "mainline_profiles": len(profiles),
-            "mainline_sources_found": profile_ok,
+            "families": len(families),
+            "reference_dtbs": len(families),
+            "variant_dtbs": sum(len(family["variants"]) for family in families),
+            "mainline_targets": len(targets),
+            "mainline_sources_found": sum(1 for target in targets if target["source_exists"]),
             "labeled_dtbs": len(community_labels),
             "distinct_community_names": sum(len(v["names"]) for v in community_labels.values()),
             **feedback_stats,

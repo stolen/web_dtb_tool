@@ -6,8 +6,10 @@ import pytest
 
 from dtbid import config
 from dtbid.catalog import load_catalog
+from dtbid.fingerprint import fingerprint_from_dtb_bytes
 from dtbid.matching import identify
 from dtbid.store import Store
+from dtbid.treecompare import parse_tree
 
 pytestmark = pytest.mark.skipif(
     not os.path.exists(config.INDEX_DB),
@@ -22,16 +24,27 @@ CASES = [
 ]
 
 
-def test_feedback_dtb_matches_expected_community_name():
+def test_feedback_dtb_is_identified_and_labelled():
     store = Store()
     catalog = load_catalog()
     try:
-        corpus = store.all_fingerprints()
+        features = store.all_feature_sets()
         for md5, expected in CASES:
             entry = store.get(md5)
             assert entry is not None, f"corpus is missing {md5}"
-            result = identify(entry["fingerprint"], corpus, catalog)
-            names = [entry["name"].lower() for entry in result["community"]]
-            assert any(expected in name for name in names), (md5, names)
+            labels = [
+                name.lower()
+                for name in (catalog["community_labels"].get(md5, {}).get("names") or {})
+            ]
+            assert any(expected in name for name in labels), (md5, labels)
+            data = store.load(md5)
+            result = identify(
+                parse_tree(data),
+                fingerprint_from_dtb_bytes(data),
+                catalog,
+                corpus_features=features,
+            )
+            assert result["family"] is not None
+            assert result["family"]["score"] >= 0.80
     finally:
         store.close()

@@ -1,0 +1,146 @@
+{
+  "families": [
+    {
+      "id": "k36",
+      "mainline_target": "eeclone",
+      "names": [
+        "Kinhank K36",
+        "EE clone",
+        "R36 Pro",
+        "R36 Max",
+        "MyMini"
+      ],
+      "provenance": [
+        {
+          "source": "corpus"
+        }
+      ],
+      "reference": "user_dtbs/44a2d5ff435eadee4df36f1a4417ad45-EMUELEC_rk3326-evb-lp3-v12-linux.dtb",
+      "variants": [
+        "user_dtbs/46d4451874ef5c8803fa053a875c9ef7-rf3536k3ka.dtb",
+        "user_dtbs/6de588c4eda969c2487402a4823ca60a-R36_Pro_from_gamely-code_-_rf3536k3ka.dtb",
+        "user_dtbs/38644ce69040902198adb12228554cd0-MyMini.dtb",
+        "user_dtbs/58d8d25265f48e659a82b4ce9b13f3f8-rf3536k4ka.dtb",
+        "user_dtbs/320555247f7e911cb5c8e1ef7899776e-K36s_-_rf3500wg3ka.dtb",
+        "user_dtbs/5cb5429b5418aa71b730501786578d04-rk3326-evb-lp3-v12-linux.dtb",
+        "user_dtbs/d537aac0ea2a890b4355f8956f63c522-rf35mg3ka.dtb",
+        "user_dtbs/7fddf9a2c058c9e93aeb4253212cb4f7-rk3326-evb-lp3-v12-linux.dtb",
+        "user_dtbs/817c46f2eb368ace200578c00f841d88-rk3326-evb-lp3-v12-linux.dtb",
+        "user_dtbs/71d96e48f8d6f1ae3e184c34023747b3-K36_New__RX6S_-_rk3326-evb-lp3-v12-linux.dtb",
+        "user_dtbs/f85c9c1b11dc0b6217bdaec751be88b9-rf3536k4ka.dtb"
+      ]
+    },
+    {
+      "id": "r36s",
+      "mainline_target": "r36s",
+      "names": [
+        "Game Console R36S"
+      ],
+      "provenance": [
+        {
+          "source": "corpus"
+        },
+        {
+          "source": "AeolusUX/R36S-DTB"
+        }
+      ],
+      "reference": "user_dtbs/aac91336edc54ec6b5db419e109faeff-r36s.dtb",
+      "variants": [
+        "user_dtbs/52f7bab18a80ade8ecc3750e433759e8-darkos_work_rk3326-gameconsole-r36s.dtb",
+        "user_dtbs/4bda9144fd99caba740c22b965adfb82-rk3326-r36s.dtb",
+        "user_dtbs/7bb9bbed82399a69ab5077578fe0e7e4-rk3326-gameconsole-r36s.dtb",
+        "user_dtbs/c57646a895871599aa5dd1558e1fb810-rk3326-gameconsole-r36s.dtb",
+        "user_dtbs/b6a5316fca609eaf2179152ed38499b5-rk3326-r36s-linux.dtb",
+        "data/vendor_refs/aeolusux/r36s-panel1-rk3326-r35s-linux.dtb",
+        "data/vendor_refs/aeolusux/r36s-panel2-rk3326-r35s-linux.dtb",
+        "data/vendor_refs/aeolusux/r36s-panel3-rk3326-r35s-linux.dtb",
+        "data/vendor_refs/aeolusux/r36s-panel4-rk3326-r35s-linux.dtb",
+        "data/vendor_refs/aeolusux/r36s-panel5-rk3326-r35s-linux.dtb",
+        "data/vendor_refs/aeolusux/r36s-panel6-rk3326-r35s-linux.dtb"
+      ]
+    },
+    {
+      "id": "odroid_go2",
+      "mainline_target": "odroid_go2",
+      "names": [
+        "ODROID-GO Advance"
+      ],
+      "provenance": [
+        {
+          "source": "corpus"
+        }
+      ],
+      "reference": "user_dtbs/0e904ab573e133d1032bc84c7a891ed1-rk3326-odroidgo2-linux.dtb",
+      "variants": [
+        "user_dtbs/0ff3c70f0eb5806d2846bd860ec19cd7-rk3326-odroidgo2-linux.dtb",
+        "user_dtbs/25c12815f1f51a335e34718d59be4553-rk3326-odroidgo2-linux.dtb"
+      ]
+    },
+    {
+      "id": "rgb20s",
+      "mainline_target": "rgb20s",
+      "names": [
+        "Powkiddy RGB20S"
+      ],
+      "provenance": [
+        {
+          "source": "corpus"
+        },
+        {
+          "source": "AeolusUX/R36S-DTB"
+        }
+      ],
+      "reference": "user_dtbs/8fe9bc9c28c1a38cc9012e201d060de6-rk3326-rgb20s-linux.dtb",
+      "variants": [
+        "data/vendor_refs/aeolusux/rgb20s-rk3326-rgb20s-linux.dtb"
+      ]
+    },
+    {
+      "id": "xu10",
+      "mainline_target": "xu10",
+      "names": [
+        "MagicX XU10"
+      ],
+      "provenance": [
+        {
+          "source": "corpus"
+        }
+      ],
+      "reference": "user_dtbs/e1dab0ed13d58664a63ec48f8c23a1a3-rk3326-xu10-linux.dtb",
+      "variants": []
+    },
+    {
+      "id": "gkd_pixel2",
+      "mainline_target": "gkd_pixel2",
+      "names": [
+        "GameKiddy GKD Pixel2"
+      ],
+      "provenance": [
+        {
+          "source": "corpus"
+        }
+      ],
+      "reference": "user_dtbs/19a20162ea4c68c7df1f8cc78e7cfc72-rk3326s-gkd-pixel2.dtb",
+      "variants": []
+    },
+    {
+      "id": "rg351v",
+      "mainline_target": "rg351v",
+      "names": [
+        "Anbernic RG351V"
+      ],
+      "provenance": [
+        {
+          "source": "corpus"
+        }
+      ],
+      "reference": "user_dtbs/30e4ca58f038176d05cff579712eb2eb-rk3326-rg351v-linux.dtb",
+      "variants": [
+        "user_dtbs/72b5974948f54e6bf0730a9abc76bcbe-rk3326-rg351v-linux.dtb",
+        "user_dtbs/88579700f5019e7291b0090292d1440a-rk3326-rg351v-linux.dtb"
+      ]
+    }
+  ],
+  "soc": "rk3326",
+  "version": 1
+}
