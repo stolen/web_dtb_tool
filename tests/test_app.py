@@ -161,6 +161,61 @@ def test_diff_endpoint_returns_side_by_side_texts(tmp_path, catalog):
     store.close()
 
 
+def test_result_page_offers_device_choice_and_reference_downloads(tmp_path, catalog):
+    client, store = make_client(tmp_path, catalog)
+    md5 = store.md5_of(fixture_bytes("k36_st7703.dtb"))
+    body = client.get(f"/r/{md5}").get_data(as_text=True)
+    assert 'class="diff-device"' in body
+    assert "/family/eeclone/dtb" in body
+    assert "/family/eeclone/dts" in body
+    store.close()
+
+
+def test_diff_endpoint_honours_selected_device(tmp_path, catalog):
+    client, store = make_client(tmp_path, catalog)
+    md5 = store.md5_of(fixture_bytes("k36_st7703.dtb"))
+    variant = "57ab952be0c0c6f13f9246ecf3a2aa5f"
+    response = client.get(f"/r/{md5}/diff.json?family=eeclone&device={variant}")
+    assert response.status_code == 200
+    payload = response.get_json()
+    assert payload["left"]["path"] == f"{variant}__rf3536k4ka.dtb"
+    assert payload["left"]["text"]
+    store.close()
+
+
+def test_diff_endpoint_unknown_device_is_404(tmp_path, catalog):
+    client, store = make_client(tmp_path, catalog)
+    md5 = store.md5_of(fixture_bytes("k36_st7703.dtb"))
+    response = client.get(f"/r/{md5}/diff.json?family=eeclone&device=deadbeef")
+    assert response.status_code == 404
+    store.close()
+
+
+def test_family_reference_dtb_download(tmp_path, catalog):
+    client, store = make_client(tmp_path, catalog)
+    response = client.get("/family/eeclone/dtb")
+    assert response.status_code == 200
+    assert "attachment" in response.headers.get("Content-Disposition", "")
+    assert response.data[:4] == b"\xd0\x0d\xfe\xed"
+    store.close()
+
+
+def test_family_reference_dts_download(tmp_path, catalog):
+    client, store = make_client(tmp_path, catalog)
+    response = client.get("/family/eeclone/dts")
+    assert response.status_code == 200
+    assert "dts-v1" in response.get_data(as_text=True)
+    assert "attachment" in response.headers.get("Content-Disposition", "")
+    store.close()
+
+
+def test_family_download_unknown_family_and_device_are_404(tmp_path, catalog):
+    client, store = make_client(tmp_path, catalog)
+    assert client.get("/family/nope/dtb").status_code == 404
+    assert client.get("/family/eeclone/dtb?device=deadbeef").status_code == 404
+    store.close()
+
+
 def test_result_page_loads_diff2html_assets(tmp_path, catalog):
     client, store = make_client(tmp_path, catalog)
     md5 = store.md5_of(fixture_bytes("k36_st7703.dtb"))

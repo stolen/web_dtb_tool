@@ -13,8 +13,10 @@ from .treecompare import parse_tree
 
 __all__ = [
     "VendorRefError",
+    "family_devices",
     "family_trees",
     "load_manifest",
+    "resolve_device",
     "validate_targets",
 ]
 
@@ -137,3 +139,55 @@ def family_trees(family):
     reference = _tree(family["reference"])
     variants = [(variant, _tree(variant["path"])) for variant in family["variants"]]
     return reference, variants
+
+
+def family_devices(family):
+    """Return the selectable devices for a family, reference first.
+
+    The family reference always leads the list; its variant DTBs follow. A
+    variant that resolves to the reference path is folded into the reference
+    entry (keeping its more descriptive name), so each DTB is listed once. The
+    ``key`` field is the value used to select the device on a request.
+    """
+    reference = os.path.abspath(family["reference"])
+    reference_device = {
+        "key": "reference",
+        "name": family["names"][0],
+        "md5": None,
+        "source": None,
+        "path": family["reference"],
+        "is_reference": True,
+    }
+    devices = [reference_device]
+    for variant in family["variants"]:
+        path = os.path.abspath(variant["path"])
+        if path == reference:
+            reference_device["name"] = variant.get("name") or reference_device["name"]
+            reference_device["md5"] = variant.get("md5")
+            reference_device["source"] = variant.get("source")
+            continue
+        devices.append(
+            {
+                "key": variant.get("md5") or variant["path"],
+                "name": variant.get("name") or os.path.basename(variant["path"]),
+                "md5": variant.get("md5"),
+                "source": variant.get("source"),
+                "path": variant["path"],
+                "is_reference": False,
+            }
+        )
+    return devices
+
+
+def resolve_device(family, key):
+    """Resolve a device selector key to a DTB path.
+
+    An absent or ``"reference"`` key resolves to the family reference; variant
+    keys match on md5 or exact path. Unknown keys return ``None``.
+    """
+    if not key or key == "reference":
+        return family["reference"]
+    for variant in family["variants"]:
+        if key in (variant.get("md5"), variant["path"]):
+            return variant["path"]
+    return None

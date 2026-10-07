@@ -2,7 +2,7 @@
 
 import os
 
-from flask import Flask, abort, jsonify, redirect, render_template, request, url_for
+from flask import Flask, abort, jsonify, redirect, render_template, request, send_file, url_for
 
 from . import config
 from .catalog import build_catalog, load_catalog
@@ -12,7 +12,7 @@ from .matching import identify
 from .pretty import read_dts, read_meta, render_dts
 from .store import Store, UploadTooLarge
 from .treecompare import parse_tree
-from .vendorrefs import load_manifest
+from .vendorrefs import VendorRefError, family_devices, load_manifest, resolve_device
 
 
 def _catalog():
@@ -20,6 +20,20 @@ def _catalog():
         return load_catalog()
     except (FileNotFoundError, ValueError):
         return build_catalog()
+
+
+def _manifest_families():
+    try:
+        return {family["id"]: family for family in load_manifest()}
+    except VendorRefError:
+        return {}
+
+
+def _download_name(path):
+    base = os.path.basename(path)
+    if "__" in base:
+        base = base.split("__", 1)[1]
+    return base
 
 
 def create_app(store=None, catalog=None):
@@ -48,6 +62,11 @@ def create_app(store=None, catalog=None):
             corpus_features=corpus_features,
             top_n=5,
         )
+        # Offer each ranked family's reference and variant DTBs for diffing.
+        families = _manifest_families()
+        for item in result["families"]:
+            family = families.get(item["id"])
+            item["devices"] = family_devices(family) if family else []
         # Enrich neighbors with their stored filename when they carry no labels.
         for neighbor in result["neighbors"]:
             if not neighbor.get("dtb"):
@@ -142,13 +161,22 @@ def create_app(store=None, catalog=None):
         text = read_dts(md5)
         return jsonify({"text": text, "html": highlight_dts(text), "meta": read_meta(md5)})
 
+    def _family_device(family_id):
+        family = _manifest_families().get(family_id)
+        if family is None:
+            abort(404)
+        path = resolve_device(family, request.args.get("device"))
+        if path is None or not os.path.exists(path):
+            abort(404)
+        return family, path
+
     @app.get("/r/<md5>/diff.json")
     def result_diff(md5):
         entry = app.store.get(md5)
         if entry is None:
             abort(404)
         family_id = request.args.get("family")
-        family = next((f for f in load_manifest() if f["id"] == family_id), None)
+        family = _manifest_families().get(family_id)
         if family is None:
             abort(404)
 
@@ -157,7 +185,9 @@ def create_app(store=None, catalog=None):
             return jsonify({"error": "unavailable"}), 503
         right_text = read_dts(md5)
 
-        reference_path = family["reference"]
+        reference_path = resolve_device(family, request.args.get("device"))
+        if reference_path is None:
+            abort(404)
         try:
             with open(reference_path, "rb") as handle:
                 reference_md5 = Store.md5_of(handle.read())
@@ -167,15 +197,54 @@ def create_app(store=None, catalog=None):
             return jsonify({"error": "unavailable"}), 503
         left_text = read_dts(reference_md5)
 
+        devices = family_devices(family)
+        selected = next((d for d in devices if d["path"] == reference_path), None)
+        label = selected["name"] if selected else family["names"][0]
+
         return jsonify(
             {
                 "left": {
-                    "label": family["names"][0],
+                    "label": label,
                     "path": os.path.basename(reference_path),
                     "text": left_text,
                 },
                 "right": {"label": entry["filename"], "text": right_text},
             }
+        )
+
+    @app.get("/family/<family_id>/dtb")
+    def family_dtb(family_id):
+        _, path = _family_device(family_id)
+        return send_file(
+            path,
+            as_attachment=True,
+            download_name=_download_name(path),
+            mimetype="application/octet-stream",
+        )
+
+    @app.get("/family/<family_id>/dts")
+    def family_dts(family_id):
+        _, path = _family_device(family_id)
+        try:
+            with open(path, "rb") as handle:
+                reference_md5 = Store.md5_of(handle.read())
+        except OSError:
+            abort(404)
+        if render_dts(reference_md5, path) is None:
+            return (
+                "Readable DTS is not available for this reference.",
+                503,
+                {"content-type": "text/plain"},
+            )
+        text = read_dts(reference_md5)
+        name = os.path.splitext(_download_name(path))[0] + ".dts"
+        return (
+            text,
+            200,
+            {
+                "content-type": "text/plain; charset=utf-8",
+                "content-disposition": f'attachment; filename="{name}"',
+            },
         )
 
     return app

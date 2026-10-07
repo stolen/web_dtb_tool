@@ -10,7 +10,14 @@ from dtbid.fingerprint import fingerprint_from_dtb_bytes
 from dtbid.matching import identify
 from dtbid.treecompare import parse_tree
 from dtbid.vendor_cluster import propose_families
-from dtbid.vendorrefs import VendorRefError, family_trees, load_manifest, validate_targets
+from dtbid.vendorrefs import (
+    VendorRefError,
+    family_devices,
+    family_trees,
+    load_manifest,
+    resolve_device,
+    validate_targets,
+)
 
 
 def _write(tmp_path, families):
@@ -60,6 +67,21 @@ def test_loader_resolves_reference_and_variant_trees():
     assert reference is not None
     assert variants
     assert all(tree is not None for _, tree in variants)
+
+
+def test_family_devices_lead_with_reference_and_resolve_variants():
+    family = next(f for f in load_manifest() if f["id"] == "eeclone")
+    devices = family_devices(family)
+    assert devices[0]["key"] == "reference"
+    assert devices[0]["is_reference"] is True
+    assert devices[0]["path"] == family["reference"]
+    keys = [device["key"] for device in devices]
+    assert len(keys) == len(set(keys))
+    assert resolve_device(family, "reference") == family["reference"]
+    assert resolve_device(family, None) == family["reference"]
+    variant = family["variants"][1]
+    assert resolve_device(family, variant["md5"]) == variant["path"]
+    assert resolve_device(family, "deadbeef") is None
 
 
 def _tree(name):

@@ -150,6 +150,14 @@ details.evidence > summary { cursor: pointer; color: var(--accent); font-size: 1
 .evidence-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 10px; }
 .evidence-title { font-size: 13px; font-weight: 700; margin: 0 0 6px; }
 
+.diff-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+.diff-controls select {
+  background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+  border-radius: 8px; padding: 4px 8px; font-size: 13px; max-width: 100%;
+}
+.diff-controls .diff-download { font-size: 12px; white-space: nowrap; }
+.diff-controls .diff-download:first-of-type { margin-left: auto; }
+
 .dts-diff { margin-top: 10px; overflow: auto; max-height: 560px; border: 1px solid var(--border); border-radius: 10px; }
 .diff-head { display: flex; position: sticky; top: 0; z-index: 1; background: var(--panel-2); border-bottom: 1px solid var(--border); }
 .diff-head .diff-label { flex: 1; padding: 6px 10px; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

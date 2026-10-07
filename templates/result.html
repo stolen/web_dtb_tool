@@ -52,8 +52,25 @@
             </div>
             <div class="bar"><span style="width: {{ (item.score * 100)|round(1) }}%"></span></div>
             <details class="evidence dts-diff-details"
-                     data-diff="{{ url_for('result_diff', md5=entry.md5) }}?family={{ item.id }}">
+                     data-diff="{{ url_for('result_diff', md5=entry.md5) }}"
+                     data-family="{{ item.id }}"
+                     data-dtb="{{ url_for('family_dtb', family_id=item.id) }}"
+                     data-dts="{{ url_for('family_dts', family_id=item.id) }}">
               <summary>DTS diff vs. this family</summary>
+              {% if item.devices %}
+              <div class="diff-controls">
+                <label class="small muted" for="diff-device-{{ item.id }}">Compare with</label>
+                <select class="diff-device" id="diff-device-{{ item.id }}">
+                  {% for device in item.devices %}
+                    <option value="{{ device.key }}">{{ device.name }}{% if device.source %} · {{ device.source }}{% endif %}</option>
+                  {% endfor %}
+                </select>
+                <a class="download small diff-download" data-kind="dtb"
+                   href="{{ url_for('family_dtb', family_id=item.id) }}">Download reference .dtb</a>
+                <a class="download small diff-download" data-kind="dts"
+                   href="{{ url_for('family_dts', family_id=item.id) }}">Download .dts</a>
+              </div>
+              {% endif %}
               <div class="dts-diff" data-state="idle">
                 <p class="muted small">Expand to load the side-by-side diff.</p>
               </div>
@@ -96,26 +113,57 @@
           renderNothingWhenEmpty: false
         });
       }
+      function selectedDevice(details) {
+        var select = details.querySelector(".diff-device");
+        return select ? select.value : "";
+      }
+      function diffUrl(details) {
+        var url = details.dataset.diff + "?family=" + encodeURIComponent(details.dataset.family);
+        var device = selectedDevice(details);
+        if (device) { url += "&device=" + encodeURIComponent(device); }
+        return url;
+      }
+      function syncDownloads(details) {
+        var device = selectedDevice(details);
+        details.querySelectorAll("a.diff-download").forEach(function (link) {
+          var base = link.dataset.kind === "dts" ? details.dataset.dts : details.dataset.dtb;
+          link.setAttribute("href", device ? base + "?device=" + encodeURIComponent(device) : base);
+        });
+      }
+      function loadDiff(details) {
+        var box = details.querySelector(".dts-diff");
+        box.dataset.state = "loading";
+        box.innerHTML = '<p class="muted small">Loading diff…</p>';
+        fetch(diffUrl(details))
+          .then(function (response) {
+            if (!response.ok) { throw new Error("unavailable"); }
+            return response.json();
+          })
+          .then(function (payload) {
+            renderDiff(box, payload);
+            box.dataset.state = "loaded";
+          })
+          .catch(function () {
+            box.innerHTML = '<p class="muted small">Diff unavailable for this file.</p>';
+            box.dataset.state = "error";
+          });
+      }
       document.querySelectorAll("details.dts-diff-details").forEach(function (details) {
+        var select = details.querySelector(".diff-device");
+        if (select) {
+          syncDownloads(details);
+          select.addEventListener("change", function () {
+            syncDownloads(details);
+            var box = details.querySelector(".dts-diff");
+            box.dataset.state = "idle";
+            if (details.open) { loadDiff(details); }
+          });
+        }
         details.addEventListener("toggle", function () {
           if (!details.open) { return; }
           var box = details.querySelector(".dts-diff");
           if (box.dataset.state === "loaded" || box.dataset.state === "loading") { return; }
-          box.dataset.state = "loading";
-          box.innerHTML = '<p class="muted small">Loading diff…</p>';
-          fetch(details.dataset.diff)
-            .then(function (response) {
-              if (!response.ok) { throw new Error("unavailable"); }
-              return response.json();
-            })
-            .then(function (payload) {
-              renderDiff(box, payload);
-              box.dataset.state = "loaded";
-            })
-            .catch(function () {
-              box.innerHTML = '<p class="muted small">Diff unavailable for this file.</p>';
-              box.dataset.state = "error";
-            });
+          loadDiff(details);
         });
       });
     })();
