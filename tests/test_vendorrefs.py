@@ -21,7 +21,7 @@ def _write(tmp_path, families):
 
 def test_committed_manifest_loads():
     families = load_manifest()
-    assert {family["id"] for family in families} >= {"k36", "r36s"}
+    assert {family["id"] for family in families} >= {"eeclone", "r36s"}
     _, profiles = load_profiles()
     validate_targets(families, [profile["id"] for profile in profiles])
 
@@ -55,7 +55,7 @@ def test_unknown_target_rejected():
 
 
 def test_loader_resolves_reference_and_variant_trees():
-    family = next(f for f in load_manifest() if f["id"] == "k36")
+    family = next(f for f in load_manifest() if f["id"] == "eeclone")
     reference, variants = family_trees(family)
     assert reference is not None
     assert variants
@@ -92,11 +92,18 @@ def _identify(rel_path):
     return identify(parse_tree(data), fingerprint_from_dtb_bytes(data), build_catalog())
 
 
+def _family_path(family_id):
+    family = next(f for f in load_manifest() if f["id"] == family_id)
+    return os.path.relpath(family["reference"], config.ROOT)
+
+
 def test_vendored_externals_match_their_family():
     cases = [
-        ("data/vendor_refs/aeolusux/r36s-panel1-rk3326-r35s-linux.dtb", "r36s"),
-        ("data/vendor_refs/aeolusux/r36s-panel5-rk3326-r35s-linux.dtb", "r36s"),
-        ("data/vendor_refs/aeolusux/rgb20s-rk3326-rgb20s-linux.dtb", "rgb20s"),
+        (_family_path("r36s"), "r36s"),
+        (_family_path("eeclone"), "eeclone"),
+        (_family_path("xifan"), "xifan"),
+        (_family_path("singleadc"), "singleadc"),
+        (_family_path("xu10"), "xu10"),
     ]
     for rel_path, family_id in cases:
         result = _identify(rel_path)
@@ -111,5 +118,5 @@ def test_deviation_retrieval_picks_the_variant():
         parse_tree(data), fingerprint_from_dtb_bytes(data), build_catalog()
     )
     assert result["variant"] is not None
-    assert "MyMini" in result["variant"]["path"]
+    assert result["variant"]["name"] == "MyMini"
 

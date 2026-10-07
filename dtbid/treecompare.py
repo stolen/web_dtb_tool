@@ -13,6 +13,10 @@ Three granularities share one kernel:
 * precise score - Jaccard over full feature sets.
 """
 
+import functools
+import re
+
+from . import config
 from .dtbtree import coverage as _coverage
 from .dtbtree import feature_set, parse_tree
 
@@ -23,10 +27,98 @@ __all__ = [
     "deviation_set",
     "deviation_similarity",
     "feature_similarity",
+    "identity_coverage",
+    "identity_similarity",
+    "identity_tokens",
     "parse_tree",
     "tree_coverage",
     "tree_similarity",
 ]
+
+# Configuration features that do not identify a board family.  Panel, audio,
+# and battery are dropped entirely; regulator presence is dropped and only
+# bucketed voltage values survive; button/joystick, storage, and wireless are
+# kept at a low weight.
+_IDENTITY_DROP = (
+    re.compile(r"panel@|display-timings|/backlight|panel-init-sequence|dsi,|/dsi@\w+/panel"),
+    re.compile(r"codec|sound|/i2s@|/pdm|spk|hp-|headphone|use-ext-amplifier|audio|play-pause"),
+    re.compile(r"battery|charger|charge-animation|ocv_table|design_capacity|design_qmax"),
+)
+_IDENTITY_REGULATOR = re.compile(r"/regulators/|/vcc18-lcd-n|/vccsys")
+_IDENTITY_MICROVOLT = re.compile(r"microvolt")
+_IDENTITY_LOW = (
+    re.compile(r"joypad|play_joystick|adc-keys|gpio-keys|/buttons|pwrkey|gpio-key"),
+    re.compile(r"mmc|sdhci|dwmmc|sdmmc|nandc|/flash|emmc"),
+    re.compile(r"wireless|wifi|wlan|sdio|seekwcn"),
+)
+_VOLTAGE_RE = re.compile(r"=(-?\d+)$")
+
+
+def _quantize_voltage(token):
+    match = _VOLTAGE_RE.search(token)
+    if not match:
+        return token
+    value = int(match.group(1))
+    if value <= 0:
+        return token
+    bucket = config.REGULATOR_VOLTAGE_BUCKET_UV
+    return token[: match.start(1)] + str(round(value / bucket) * bucket)
+
+
+def identity_tokens(tree):
+    """Return the board-identity token set for a parsed tree.
+
+    Panel, audio, and battery features are removed; regulator nodes are removed
+    but significant voltage values survive, bucketed; button, storage, and
+    wireless features are retained and down-weighted by :func:`_token_weight`.
+    """
+    tokens = set()
+    for token in feature_set(tree):
+        if _IDENTITY_REGULATOR.search(token):
+            if _IDENTITY_MICROVOLT.search(token):
+                tokens.add(_quantize_voltage(token))
+            continue
+        if any(pattern.search(token) for pattern in _IDENTITY_DROP):
+            continue
+        tokens.add(token)
+    return tokens
+
+
+@functools.lru_cache(maxsize=65536)
+def _token_weight(token):
+    for pattern in _IDENTITY_LOW:
+        if pattern.search(token):
+            return config.IDENTITY_LOW_WEIGHT
+    return 1.0
+
+
+def identity_similarity(a, b):
+    """Weighted Jaccard over two identity token sets."""
+    union = a | b
+    if not union:
+        return 1.0
+    numerator = 0.0
+    denominator = 0.0
+    for token in union:
+        weight = _token_weight(token)
+        denominator += weight
+        if token in a and token in b:
+            numerator += weight
+    return numerator / denominator if denominator else 1.0
+
+
+def identity_coverage(query, reference):
+    """Fraction of the query's identity weight present in the reference."""
+    if not query:
+        return 0.0
+    denominator = 0.0
+    numerator = 0.0
+    for token in query:
+        weight = _token_weight(token)
+        denominator += weight
+        if token in reference:
+            numerator += weight
+    return numerator / denominator if denominator else 0.0
 
 
 def attribute_name(token):

@@ -89,3 +89,17 @@ DEVIATION_CANDIDATE_LIMIT = int(os.environ.get("DTBID_DEVIATION_CANDIDATE_LIMIT"
 # Minimum canonical node/property coverage for a reference base to be selected.
 # Below this the DTS is rendered flat, without an #include.
 BASE_MATCH_FLOOR = float(os.environ.get("DTBID_BASE_MATCH_FLOOR", "0.5"))
+
+# Identity metric (see design.md).  Features that describe a configuration
+# variant rather than the board itself are down-weighted or ignored so that
+# curated lists collapse into fewer, board-level families.
+# Weight of button/joystick, storage (eMMC/SD), and wireless features.
+IDENTITY_LOW_WEIGHT = float(os.environ.get("DTBID_IDENTITY_LOW_WEIGHT", "0.15"))
+# Regulator voltages are bucketed at this granularity (microvolts); 1.8V vs
+# 1.95V land in one bucket while 1.8V vs 3.0V do not.
+REGULATOR_VOLTAGE_BUCKET_UV = int(
+    os.environ.get("DTBID_REGULATOR_VOLTAGE_BUCKET_UV", "500000")
+)
+# Curated families whose reference identity similarity reaches this threshold
+# are merged into one family.
+FAMILY_MERGE_THRESHOLD = float(os.environ.get("DTBID_FAMILY_MERGE_THRESHOLD", "0.97"))

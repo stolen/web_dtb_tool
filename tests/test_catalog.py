@@ -12,7 +12,7 @@ def test_build_catalog_targets_and_sources(catalog):
 
 def test_catalog_families(catalog):
     assert catalog["stats"]["families"] >= 2
-    assert {"k36", "r36s"} <= set(catalog["family_ids"])
+    assert {"eeclone", "r36s"} <= set(catalog["family_ids"])
 
 
 def test_community_labels_linked_and_counted(catalog):

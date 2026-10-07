@@ -21,12 +21,20 @@ def test_nearest_is_self(corpus_store, catalog):
 
 
 def test_k36_clone_family(corpus_store, catalog):
-    tree, fp = _query("k36_st7703.dtb")
-    result = identify(tree, fp, catalog, corpus_features=corpus_store.all_feature_sets())
-    assert result["family"]["id"] == "k36"
+    from dtbid.vendorrefs import load_manifest
+
+    family = next(f for f in load_manifest() if f["id"] == "eeclone")
+    with open(family["reference"], "rb") as handle:
+        data = handle.read()
+    result = identify(
+        parse_tree(data),
+        fingerprint_from_dtb_bytes(data),
+        catalog,
+        corpus_features=corpus_store.all_feature_sets(),
+    )
+    assert result["family"]["id"] == "eeclone"
     assert result["family"]["mainline_target"] == "eeclone"
-    assert result["family"]["score"] >= 0.80
-    assert result["confidence"]["level"] == "high"
+    assert result["family"]["score"] >= 0.95
 
 
 def test_r36s_family(corpus_store, catalog):

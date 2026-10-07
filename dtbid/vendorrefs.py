@@ -18,7 +18,7 @@ __all__ = [
     "validate_targets",
 ]
 
-_REQUIRED_FAMILY = ("id", "names", "reference", "mainline_target")
+_REQUIRED_FAMILY = ("id", "names", "reference")
 _TREE_CACHE = {}
 
 
@@ -41,6 +41,21 @@ def _require_path(path, kind):
     return path
 
 
+def _parse_variant(entry, base_dir):
+    if isinstance(entry, str):
+        entry = {"path": entry}
+    if not isinstance(entry, dict) or not entry.get("path"):
+        raise VendorRefError("variant must be a path or a mapping with a 'path'")
+    path = _require_path(_resolve(base_dir, entry["path"]), "variant")
+    return {
+        "name": entry.get("name"),
+        "path": path,
+        "md5": entry.get("md5"),
+        "source": entry.get("source"),
+        "aliases": list(entry.get("aliases") or []),
+    }
+
+
 def _parse_family(entry, base_dir):
     if not isinstance(entry, dict):
         raise VendorRefError("family entry must be a mapping")
@@ -54,15 +69,13 @@ def _parse_family(entry, base_dir):
     if not isinstance(variants, list):
         raise VendorRefError("family 'variants' must be a list")
     reference = _require_path(_resolve(base_dir, entry["reference"]), "reference")
-    resolved_variants = [
-        _require_path(_resolve(base_dir, variant), "variant") for variant in variants
-    ]
+    resolved_variants = [_parse_variant(variant, base_dir) for variant in variants]
     return {
         "id": entry["id"],
         "names": list(names),
         "reference": reference,
         "variants": resolved_variants,
-        "mainline_target": entry["mainline_target"],
+        "mainline_target": entry.get("mainline_target"),
         "provenance": list(entry.get("provenance") or []),
     }
 
@@ -93,10 +106,10 @@ def validate_targets(families, target_ids):
     """Raise when a family names a mainline target that does not exist."""
     known = set(target_ids)
     for family in families:
-        if family["mainline_target"] not in known:
+        target = family["mainline_target"]
+        if target is not None and target not in known:
             raise VendorRefError(
-                f"family {family['id']} has unknown mainline_target "
-                f"{family['mainline_target']!r}"
+                f"family {family['id']} has unknown mainline_target {target!r}"
             )
     return families
 
@@ -116,7 +129,11 @@ def _tree(path):
 
 
 def family_trees(family):
-    """Return ``(reference_tree, [(variant_path, tree), ...])`` for a family."""
+    """Return ``(reference_tree, [(variant, tree), ...])`` for a family.
+
+    Each variant is the normalized mapping from the manifest, so callers can
+    report its human name alongside its path.
+    """
     reference = _tree(family["reference"])
-    variants = [(path, _tree(path)) for path in family["variants"]]
+    variants = [(variant, _tree(variant["path"])) for variant in family["variants"]]
     return reference, variants

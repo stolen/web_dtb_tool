@@ -14,6 +14,7 @@ import re
 from collections import Counter
 
 from . import config
+from .community import clean_filename
 from .vendorrefs import load_manifest, validate_targets
 
 _FEEDBACK_NAME_RE = re.compile(r"^\s*([0-9a-f]{32})-", re.IGNORECASE)
@@ -89,7 +90,7 @@ def _dtb_name_by_md5(user_dtbs_dir):
     for filename in sorted(os.listdir(user_dtbs_dir)):
         match = _MD5_DTB_RE.match(filename)
         if match:
-            mapping.setdefault(match.group(1).lower(), filename)
+            mapping.setdefault(match.group(1).lower(), clean_filename(filename))
     return mapping
 
 

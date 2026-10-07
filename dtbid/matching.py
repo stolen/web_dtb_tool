@@ -14,13 +14,23 @@ from .treecompare import (
     deviation_set,
     deviation_similarity,
     feature_similarity,
-    tree_coverage,
-    tree_similarity,
+    identity_coverage,
+    identity_similarity,
+    identity_tokens,
 )
 from .vendorrefs import family_trees, load_manifest
 
 _MISSING = object()
 _REFERENCE_FP_CACHE = {}
+_IDENTITY_CACHE = {}
+
+
+def _identity_for(path, tree):
+    cached = _IDENTITY_CACHE.get(path)
+    if cached is None:
+        cached = identity_tokens(tree)
+        _IDENTITY_CACHE[path] = cached
+    return cached
 
 
 def get_path(fingerprint, path):
@@ -175,6 +185,7 @@ def identify(
     families = families if families is not None else load_manifest()
     candidate_limit = candidate_limit or config.DEVIATION_CANDIDATE_LIMIT
     query_features = canonical_tokens(query_tree)
+    query_identity = identity_tokens(query_tree)
 
     prefiltered = []
     for family in families:
@@ -182,35 +193,50 @@ def identify(
         score, _ = similarity(query_fingerprint, reference_fingerprint)
         prefiltered.append((score, family))
     prefiltered.sort(key=lambda item: (-item[0], item[1]["id"]))
-    shortlist = [family for _, family in prefiltered[: config.FAMILY_PREFILTER_SIZE]]
+    size = max(config.FAMILY_PREFILTER_SIZE, len(families) if len(families) <= 10 else 0)
+    shortlist = [family for _, family in prefiltered[:size]]
     if not shortlist:
         shortlist = [family for _, family in prefiltered]
 
     items = []
     for family in shortlist:
         reference_tree, variants = family_trees(family)
-        coverage = tree_coverage(query_tree, reference_tree)
+        reference_identity = _identity_for(family["reference"], reference_tree)
+        coverage = identity_coverage(query_identity, reference_identity)
         query_deviation = deviation_set(query_tree, reference_tree)
         candidates = []
-        for path, variant_tree in variants:
+        for variant_entry, variant_tree in variants:
             variant_deviation = deviation_set(variant_tree, reference_tree)
             candidates.append(
                 {
-                    "path": path,
+                    "path": variant_entry["path"],
+                    "name": variant_entry.get("name"),
+                    "source": variant_entry.get("source"),
+                    "md5": variant_entry.get("md5"),
                     "deviation_similarity": deviation_similarity(
                         query_deviation, variant_deviation
                     ),
-                    "score": tree_similarity(query_tree, variant_tree),
+                    "score": identity_similarity(
+                        query_identity, _identity_for(variant_entry["path"], variant_tree)
+                    ),
                 }
             )
         candidates.sort(key=lambda c: (-c["deviation_similarity"], -c["score"], c["path"]))
         if candidates:
             best = max(candidates, key=lambda c: (c["score"], -c["deviation_similarity"]))
             precise = best["score"]
-            evidence_tree = next(tree for path, tree in variants if path == best["path"])
-            variant = {"path": best["path"], "score": round(precise, 4)}
+            evidence_tree = next(
+                tree for entry, tree in variants if entry["path"] == best["path"]
+            )
+            variant = {
+                "path": best["path"],
+                "name": best.get("name"),
+                "source": best.get("source"),
+                "md5": best.get("md5"),
+                "score": round(precise, 4),
+            }
         else:
-            precise = tree_similarity(query_tree, reference_tree)
+            precise = identity_similarity(query_identity, reference_identity)
             evidence_tree = reference_tree
             variant = None
         items.append(
@@ -224,7 +250,9 @@ def identify(
             }
         )
 
-    ranked = sorted(items, key=lambda item: (-item["score"], item["family"]["id"]))
+    ranked = sorted(
+        items, key=lambda item: (-item["score"], -item["coverage"], item["family"]["id"])
+    )
     selected = ranked[0] if ranked else None
 
     return {

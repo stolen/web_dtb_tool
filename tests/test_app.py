@@ -151,7 +151,7 @@ def test_readable_dts_json_reports_base(tmp_path, catalog):
 def test_diff_endpoint_returns_side_by_side_texts(tmp_path, catalog):
     client, store = make_client(tmp_path, catalog)
     md5 = store.md5_of(fixture_bytes("k36_st7703.dtb"))
-    response = client.get(f"/r/{md5}/diff.json?family=k36")
+    response = client.get(f"/r/{md5}/diff.json?family=eeclone")
     assert response.status_code == 200
     payload = response.get_json()
     assert payload["left"]["path"]

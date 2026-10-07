@@ -54,11 +54,13 @@ The system SHALL return the nearest reference families with a low-confidence ind
 - **THEN** the ranking and evidence are identical
 
 ### Requirement: Family identification
-The system SHALL select the reference family for a query by first shortlisting candidates with the coarse fingerprint and then confirming the selection with structural tree coverage, so that coarse features alone do not decide the family.
+The system SHALL select the reference family for a query by first shortlisting
+candidates with the coarse fingerprint and then confirming the selection with
+weighted identity coverage, so coarse features alone do not decide the family.
 
 #### Scenario: Structural confirmation
 - **WHEN** a query's coarse fingerprint is ambiguous between families
-- **THEN** the system uses structural tree coverage to choose the family
+- **THEN** the system uses weighted identity coverage to choose the family
 
 ### Requirement: Deviation-set candidate retrieval
 The system SHALL retrieve candidate devices from the catalog by comparing the query's deviation set, computed against the selected family reference, with the deviation sets stored for catalog entries.
@@ -68,8 +70,32 @@ The system SHALL retrieve candidate devices from the catalog by comparing the qu
 - **THEN** the system returns catalog entries whose deviation sets are closest to the query's
 
 ### Requirement: Precise similarity score
-The system SHALL compute the final similarity score between the query and a candidate by full canonical tree comparison, not by the deviation set or the coarse fingerprint.
+The system SHALL compute the final similarity score with a weighted identity
+metric over canonical tree features, where panel, audio, and battery features
+are ignored, regulator presence and small voltage deviations are ignored, and
+button/joystick, storage, and wireless features are down-weighted; not by the
+deviation set or the coarse fingerprint.
 
 #### Scenario: Final score from full comparison
 - **WHEN** candidates have been retrieved
-- **THEN** the reported score is computed from the full canonical tree comparison against each candidate
+- **THEN** the reported score is computed from the weighted identity comparison against each candidate
+
+### Requirement: Variant name reported
+The system SHALL report the matched family's closest variant by its curated name,
+alongside the family's descriptive names and its optional mainline target.
+
+#### Scenario: Closest variant named
+- **WHEN** a query matches a family
+- **THEN** the result identifies the closest variant by its curated name
+
+#### Scenario: Family without target
+- **WHEN** the matched family declares no mainline target
+- **THEN** the result still reports the family and variant and omits the target
+
+### Requirement: Coverage tie-break
+The system SHALL break a tie between families with equal precise scores by their
+structural coverage of the query.
+
+#### Scenario: Equal scores
+- **WHEN** two families score equally against a query
+- **THEN** the family with greater query coverage is ranked first

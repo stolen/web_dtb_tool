@@ -15,7 +15,7 @@
             {{ result.family.names | join(', ') }}
             <span class="sub">
               similarity {{ '%.0f'|format(result.family.score * 100) }}%
-              {% if result.variant %}· variant <span class="mono">{{ result.variant.path }}</span>{% endif %}
+              {% if result.variant %}· variant <span class="mono">{{ result.variant.name or result.variant.path }}</span>{% endif %}
             </span>
           </div>
           {% if result.family.target %}
@@ -46,7 +46,7 @@
             <div class="device-head">
               <div>
                 <span class="device-name">{{ item.names | join(', ') }}</span>
-                <span class="muted small mono">target: {{ item.target.name if item.target else item.mainline_target }}</span>
+                <span class="muted small mono">{% if item.target %}target: {{ item.target.name }}{% elif item.mainline_target %}target: {{ item.mainline_target }}{% else %}no mainline target{% endif %}</span>
               </div>
               <span class="score">{{ '%.2f'|format(item.score) }}</span>
             </div>

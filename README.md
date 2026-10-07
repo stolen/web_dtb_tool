@@ -17,12 +17,18 @@ map many-to-many.
    audio wiring, key handling, memory, and wireless. Absent features are
    explicit (`present: false`), so "not present" never looks like "not
    extracted".
-2. **Reference catalog** (`dtbid/catalog.py`, `data/mainline_profiles.yaml`) -
-   reviewed mainline device profiles (actionable names) plus a per-DTB multiset
-   of community names harvested from `dtb_feedback` (descriptive only).
-3. **Matching** (`dtbid/matching.py`) - weighted feature similarity. The corpus
-   pass uses the full fingerprint (including stock-only fields); the mainline
-   pass uses only features a mainline device tree can express.
+2. **Reference catalog** (`dtbid/catalog.py`, `data/vendor_refs/`) - a curated
+   knowledge base of vendored external DTBs grouped into named families and
+   variants, plus reviewed mainline profiles (actionable names) and a per-DTB
+   multiset of community names harvested from `dtb_feedback` (descriptive only).
+3. **Matching** (`dtbid/matching.py`) - a cascade: coarse fingerprint prefilter,
+   structural family confirmation, deviation-set candidate retrieval, then a
+   precise full canonical-tree score. The score uses a weighted **identity
+   metric** (`dtbid/treecompare.py`) that ignores panel, audio, and battery,
+   ignores regulator presence and small voltage deviations, and down-weights
+   button/joystick, storage, and wireless features, so families stay
+   board-level. The result is the matched family and variant with
+   attribute-level evidence.
 4. **Storage** (`dtbid/store.py`) - every uploaded DTB is stored
    content-addressed by md5, with its fingerprint, so results are retrievable
    and the reference set grows with use.
@@ -41,17 +47,50 @@ python3 -m venv --system-site-packages .venv
 The DTS parser and dereferencing rules are vendored in this repo, so no sibling
 checkout is required. Reference bases are committed under `data/bases/`.
 
-## Build the catalog and corpus
+## Curated knowledge base
+
+`data/vendor_refs/curated.json` is the source of truth for the reference
+families. It records, per family, the curated variant DTBs with their human
+names, the upstream source and repo-relative path, and the reference (medoid)
+variant. Families are board-level (9 of them): curated labels that differ only
+in panel, audio, battery, button mapping, storage, or wireless are variants of
+one family, not separate families. The curated DTBs themselves are vendored
+under `data/vendor_refs/<source>/`; `data/vendor_refs/manifest.json` is
+generated from the crosswalk.
+
+```bash
+# one-off (network): vendor any curated DTBs that are not committed yet
+.venv/bin/python -m dtbid.curated fetch
+
+# offline: expand the crosswalk into manifest.json
+.venv/bin/python -m dtbid.curated build
+.venv/bin/python -m dtbid.curated verify
+```
+
+The three upstream collections are `AeolusUX/R36S-DTB`,
+`Vi-K36/EE-Clones-DTB`, and `lcdyk0517/lcdyk0517.github.io`.
+
+## Build the catalog and community corpus
 
 ```bash
 .venv/bin/python -m dtbid.bootstrap
 ```
 
-This fingerprints every file in `user_dtbs/` into `var/` (reporting parse
-failures), builds the catalog from `data/mainline_profiles.yaml` and
-`dtb_feedback/`, and writes `data/catalog.json`. It needs no network access.
+This fingerprints every file in `user_dtbs/` into `var/` under its original name
+with any stacked md5 prefixes stripped (reporting parse failures), builds the
+catalog from the curated manifest, `data/mainline_profiles.yaml`, and
+`dtb_feedback/`, writes `data/catalog.json`, and clusters community DTBs not
+covered by a curated family into `var/community_suggestions.json`. It needs no
+network access.
 
-Use `--skip-store` to rebuild only the catalog.
+Use `--skip-store` to rebuild only the catalog and `--skip-suggest` to skip the
+new-family report.
+
+```bash
+# import only, then look for new families separately
+.venv/bin/python -m dtbid.community import
+.venv/bin/python -m dtbid.community suggest
+```
 
 ## Rebuild the reference bases
 
@@ -134,8 +173,10 @@ environment variables (`DTBID_USER_DTBS`, `DTBID_FEEDBACK`,
 ```
 dtbid/            service package
   fingerprint.py  DTB -> normalized hardware fingerprint
+  curated.py      curated crosswalk -> vendored DTBs + manifest
   catalog.py      reference catalog build/load
-  matching.py     weighted similarity + evidence
+  matching.py     family -> deviation -> precise similarity + evidence
+  community.py    corpus import (md5-stripped names) + new-family suggestions
   store.py        content-addressed storage + index
   fdt/            vendored FDT parser (from dtspretty)
   dts/            DTS parse/dereference/render + rules (from dtspretty)
@@ -145,7 +186,7 @@ dtbid/            service package
   build_bases.py  offline base regeneration
   pretty.py       readable DTS (base-stripped or flat)
   app.py          Flask app
-data/             mainline profiles, catalog, and reference bases
+data/             curated crosswalk + vendored DTBs, mainline profiles, catalog, bases
 templates/ static/ web UI
 tests/            pytest suite and DTB fixtures
 var/              runtime storage (gitignored)
