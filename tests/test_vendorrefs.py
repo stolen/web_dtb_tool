@@ -84,6 +84,22 @@ def test_family_devices_lead_with_reference_and_resolve_variants():
     assert resolve_device(family, "deadbeef") is None
 
 
+def test_family_devices_have_distinct_display_names():
+    for family in load_manifest():
+        devices = family_devices(family)
+        labels = [device["display_name"] for device in devices]
+        assert len(labels) == len(set(labels)), family["id"]
+        assert all(label for label in labels)
+
+
+def test_eeclone_reference_is_k36_stock_panel1():
+    family = next(f for f in load_manifest() if f["id"] == "eeclone")
+    reference = family_devices(family)[0]
+    assert reference["is_reference"] is True
+    assert reference["display_name"] == "K36 Stock (Panel1)"
+    assert reference["md5"] == "44a2d5ff435eadee4df36f1a4417ad45"
+
+
 def _tree(name):
     with open(fixture_path(name), "rb") as handle:
         return parse_tree(handle.read())
@@ -119,12 +135,20 @@ def _family_path(family_id):
     return os.path.relpath(family["reference"], config.ROOT)
 
 
+def _path_of_md5(md5):
+    for family in load_manifest():
+        for variant in family["variants"]:
+            if variant["md5"] == md5:
+                return os.path.relpath(variant["path"], config.ROOT)
+    raise AssertionError(f"md5 not in manifest: {md5}")
+
+
 def test_vendored_externals_match_their_family():
     cases = [
         (_family_path("r36s"), "r36s"),
         (_family_path("eeclone"), "eeclone"),
-        (_family_path("xifan"), "xifan"),
-        (_family_path("singleadc"), "singleadc"),
+        (_path_of_md5("7adcdce431dedc7f9665c2fff50decc2"), "eeclone"),
+        (_path_of_md5("9e344bdd0d8c3928fbdd5223393ab627"), "r36s"),
         (_family_path("xu10"), "xu10"),
     ]
     for rel_path, family_id in cases:

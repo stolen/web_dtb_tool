@@ -78,12 +78,13 @@ The catalog build SHALL use only reference and variant DTBs committed under the 
 
 ### Requirement: Manifest is source of truth
 The system SHALL treat the generated manifest as the authoritative definition of
-reference families, their named variants, and their optional mainline targets;
-automated clustering MAY propose families but SHALL NOT define them.
+reference families, their named variants, and their optional mainline targets.
+The manifest SHALL be produced by YAML-seeded construction over curated vendored
+DTBs, so construction defines the families rather than only proposing them.
 
 #### Scenario: Manifest governs the catalog
 - **WHEN** the catalog is built
-- **THEN** its families and variants are exactly those declared in the manifest
+- **THEN** its families and variants are exactly those produced by the build from `families.yaml` and the curated inventory
 
 ### Requirement: Community corpus import
 The system SHALL import every unique DTB from `user_dtbs/` into the community
@@ -110,3 +111,17 @@ names blended from community feedback labels and cleaned filenames.
 #### Scenario: Covered DTBs not proposed
 - **WHEN** a community DTB is close to a curated family reference
 - **THEN** it is not proposed as a new family
+
+### Requirement: New-family construction report
+When seeded construction forms new families from curated DTBs that are far from
+every declared reference, the build SHALL report each new family with its
+generated name, member count, and medoid reference so a reviewer can promote it
+into `families.yaml`.
+
+#### Scenario: Far families reported
+- **WHEN** construction forms new families
+- **THEN** the build reports each new family's name, size, and reference for review
+
+#### Scenario: Promotion is explicit
+- **WHEN** a reviewer accepts a reported family
+- **THEN** adding it to `families.yaml` fixes its name and reference on the next build

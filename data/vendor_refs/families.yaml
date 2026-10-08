@@ -1,0 +1,46 @@
+# Curated family seeds.
+#
+# Each entry declares a family name and one or more reference DTB md5s. The
+# FIRST reference is canonical: it is used for the tree diff by default and
+# labelled "Reference" in the UI. Further references are additional anchors that
+# claim their boards for the same family.
+#
+# `python -m dtbid.curated build` constructs manifest.json from this file plus
+# the vendored inventory (curated.json), assigning each DTB to the family whose
+# nearest reference it is. DTBs far from every reference form new families.
+families:
+  - id: d007
+    name: D007
+    references:
+      - c802c41423b4809b67bdb3d2b3c13180
+
+  - id: eeclone
+    name: EE-Clone
+    references:
+      - 44a2d5ff435eadee4df36f1a4417ad45   # K36 Stock (Panel1), canonical
+      - 5cb5429b5418aa71b730501786578d04   # R36 Ultra
+      - 7adcdce431dedc7f9665c2fff50decc2   # XiFan U8
+    target: eeclone
+
+  - id: g30
+    name: G30
+    references:
+      - 946fd1c5f55e60d6f9d02a2f79b75dbf
+
+  - id: r36s
+    name: R36s
+    references:
+      - e80a231173e8a9a174ce56fb94116065   # Game Console R36S
+      - 9e344bdd0d8c3928fbdd5223393ab627   # SingleADC R36H
+    target: r36s
+
+  - id: r36s_sauce
+    name: R36S Sauce
+    references:
+      - 100d07cd77a7ca9a0c657aa2c1536f43
+
+  - id: xu10
+    name: XU10
+    references:
+      - c2cec669bcb14f15992b84045787e527
+    target: xu10

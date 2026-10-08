@@ -33,6 +33,8 @@ BASES_DIR = _path("DTBID_BASES", os.path.join(DATA_DIR, "bases"))
 BASES_MANIFEST = os.path.join(BASES_DIR, "manifest.json")
 VENDOR_REFS_DIR = _path("DTBID_VENDOR_REFS", os.path.join(DATA_DIR, "vendor_refs"))
 VENDOR_REFS_MANIFEST = os.path.join(VENDOR_REFS_DIR, "manifest.json")
+FAMILIES_FILE = os.path.join(VENDOR_REFS_DIR, "families.yaml")
+VENDOR_REFS_REPORT = os.path.join(VENDOR_REFS_DIR, "construction_report.json")
 
 # Runtime storage (uploads, fingerprints, rendered dts, index).
 VAR_DIR = _path("DTBID_VAR", os.path.join(ROOT, "var"))
@@ -103,3 +105,9 @@ REGULATOR_VOLTAGE_BUCKET_UV = int(
 # Curated families whose reference identity similarity reaches this threshold
 # are merged into one family.
 FAMILY_MERGE_THRESHOLD = float(os.environ.get("DTBID_FAMILY_MERGE_THRESHOLD", "0.97"))
+# Seeded family construction (see families.yaml): a curated DTB joins the
+# declared family whose nearest reference reaches this identity similarity;
+# below it the DTB is a candidate for a new family.
+FAMILY_ASSIGN_FLOOR = float(os.environ.get("DTBID_FAMILY_ASSIGN_FLOOR", "0.85"))
+# Far-pool DTBs are clustered at this feature similarity to form new families.
+FAMILY_CLUSTER_FLOOR = float(os.environ.get("DTBID_FAMILY_CLUSTER_FLOOR", "0.90"))

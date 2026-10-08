@@ -61,9 +61,17 @@
               <div class="diff-controls">
                 <label class="small muted" for="diff-device-{{ item.id }}">Compare with</label>
                 <select class="diff-device" id="diff-device-{{ item.id }}">
-                  {% for device in item.devices %}
-                    <option value="{{ device.key }}">{{ device.name }}{% if device.source %} · {{ device.source }}{% endif %}</option>
-                  {% endfor %}
+                  {% set reference = item.devices[0] %}
+                  <optgroup label="Reference">
+                    <option value="{{ reference.key }}" selected>{{ reference.display_name }}{% if reference.source %} · {{ reference.source }}{% endif %}</option>
+                  </optgroup>
+                  {% if item.devices|length > 1 %}
+                  <optgroup label="Variants">
+                    {% for device in item.devices[1:] %}
+                    <option value="{{ device.key }}">{{ device.display_name }}{% if device.source %} · {{ device.source }}{% endif %}</option>
+                    {% endfor %}
+                  </optgroup>
+                  {% endif %}
                 </select>
                 <a class="download small diff-download" data-kind="dtb"
                    href="{{ url_for('family_dtb', family_id=item.id) }}">Download reference .dtb</a>

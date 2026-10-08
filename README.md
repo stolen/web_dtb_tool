@@ -49,20 +49,26 @@ checkout is required. Reference bases are committed under `data/bases/`.
 
 ## Curated knowledge base
 
-`data/vendor_refs/curated.json` is the source of truth for the reference
-families. It records, per family, the curated variant DTBs with their human
-names, the upstream source and repo-relative path, and the reference (medoid)
-variant. Families are board-level (9 of them): curated labels that differ only
-in panel, audio, battery, button mapping, storage, or wireless are variants of
-one family, not separate families. The curated DTBs themselves are vendored
-under `data/vendor_refs/<source>/`; `data/vendor_refs/manifest.json` is
-generated from the crosswalk.
+`data/vendor_refs/families.yaml` is the source of truth for the reference
+families. Each entry names a family and lists one or more reference DTB md5s;
+the first is the canonical reference used for the tree diff and labelled
+`Reference` in the UI, and any further references anchor other boards of the same
+family. `data/vendor_refs/curated.json` is the flat inventory of curated DTBs
+(md5, human name, upstream source and path, aliases).
+
+`python -m dtbid.curated build` constructs the families: each inventory DTB joins
+the declared family whose nearest reference it is (weighted identity metric), and
+DTBs far from every reference are clustered into new families. It writes
+`data/vendor_refs/manifest.json` and a review report
+(`data/vendor_refs/construction_report.json`). Families are board-level; when one
+family spans structurally distant sub-types, list an anchor reference per
+sub-type so its boards stay together.
 
 ```bash
 # one-off (network): vendor any curated DTBs that are not committed yet
 .venv/bin/python -m dtbid.curated fetch
 
-# offline: expand the crosswalk into manifest.json
+# offline: construct manifest.json from families.yaml + curated.json
 .venv/bin/python -m dtbid.curated build
 .venv/bin/python -m dtbid.curated verify
 ```
@@ -173,7 +179,8 @@ environment variables (`DTBID_USER_DTBS`, `DTBID_FEEDBACK`,
 ```
 dtbid/            service package
   fingerprint.py  DTB -> normalized hardware fingerprint
-  curated.py      curated crosswalk -> vendored DTBs + manifest
+  curated.py      curated inventory + seeded family construction -> manifest
+  families.py     families.yaml seeds -> constructed families
   catalog.py      reference catalog build/load
   matching.py     family -> deviation -> precise similarity + evidence
   community.py    corpus import (md5-stripped names) + new-family suggestions

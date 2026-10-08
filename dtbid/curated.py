@@ -18,10 +18,13 @@ import urllib.parse
 import urllib.request
 
 from . import config
+from .families import FamilyYamlError, construct, load_families
 
 __all__ = [
     "build_manifest",
+    "construct_manifest",
     "fetch_curated",
+    "inventory_from_curated",
     "load_curated",
     "vendored_abspath",
     "vendored_relpath",
@@ -31,6 +34,15 @@ __all__ = [
 
 CURATED_FILE = os.path.join(config.VENDOR_REFS_DIR, "curated.json")
 _SAFE_RE = re.compile(r"[^A-Za-z0-9._-]+")
+
+
+def _iter_curated_dtbs(curated):
+    """Yield every DTB record in the crosswalk, whatever its schema version."""
+    if "dtbs" in curated:
+        yield from curated["dtbs"]
+        return
+    for family in curated.get("families", []):
+        yield from family.get("variants", [])
 
 
 def load_curated(path=None):
@@ -52,6 +64,56 @@ def vendored_relpath(source, md5, source_path):
 
 def vendored_abspath(rel_path):
     return os.path.join(config.ROOT, rel_path)
+
+
+def inventory_from_curated(curated):
+    """Flatten the crosswalk into a deduplicated DTB inventory.
+
+    Each entry is ``{md5, name, source, path, aliases, family}``; ``path`` is
+    absolute and ``family`` is the curated family id, kept as review metadata for
+    the construction report.
+    """
+    entries = {}
+
+    def add(md5, name, source, source_path, aliases, family):
+        rel = vendored_relpath(source, md5, source_path)
+        entry = entries.get(md5)
+        if entry is None:
+            entries[md5] = {
+                "md5": md5,
+                "name": name,
+                "source": source,
+                "path": vendored_abspath(rel),
+                "aliases": list(aliases),
+                "family": family,
+            }
+            return
+        for alias in aliases:
+            if alias not in entry["aliases"]:
+                entry["aliases"].append(alias)
+
+    if "dtbs" in curated:
+        for dtb in curated["dtbs"]:
+            add(
+                dtb["md5"],
+                dtb.get("name"),
+                dtb.get("source"),
+                dtb["source_path"],
+                dtb.get("aliases") or [],
+                dtb.get("family"),
+            )
+    else:
+        for family in curated.get("families", []):
+            for variant in family.get("variants", []):
+                add(
+                    variant["md5"],
+                    variant.get("name"),
+                    variant.get("source"),
+                    variant["source_path"],
+                    variant.get("aliases") or [],
+                    family.get("id"),
+                )
+    return [entries[md5] for md5 in sorted(entries)]
 
 
 def _raw_url(descriptor, source_path):
@@ -80,86 +142,64 @@ def fetch_curated(curated, dest_root=None, cache_dir=None, force=False):
     dest_root = dest_root or config.ROOT
     sources = curated.get("sources", {})
     written = 0
-    for family in curated["families"]:
-        for variant in family["variants"]:
-            source = variant["source"]
-            descriptor = sources[source]
-            rel = vendored_relpath(source, variant["md5"], variant["source_path"])
-            out = os.path.join(dest_root, rel)
-            if os.path.exists(out) and not force:
-                continue
-            os.makedirs(os.path.dirname(out), exist_ok=True)
-            data = _read_bytes(_raw_url(descriptor, variant["source_path"]), cache_dir)
-            with open(out, "wb") as handle:
-                handle.write(data)
-            written += 1
+    for variant in _iter_curated_dtbs(curated):
+        source = variant["source"]
+        descriptor = sources[source]
+        rel = vendored_relpath(source, variant["md5"], variant["source_path"])
+        out = os.path.join(dest_root, rel)
+        if os.path.exists(out) and not force:
+            continue
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        data = _read_bytes(_raw_url(descriptor, variant["source_path"]), cache_dir)
+        with open(out, "wb") as handle:
+            handle.write(data)
+        written += 1
     return written
 
 
-def build_manifest(curated):
-    """Expand the curated crosswalk into a manifest the service consumes."""
-    families = []
-    for family in curated["families"]:
-        variants = []
-        for variant in family["variants"]:
-            rel = vendored_relpath(variant["source"], variant["md5"], variant["source_path"])
-            entry = {
-                "name": variant["name"],
-                "path": rel,
-                "md5": variant["md5"],
-                "source": variant["source"],
-            }
-            if variant.get("aliases"):
-                entry["aliases"] = list(variant["aliases"])
-            variants.append(entry)
-        reference = next(
-            (v["path"] for v in variants if v["md5"] == family["reference_md5"]),
-            None,
-        )
-        if reference is None and variants:
-            reference = variants[0]["path"]
-        manifest_family = {
-            "id": family["id"],
-            "names": list(family["names"]),
-            "reference": reference,
-            "variants": variants,
-            "provenance": [
-                {"source": source}
-                for source in sorted({v["source"] for v in variants})
-            ],
-        }
-        if family.get("mainline_target"):
-            manifest_family["mainline_target"] = family["mainline_target"]
-        families.append(manifest_family)
-    return {
+def construct_manifest(curated=None, families=None):
+    """Seed-construct the manifest and return ``(manifest, report)``."""
+    curated = curated or load_curated()
+    seeds = families if families is not None else load_families()
+    inventory = inventory_from_curated(curated)
+    manifest_families, report = construct(inventory, seeds)
+    manifest = {
         "version": 2,
         "soc": curated.get("soc", "rk3326"),
         "sources": curated.get("sources", {}),
-        "families": families,
+        "families": manifest_families,
     }
+    return manifest, report
+
+
+def build_manifest(curated=None, families=None):
+    """Construct the manifest the service consumes from inventory and seeds."""
+    return construct_manifest(curated, families)[0]
 
 
 def verify_vendored(curated, root=None):
     """Return the list of curated variants whose vendored DTB is missing."""
     root = root or config.ROOT
     missing = []
-    for family in curated["families"]:
-        for variant in family["variants"]:
-            rel = vendored_relpath(variant["source"], variant["md5"], variant["source_path"])
-            if not os.path.exists(os.path.join(root, rel)):
-                missing.append(rel)
+    for variant in _iter_curated_dtbs(curated):
+        rel = vendored_relpath(variant["source"], variant["md5"], variant["source_path"])
+        if not os.path.exists(os.path.join(root, rel)):
+            missing.append(rel)
     return missing
 
 
-def write_manifest(curated=None, path=None):
-    curated = curated or load_curated()
-    manifest = build_manifest(curated)
+def write_manifest(curated=None, families=None, path=None, report_path=None):
+    manifest, report = construct_manifest(curated, families)
     path = path or config.VENDOR_REFS_MANIFEST
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as handle:
         json.dump(manifest, handle, indent=2, sort_keys=True)
         handle.write("\n")
-    return manifest
+    report_path = report_path or config.VENDOR_REFS_REPORT
+    with open(report_path, "w", encoding="utf-8") as handle:
+        json.dump(report, handle, indent=2, sort_keys=True)
+        handle.write("\n")
+    return manifest, report
 
 
 def main(argv=None):
@@ -168,7 +208,7 @@ def main(argv=None):
     fetch = sub.add_parser("fetch", help="download curated DTBs (network)")
     fetch.add_argument("--cache-dir", default=None)
     fetch.add_argument("--force", action="store_true")
-    sub.add_parser("build", help="write manifest.json from the curated crosswalk")
+    sub.add_parser("build", help="construct manifest.json from inventory and families.yaml")
     sub.add_parser("verify", help="check every curated DTB is vendored")
     args = parser.parse_args(argv)
 
@@ -178,10 +218,21 @@ def main(argv=None):
         print(f"vendored {written} DTBs")
         return 0
     if args.command == "build":
-        manifest = write_manifest(curated)
+        try:
+            manifest, report = write_manifest(curated)
+        except FamilyYamlError as exc:
+            print(f"error: {exc}")
+            return 1
         variants = sum(len(family["variants"]) for family in manifest["families"])
         print(f"wrote {config.VENDOR_REFS_MANIFEST}")
         print(f"  families: {len(manifest['families'])}, variants: {variants}")
+        print(f"  report: {config.VENDOR_REFS_REPORT}")
+        for family in report["families"]:
+            print(f"  [{family['size']:3d}] {family['name']} (reference {family['reference'][:8]})")
+        for family in report["new_families"]:
+            print(f"  NEW [{family['size']:3d}] {family['name']} (medoid {family['reference'][:8]})")
+        if report["moved"]:
+            print(f"  moved between families: {len(report['moved'])}")
         return 0
     missing = verify_vendored(curated)
     if missing:

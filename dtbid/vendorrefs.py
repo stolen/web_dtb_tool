@@ -7,6 +7,7 @@ names, and an explicit ``mainline_target``. The manifest is the source of truth
 
 import json
 import os
+import re
 
 from . import config
 from .treecompare import parse_tree
@@ -22,6 +23,7 @@ __all__ = [
 
 _REQUIRED_FAMILY = ("id", "names", "reference")
 _TREE_CACHE = {}
+_CATEGORY_ALIAS = re.compile(r"->|\|")
 
 
 class VendorRefError(ValueError):
@@ -141,18 +143,51 @@ def family_trees(family):
     return reference, variants
 
 
+def _display_name(name, aliases):
+    """The most descriptive alias for a device, falling back to its name.
+
+    Category aliases such as ``A -> B`` or ``X | Y`` are not human names and are
+    skipped.
+    """
+    candidates = [
+        alias
+        for alias in aliases
+        if alias and alias != name and not _CATEGORY_ALIAS.search(alias)
+    ]
+    if candidates:
+        return max(candidates, key=len)
+    return name or ""
+
+
+def _assign_display_names(devices):
+    """Give each device a distinct ``display_name`` for the comparison control."""
+    for device in devices:
+        device["display_name"] = _display_name(
+            device.get("name"), device.get("aliases") or []
+        )
+    counts = {}
+    for device in devices:
+        counts[device["display_name"]] = counts.get(device["display_name"], 0) + 1
+    for device in devices:
+        if counts[device["display_name"]] > 1:
+            suffix = (device.get("md5") or device["key"])[:6]
+            device["display_name"] = f"{device['display_name']} [{suffix}]"
+
+
 def family_devices(family):
     """Return the selectable devices for a family, reference first.
 
     The family reference always leads the list; its variant DTBs follow. A
     variant that resolves to the reference path is folded into the reference
-    entry (keeping its more descriptive name), so each DTB is listed once. The
-    ``key`` field is the value used to select the device on a request.
+    entry (keeping its more descriptive name), so each DTB is listed once. Every
+    device carries a distinct ``display_name``. The ``key`` field is the value
+    used to select the device on a request.
     """
     reference = os.path.abspath(family["reference"])
     reference_device = {
         "key": "reference",
         "name": family["names"][0],
+        "aliases": [],
         "md5": None,
         "source": None,
         "path": family["reference"],
@@ -161,21 +196,25 @@ def family_devices(family):
     devices = [reference_device]
     for variant in family["variants"]:
         path = os.path.abspath(variant["path"])
+        aliases = list(variant.get("aliases") or [])
         if path == reference:
             reference_device["name"] = variant.get("name") or reference_device["name"]
             reference_device["md5"] = variant.get("md5")
             reference_device["source"] = variant.get("source")
+            reference_device["aliases"] = aliases
             continue
         devices.append(
             {
                 "key": variant.get("md5") or variant["path"],
                 "name": variant.get("name") or os.path.basename(variant["path"]),
+                "aliases": aliases,
                 "md5": variant.get("md5"),
                 "source": variant.get("source"),
                 "path": variant["path"],
                 "is_reference": False,
             }
         )
+    _assign_display_names(devices)
     return devices
 
 

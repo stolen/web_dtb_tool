@@ -39,12 +39,18 @@ def _download_name(path):
 
 
 def _catalog_signature(catalog):
-    """Signature that changes when the on-disk catalog changes."""
-    try:
-        stat = os.stat(config.CATALOG_FILE)
-    except OSError:
+    """Signature that changes when the catalog or reference manifest changes."""
+    parts = []
+    for path in (config.CATALOG_FILE, config.VENDOR_REFS_MANIFEST):
+        try:
+            stat = os.stat(path)
+        except OSError:
+            parts.append(None)
+        else:
+            parts.append((stat.st_mtime_ns, stat.st_size))
+    if all(part is None for part in parts):
         return id(catalog)
-    return (stat.st_mtime_ns, stat.st_size)
+    return tuple(parts)
 
 
 class _ResultCache:
@@ -243,7 +249,7 @@ def create_app(store=None, catalog=None):
 
         devices = family_devices(family)
         selected = next((d for d in devices if d["path"] == reference_path), None)
-        label = selected["name"] if selected else family["names"][0]
+        label = selected["display_name"] if selected else family["names"][0]
 
         return jsonify(
             {

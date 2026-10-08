@@ -1,0 +1,272 @@
+{
+  "assign_floor": 0.85,
+  "cluster_floor": 0.9,
+  "families": [
+    {
+      "id": "d007",
+      "name": "D007",
+      "reference": "c802c41423b4809b67bdb3d2b3c13180",
+      "size": 1
+    },
+    {
+      "id": "eeclone",
+      "name": "EE-Clone",
+      "reference": "44a2d5ff435eadee4df36f1a4417ad45",
+      "size": 83
+    },
+    {
+      "id": "g30",
+      "name": "G30",
+      "reference": "946fd1c5f55e60d6f9d02a2f79b75dbf",
+      "size": 1
+    },
+    {
+      "id": "r36s",
+      "name": "R36s",
+      "reference": "e80a231173e8a9a174ce56fb94116065",
+      "size": 29
+    },
+    {
+      "id": "r36s_sauce",
+      "name": "R36S Sauce",
+      "reference": "100d07cd77a7ca9a0c657aa2c1536f43",
+      "size": 6
+    },
+    {
+      "id": "xu10",
+      "name": "XU10",
+      "reference": "c2cec669bcb14f15992b84045787e527",
+      "size": 1
+    }
+  ],
+  "far": [],
+  "inventory": 121,
+  "moved": [
+    {
+      "constructed": "r36s",
+      "curated": "singleadc",
+      "md5": "011b74e949ccb953e2efc862ef2fc3f9"
+    },
+    {
+      "constructed": "r36s",
+      "curated": "singleadc",
+      "md5": "01d21ea90b93ae5d60f717b07188cc05"
+    },
+    {
+      "constructed": "r36s",
+      "curated": "singleadc",
+      "md5": "03930ff9db02bd22692f3391130bc66a"
+    },
+    {
+      "constructed": "eeclone",
+      "curated": "xifan",
+      "md5": "161fa5c8fe48caf309db410d7cd8094d"
+    },
+    {
+      "constructed": "eeclone",
+      "curated": "r36ultra",
+      "md5": "1837a4e5ff70b6022cf2661d8c77477d"
+    },
+    {
+      "constructed": "eeclone",
+      "curated": "xifan",
+      "md5": "23197918877c9c6e84398b36681fa0dd"
+    },
+    {
+      "constructed": "r36s",
+      "curated": "singleadc",
+      "md5": "2550cc5810608aef03cb690286cc5b37"
+    },
+    {
+      "constructed": "r36s_sauce",
+      "curated": "r36s",
+      "md5": "2a79e4190f205868b14f6c3db836f23e"
+    },
+    {
+      "constructed": "eeclone",
+      "curated": "xifan",
+      "md5": "3992a2d3fb12656aeac2aaaf419342e8"
+    },
+    {
+      "constructed": "eeclone",
+      "curated": "xifan",
+      "md5": "3c0101cf88a97847a449490c38c0c9ab"
+    },
+    {
+      "constructed": "r36s",
+      "curated": "singleadc",
+      "md5": "3e0404a319493cecb3e632699027fab1"
+    },
+    {
+      "constructed": "eeclone",
+      "curated": "xifan",
+      "md5": "3edef2da94047153679329726238a10e"
+    },
+    {
+      "constructed": "eeclone",
+      "curated": "xifan",
+      "md5": "437eb4d8301815ce2f5d4ad5b734eec6"
+    },
+    {
+      "constructed": "eeclone",
+      "curated": "r36ultra",
+      "md5": "4a49824727ecbc23a1461cabe2fc589d"
+    },
+    {
+      "constructed": "eeclone",
+      "curated": "xifan",
+      "md5": "4bd9e4659b97951832f27c53a5428152"
+    },
+    {
+      "constructed": "eeclone",
+      "curated": "xifan",
+      "md5": "4cb770d59316b68d4f5314b4b11859a5"
+    },
+    {
+      "constructed": "r36s",
+      "curated": "singleadc",
+      "md5": "5a0c1d40d13d2c785e05b90161a004d0"
+    },
+    {
+      "constructed": "eeclone",
+      "curated": "r36ultra",
+      "md5": "5cb5429b5418aa71b730501786578d04"
+    },
+    {
+      "constructed": "eeclone",
+      "curated": "xifan",
+      "md5": "5fe3720bdcfe8f80c4cfdc4e60086993"
+    },
+    {
+      "constructed": "eeclone",
+      "curated": "r36ultra",
+      "md5": "6338ae98210deb999e3e9bd7eff5ecf8"
+    },
+    {
+      "constructed": "eeclone",
+      "curated": "xifan",
+      "md5": "6a075393d9ba7caf36cddff28cc6b051"
+    },
+    {
+      "constructed": "r36s",
+      "curated": "singleadc",
+      "md5": "6d8c5a9becfba1a8a50c247e2d5516ce"
+    },
+    {
+      "constructed": "eeclone",
+      "curated": "xifan",
+      "md5": "7adcdce431dedc7f9665c2fff50decc2"
+    },
+    {
+      "constructed": "r36s",
+      "curated": "singleadc",
+      "md5": "7f5653593848211f7d10c5a8ac1d6b61"
+    },
+    {
+      "constructed": "eeclone",
+      "curated": "xifan",
+      "md5": "84568a9f9b6101aee4bb6b8caef9a1c6"
+    },
+    {
+      "constructed": "eeclone",
+      "curated": "xifan",
+      "md5": "84e3c64902ed30d40d60f784ac316e52"
+    },
+    {
+      "constructed": "r36s_sauce",
+      "curated": "r36s",
+      "md5": "861278f7ab7ade97ac1515aedbbdeff0"
+    },
+    {
+      "constructed": "r36s",
+      "curated": "singleadc",
+      "md5": "87dea11ab0bc650b3c6370f1a2e60f46"
+    },
+    {
+      "constructed": "eeclone",
+      "curated": "xifan",
+      "md5": "97e25f0bb2fbdb2cc89b37bf3fb66ddf"
+    },
+    {
+      "constructed": "r36s",
+      "curated": "singleadc",
+      "md5": "99d0eaf79fd8df2d893cb00f0411cd93"
+    },
+    {
+      "constructed": "r36s",
+      "curated": "singleadc",
+      "md5": "9e344bdd0d8c3928fbdd5223393ab627"
+    },
+    {
+      "constructed": "r36s",
+      "curated": "singleadc",
+      "md5": "ab802aeaf8249908b1fd195bcbad1056"
+    },
+    {
+      "constructed": "eeclone",
+      "curated": "xifan",
+      "md5": "adcdbe189143fa5ccd446656e5c88996"
+    },
+    {
+      "constructed": "eeclone",
+      "curated": "xifan",
+      "md5": "ae112f5e8d67916d8d33c6d5bb2652fc"
+    },
+    {
+      "constructed": "r36s",
+      "curated": "singleadc",
+      "md5": "b99e2c904d179edc8293373ed9ad59cc"
+    },
+    {
+      "constructed": "eeclone",
+      "curated": "xifan",
+      "md5": "c1f6910985f4b94e06c395de2229d7ad"
+    },
+    {
+      "constructed": "eeclone",
+      "curated": "xifan",
+      "md5": "ccc295fcb58c947bbc3026d153eae978"
+    },
+    {
+      "constructed": "eeclone",
+      "curated": "xifan",
+      "md5": "dfc91f71485f11fa1d66ad6a456558d6"
+    },
+    {
+      "constructed": "eeclone",
+      "curated": "xifan",
+      "md5": "ef0a6f9a38174eb3508dada9b44078cf"
+    },
+    {
+      "constructed": "eeclone",
+      "curated": "xifan",
+      "md5": "f59b3879afed2ef8fa17d791051beab1"
+    },
+    {
+      "constructed": "r36s",
+      "curated": "singleadc",
+      "md5": "f664622e07bb81f72c63c51efbca3b8d"
+    },
+    {
+      "constructed": "r36s",
+      "curated": "singleadc",
+      "md5": "f6b363bc0154958c9bfdaf4d873a4f83"
+    },
+    {
+      "constructed": "eeclone",
+      "curated": "xifan",
+      "md5": "f79ac4d535197064da5c2a50bae6f186"
+    },
+    {
+      "constructed": "eeclone",
+      "curated": "r36ultra",
+      "md5": "f8f7f0cdc410543bfa6a43b7e369ff11"
+    },
+    {
+      "constructed": "eeclone",
+      "curated": "xifan",
+      "md5": "fadd963a95ecc633483a23a99d39554a"
+    }
+  ],
+  "new_families": []
+}

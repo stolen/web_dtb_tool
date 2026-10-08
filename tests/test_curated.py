@@ -16,34 +16,21 @@ def test_vendored_relpath_is_stable():
 
 def test_committed_crosswalk_is_fully_vendored():
     curated = load_curated()
-    assert len(curated["families"]) >= 8
+    assert curated["version"] == 3
+    assert len(curated["dtbs"]) >= 100
     assert verify_vendored(curated) == []
 
 
-def test_build_manifest_names_variants_and_reference():
-    curated = {
-        "version": 1,
-        "soc": "rk3326",
-        "sources": {},
-        "families": [
-            {
-                "id": "demo",
-                "names": ["Demo"],
-                "reference_md5": "b" * 32,
-                "mainline_target": "r36s",
-                "variants": [
-                    {"md5": "a" * 32, "name": "Demo V1", "source": "s", "source_path": "v1.dtb"},
-                    {"md5": "b" * 32, "name": "Demo V2", "source": "s", "source_path": "v2.dtb"},
-                ],
-            }
-        ],
-    }
-    manifest = build_manifest(curated)
+def test_build_manifest_constructs_families_from_seeds():
+    manifest = build_manifest()
     assert manifest["version"] == 2
-    family = manifest["families"][0]
-    assert family["mainline_target"] == "r36s"
-    assert [v["name"] for v in family["variants"]] == ["Demo V1", "Demo V2"]
-    assert family["reference"] == vendored_relpath("s", "b" * 32, "v2.dtb")
+    ids = [family["id"] for family in manifest["families"]]
+    assert "eeclone" in ids
+    assert "r36s" in ids
+    for family in manifest["families"]:
+        assert family["names"]
+        assert family["variants"]
+        assert any(v["path"] == family["reference"] for v in family["variants"])
 
 
 def test_committed_manifest_families_carry_variant_names():
