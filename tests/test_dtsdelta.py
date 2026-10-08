@@ -35,6 +35,12 @@ def test_equal_refs_with_different_phandles_compare_equal():
     assert feature_set(low) == feature_set(high)
 
 
+def test_feature_set_is_memoized():
+    tree = parse_tree(fixture_bytes("k36_st7703.dtb"))
+    first = feature_set(tree)
+    assert feature_set(tree) is first
+
+
 def test_unresolved_cell_falls_back_to_numeric():
     tree = tree_from_dts(_dts(0x05))
     tokens = feature_set(tree)

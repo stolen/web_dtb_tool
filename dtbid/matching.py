@@ -6,6 +6,8 @@ retrieves candidate variants; the precise full-tree score ranks them.  The
 actionable answer is the selected family's declared mainline target.
 """
 
+import os
+
 from . import config
 from .fingerprint import fingerprint_from_dtb_bytes
 from .treecompare import (
@@ -23,6 +25,7 @@ from .vendorrefs import family_trees, load_manifest
 _MISSING = object()
 _REFERENCE_FP_CACHE = {}
 _IDENTITY_CACHE = {}
+_VARIANT_CACHE = {}
 
 
 def _identity_for(path, tree):
@@ -31,6 +34,42 @@ def _identity_for(path, tree):
         cached = identity_tokens(tree)
         _IDENTITY_CACHE[path] = cached
     return cached
+
+
+def _family_variants(family):
+    """Return the family reference and its variants with derived data cached.
+
+    A family's variant deviation sets and identity tokens depend only on the
+    committed DTBs, so they are computed once per family (keyed by the
+    reference path and mtime) and reused across requests.
+    """
+    reference_path = family["reference"]
+    try:
+        mtime = os.path.getmtime(reference_path)
+    except OSError:
+        mtime = 0
+    key = (family["id"], reference_path, mtime, len(family["variants"]))
+    cached = _VARIANT_CACHE.get(key)
+    if cached is not None:
+        return cached
+    reference_tree, variants = family_trees(family)
+    prepared = []
+    for variant_entry, variant_tree in variants:
+        prepared.append(
+            {
+                "entry": variant_entry,
+                "tree": variant_tree,
+                "deviation": deviation_set(variant_tree, reference_tree),
+                "identity": _identity_for(variant_entry["path"], variant_tree),
+            }
+        )
+    result = {
+        "reference": reference_tree,
+        "reference_identity": _identity_for(reference_path, reference_tree),
+        "variants": prepared,
+    }
+    _VARIANT_CACHE[key] = result
+    return result
 
 
 def get_path(fingerprint, path):
@@ -147,19 +186,23 @@ def _family_result(item, catalog):
     }
 
 
-def _neighbors(query_features, catalog, corpus_features, top_n):
+def _neighbors(query_features, catalog, corpus_features, corpus_index, top_n):
     labels = catalog.get("community_labels") or {}
-    ranked = []
-    for md5, features in (corpus_features or {}).items():
-        ranked.append(
-            {
-                "md5": md5,
-                "score": round(feature_similarity(query_features, features), 4),
-            }
-        )
-    ranked.sort(key=lambda item: (-item["score"], item["md5"]))
+    if corpus_index is not None:
+        ranked = corpus_index.neighbors(query_features, top_n)
+    else:
+        ranked = []
+        for md5, features in (corpus_features or {}).items():
+            ranked.append(
+                {
+                    "md5": md5,
+                    "score": round(feature_similarity(query_features, features), 4),
+                }
+            )
+        ranked.sort(key=lambda item: (-item["score"], item["md5"]))
+        ranked = ranked[:top_n]
     result = []
-    for item in ranked[:top_n]:
+    for item in ranked:
         entry = labels.get(item["md5"]) or {}
         result.append(
             {
@@ -178,6 +221,7 @@ def identify(
     catalog,
     families=None,
     corpus_features=None,
+    corpus_index=None,
     top_n=5,
     candidate_limit=None,
 ):
@@ -200,13 +244,16 @@ def identify(
 
     items = []
     for family in shortlist:
-        reference_tree, variants = family_trees(family)
-        reference_identity = _identity_for(family["reference"], reference_tree)
+        prepared = _family_variants(family)
+        reference_tree = prepared["reference"]
+        reference_identity = prepared["reference_identity"]
         coverage = identity_coverage(query_identity, reference_identity)
         query_deviation = deviation_set(query_tree, reference_tree)
         candidates = []
-        for variant_entry, variant_tree in variants:
-            variant_deviation = deviation_set(variant_tree, reference_tree)
+        trees_by_path = {}
+        for variant in prepared["variants"]:
+            variant_entry = variant["entry"]
+            trees_by_path[variant_entry["path"]] = variant["tree"]
             candidates.append(
                 {
                     "path": variant_entry["path"],
@@ -214,20 +261,16 @@ def identify(
                     "source": variant_entry.get("source"),
                     "md5": variant_entry.get("md5"),
                     "deviation_similarity": deviation_similarity(
-                        query_deviation, variant_deviation
+                        query_deviation, variant["deviation"]
                     ),
-                    "score": identity_similarity(
-                        query_identity, _identity_for(variant_entry["path"], variant_tree)
-                    ),
+                    "score": identity_similarity(query_identity, variant["identity"]),
                 }
             )
         candidates.sort(key=lambda c: (-c["deviation_similarity"], -c["score"], c["path"]))
         if candidates:
             best = max(candidates, key=lambda c: (c["score"], -c["deviation_similarity"]))
             precise = best["score"]
-            evidence_tree = next(
-                tree for entry, tree in variants if entry["path"] == best["path"]
-            )
+            evidence_tree = trees_by_path.get(best["path"], reference_tree)
             variant = {
                 "path": best["path"],
                 "name": best.get("name"),
@@ -261,5 +304,7 @@ def identify(
         "families": [_family_result(item, catalog) for item in ranked[:top_n]],
         "variant": selected["variant"] if selected else None,
         "evidence": selected["evidence"] if selected else {"added": [], "changed": [], "removed": []},
-        "neighbors": _neighbors(query_features, catalog, corpus_features, top_n),
+        "neighbors": _neighbors(
+            query_features, catalog, corpus_features, corpus_index, top_n
+        ),
     }

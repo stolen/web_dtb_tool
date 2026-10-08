@@ -26,6 +26,7 @@ class Tree:
         self.children = {}
         self.path_to_label = {}
         self.includes = []
+        self._feature_set = None
 
     def parent(self, path):
         if path == "/":
@@ -93,7 +94,14 @@ def _build(tree, node, path):
 
 
 def feature_set(tree):
-    """Return the set of canonical node/property tokens a base can account for."""
+    """Return the set of canonical node/property tokens a base can account for.
+
+    The result is memoized on the tree: tokenizing a parsed tree is pure and is
+    reused by deviation, coverage, and similarity comparisons within a request.
+    """
+    cached = tree._feature_set
+    if cached is not None:
+        return cached
     features = set()
     for path, info in tree.nodes.items():
         if path == "/__symbols__":
@@ -103,7 +111,9 @@ def feature_set(tree):
             if name in PHANDLE_PROPS:
                 continue
             features.add(f"prop:{path}:{name}={value!r}")
-    return features
+    frozen = frozenset(features)
+    tree._feature_set = frozen
+    return frozen
 
 
 def coverage(query, base):

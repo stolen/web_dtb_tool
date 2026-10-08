@@ -3,8 +3,10 @@ import os
 import pytest
 from conftest import fixture_bytes
 
+from dtbid.dtbtree import feature_set
 from dtbid.fingerprint import InvalidDtb
 from dtbid.store import Store, UploadTooLarge
+from dtbid.treecompare import parse_tree
 
 
 def make_store(tmp_path, **kwargs):
@@ -68,3 +70,28 @@ def test_survives_restart(tmp_path):
     assert fetched["filename"] == "odroidgo2.dtb"
     assert reopened.load(entry["md5"]) == data
     reopened.close()
+
+
+def test_generation_bumps_only_on_new_store(tmp_path):
+    store = make_store(tmp_path)
+    assert store.generation == 0
+    store.store(fixture_bytes("k36_st7703.dtb"), "a.dtb")
+    assert store.generation == 1
+    store.store(fixture_bytes("k36_st7703.dtb"), "a2.dtb")
+    assert store.generation == 1
+    store.close()
+
+
+def test_feature_index_rebuilds_after_store(tmp_path):
+    store = make_store(tmp_path)
+    store.store(fixture_bytes("k36_st7703.dtb"), "a.dtb")
+    assert len(store.feature_index()) == 1
+
+    md5_b = store.md5_of(fixture_bytes("odroidgo2.dtb"))
+    store.store(fixture_bytes("odroidgo2.dtb"), "b.dtb")
+    rebuilt = store.feature_index()
+    assert len(rebuilt) == 2
+
+    query = feature_set(parse_tree(fixture_bytes("k36_st7703.dtb")))
+    assert md5_b in {doc["md5"] for doc in rebuilt.neighbors(query, 5)}
+    store.close()

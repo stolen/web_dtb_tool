@@ -101,6 +101,37 @@ def test_valid_upload_reaches_result(tmp_path, catalog):
     store.close()
 
 
+def test_upload_name_is_carried_in_redirect(tmp_path, catalog):
+    client, store = make_client(tmp_path, catalog, load_corpus=False)
+    response = client.post(
+        "/identify",
+        data={"dtb": (io.BytesIO(fixture_bytes("r36s_elida.dtb")), "my_device.dtb")},
+        content_type="multipart/form-data",
+    )
+    assert response.status_code == 302
+    assert "name=my_device.dtb" in response.headers["Location"]
+    store.close()
+
+
+def test_result_shows_uploaded_name_from_query(tmp_path, catalog):
+    client, store = make_client(tmp_path, catalog)
+    md5 = store.md5_of(fixture_bytes("k36_st7703.dtb"))
+    known = store.get(md5)["filename"]
+    body = client.get(f"/r/{md5}?name=my_device.dtb").get_data(as_text=True)
+    assert "<bdi>my_device.dtb</bdi>" in body
+    assert f"<bdi>{known}</bdi>" not in body
+    store.close()
+
+
+def test_result_falls_back_to_stored_name_without_query(tmp_path, catalog):
+    client, store = make_client(tmp_path, catalog)
+    md5 = store.md5_of(fixture_bytes("k36_st7703.dtb"))
+    known = store.get(md5)["filename"]
+    body = client.get(f"/r/{md5}").get_data(as_text=True)
+    assert f"<bdi>{known}</bdi>" in body
+    store.close()
+
+
 def test_result_retrievable_without_reupload(tmp_path, catalog):
     client, store = make_client(tmp_path, catalog)
     md5 = store.md5_of(fixture_bytes("k36_st7703.dtb"))
@@ -158,6 +189,15 @@ def test_diff_endpoint_returns_side_by_side_texts(tmp_path, catalog):
     assert payload["left"]["text"]
     assert payload["right"]["label"]
     assert payload["right"]["text"]
+    store.close()
+
+
+def test_diff_endpoint_uses_uploaded_name_from_query(tmp_path, catalog):
+    client, store = make_client(tmp_path, catalog)
+    md5 = store.md5_of(fixture_bytes("k36_st7703.dtb"))
+    response = client.get(f"/r/{md5}/diff.json?family=eeclone&name=my_device.dtb")
+    assert response.status_code == 200
+    assert response.get_json()["right"]["label"] == "my_device.dtb"
     store.close()
 
 
@@ -231,3 +271,65 @@ def test_diff_endpoint_unknown_family_is_404(tmp_path, catalog):
     md5 = store.md5_of(fixture_bytes("k36_st7703.dtb"))
     assert client.get(f"/r/{md5}/diff.json?family=nope").status_code == 404
     store.close()
+
+
+def test_repeated_result_is_served_from_cache(tmp_path, catalog, monkeypatch):
+    import dtbid.app as app_module
+
+    client, store = make_client(tmp_path, catalog)
+    md5 = store.md5_of(fixture_bytes("k36_st7703.dtb"))
+    client.get(f"/r/{md5}")
+
+    calls = {"n": 0}
+    real = app_module.identify
+
+    def counting(*args, **kwargs):
+        calls["n"] += 1
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(app_module, "identify", counting)
+    response = client.get(f"/r/{md5}")
+    assert response.status_code == 200
+    assert calls["n"] == 0
+    store.close()
+
+
+def test_cached_result_matches_first_view(tmp_path, catalog):
+    client, store = make_client(tmp_path, catalog)
+    md5 = store.md5_of(fixture_bytes("k36_st7703.dtb"))
+    first = client.get(f"/r/{md5}").get_data()
+    second = client.get(f"/r/{md5}").get_data()
+    assert first == second
+    store.close()
+
+
+def test_result_cache_tracks_new_upload(tmp_path, catalog):
+    client, store = make_client(tmp_path, catalog, load_corpus=False)
+    query = fixture_bytes("k36_st7703.dtb")
+    store.store(query, "query.dtb")
+    md5 = store.md5_of(query)
+    first = client.get(f"/r/{md5}").get_data(as_text=True)
+
+    odroid = fixture_bytes("odroidgo2.dtb")
+    odroid_md5 = store.md5_of(odroid)
+    labelled = (catalog["community_labels"].get(odroid_md5) or {}).get("dtb")
+    marker = labelled or odroid_md5
+    assert marker not in first
+
+    store.store(odroid, "odroid.dtb")
+    second = client.get(f"/r/{md5}").get_data(as_text=True)
+    assert marker in second
+    store.close()
+
+
+def test_result_cache_invalidates_on_signature_change():
+    from dtbid.app import _ResultCache
+
+    cache = _ResultCache(maxsize=2)
+    cache.put("k", (1, "a"), "v1")
+    assert cache.get("k", (1, "a")) == "v1"
+    assert cache.get("k", (2, "a")) is None
+
+    cache.put("k2", (2, "a"), "v2")
+    cache.put("k3", (2, "a"), "v3")
+    assert cache.get("k", (2, "a")) is None

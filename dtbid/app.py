@@ -1,6 +1,8 @@
 """Flask application for the RK3326 device identification service."""
 
 import os
+import threading
+from collections import OrderedDict
 
 from flask import Flask, abort, jsonify, redirect, render_template, request, send_file, url_for
 
@@ -36,6 +38,39 @@ def _download_name(path):
     return base
 
 
+def _catalog_signature(catalog):
+    """Signature that changes when the on-disk catalog changes."""
+    try:
+        stat = os.stat(config.CATALOG_FILE)
+    except OSError:
+        return id(catalog)
+    return (stat.st_mtime_ns, stat.st_size)
+
+
+class _ResultCache:
+    """Bounded cache of built results keyed by content identity."""
+
+    def __init__(self, maxsize=256):
+        self.maxsize = maxsize
+        self._items = OrderedDict()
+        self._lock = threading.Lock()
+
+    def get(self, key, signature):
+        with self._lock:
+            item = self._items.get(key)
+            if item is None or item[0] != signature:
+                return None
+            self._items.move_to_end(key)
+            return item[1]
+
+    def put(self, key, signature, value):
+        with self._lock:
+            self._items[key] = (signature, value)
+            self._items.move_to_end(key)
+            while len(self._items) > self.maxsize:
+                self._items.popitem(last=False)
+
+
 def create_app(store=None, catalog=None):
     app = Flask(
         __name__,
@@ -45,8 +80,13 @@ def create_app(store=None, catalog=None):
     app.config["MAX_CONTENT_LENGTH"] = config.MAX_UPLOAD_BYTES
     app.store = store or Store()
     app.catalog = catalog or _catalog()
+    result_cache = _ResultCache()
 
     def _result(md5):
+        signature = (app.store.generation, _catalog_signature(app.catalog))
+        cached = result_cache.get(md5, signature)
+        if cached is not None:
+            return cached
         entry = app.store.get(md5)
         if entry is None:
             return None
@@ -54,12 +94,11 @@ def create_app(store=None, catalog=None):
         if data is None:
             return None
         query_tree = parse_tree(data)
-        corpus_features = app.store.all_feature_sets()
         result = identify(
             query_tree,
             entry["fingerprint"],
             app.catalog,
-            corpus_features=corpus_features,
+            corpus_index=app.store.feature_index(),
             top_n=5,
         )
         # Offer each ranked family's reference and variant DTBs for diffing.
@@ -72,7 +111,9 @@ def create_app(store=None, catalog=None):
             if not neighbor.get("dtb"):
                 stored = app.store.get(neighbor["md5"])
                 neighbor["dtb"] = stored["filename"] if stored else None
-        return entry, result
+        value = (entry, result)
+        result_cache.put(md5, signature, value)
+        return value
 
     @app.get("/")
     def index():
@@ -123,7 +164,9 @@ def create_app(store=None, catalog=None):
                 ),
                 400,
             )
-        return redirect(url_for("result", md5=entry["md5"]))
+        return redirect(
+            url_for("result", md5=entry["md5"], name=os.path.basename(upload.filename))
+        )
 
     @app.get("/r/<md5>")
     def result(md5):
@@ -131,11 +174,12 @@ def create_app(store=None, catalog=None):
         if built is None:
             abort(404)
         entry, result = built
+        requested_name = request.args.get("name", "").strip()
         return render_template(
             "result.html",
             entry=entry,
             result=result,
-            current_filename=entry["filename"],
+            current_filename=requested_name or entry["filename"],
         )
 
     @app.get("/r/<md5>/dts")
@@ -208,7 +252,10 @@ def create_app(store=None, catalog=None):
                     "path": os.path.basename(reference_path),
                     "text": left_text,
                 },
-                "right": {"label": entry["filename"], "text": right_text},
+                "right": {
+                    "label": request.args.get("name", "").strip() or entry["filename"],
+                    "text": right_text,
+                },
             }
         )
 

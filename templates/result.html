@@ -52,7 +52,7 @@
             </div>
             <div class="bar"><span style="width: {{ (item.score * 100)|round(1) }}%"></span></div>
             <details class="evidence dts-diff-details"
-                     data-diff="{{ url_for('result_diff', md5=entry.md5) }}"
+                     data-diff="{{ url_for('result_diff', md5=entry.md5, name=current_filename) }}"
                      data-family="{{ item.id }}"
                      data-dtb="{{ url_for('family_dtb', family_id=item.id) }}"
                      data-dts="{{ url_for('family_dts', family_id=item.id) }}">
@@ -118,7 +118,9 @@
         return select ? select.value : "";
       }
       function diffUrl(details) {
-        var url = details.dataset.diff + "?family=" + encodeURIComponent(details.dataset.family);
+        var base = details.dataset.diff;
+        var sep = base.indexOf("?") === -1 ? "?" : "&";
+        var url = base + sep + "family=" + encodeURIComponent(details.dataset.family);
         var device = selectedDevice(details);
         if (device) { url += "&device=" + encodeURIComponent(device); }
         return url;

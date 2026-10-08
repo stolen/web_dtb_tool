@@ -71,6 +71,32 @@ def test_matching_deterministic(corpus_store, catalog):
     assert json.dumps(first, sort_keys=True) == json.dumps(second, sort_keys=True)
 
 
+def test_result_golden_equivalence(corpus_store, catalog):
+    features = corpus_store.all_feature_sets()
+    for name in FIXTURES:
+        tree, fp = _query(name)
+        first = identify(tree, fp, catalog, corpus_features=features)
+        second = identify(tree, fp, catalog, corpus_features=features)
+        for key in ("family", "families", "variant", "evidence", "neighbors", "confidence"):
+            assert json.dumps(first[key], sort_keys=True) == json.dumps(
+                second[key], sort_keys=True
+            ), (name, key)
+
+
+def test_neighbor_index_matches_feature_dict(corpus_store, catalog):
+    features = corpus_store.all_feature_sets()
+    index = corpus_store.feature_index()
+    for name in FIXTURES:
+        tree, fp = _query(name)
+        baseline = identify(tree, fp, catalog, corpus_features=features)
+        indexed = identify(tree, fp, catalog, corpus_index=index)
+        assert baseline["neighbors"] == indexed["neighbors"], name
+        for key in ("family", "families", "variant", "evidence", "confidence"):
+            assert json.dumps(baseline[key], sort_keys=True) == json.dumps(
+                indexed[key], sort_keys=True
+            ), (name, key)
+
+
 def test_unknown_query_still_returns_families(catalog):
     tree, fp = _query("odroidgo2.dtb")
     result = identify(tree, fp, catalog)

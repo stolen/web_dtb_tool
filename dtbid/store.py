@@ -8,6 +8,8 @@ import hashlib
 import json
 import os
 import sqlite3
+import threading
+from array import array
 from datetime import UTC, datetime
 
 from . import config
@@ -19,6 +21,48 @@ class UploadTooLarge(ValueError):
     """Raised when an upload exceeds the configured size limit."""
 
 
+class FeatureIndex:
+    """Compact inverted index over stored canonical feature sets.
+
+    Holds one entry per stored DTB (in md5 order) and, for each token, a posting
+    list of the entry positions that define it.  Neighbor similarity is computed
+    from intersection counts, so no expanded per-entry ``frozenset`` is retained.
+    """
+
+    def __init__(self, md5s, token_counts, postings):
+        self.md5s = md5s
+        self.token_counts = token_counts
+        self._postings = postings
+
+    def __len__(self):
+        return len(self.md5s)
+
+    def neighbors(self, query_features, top_n):
+        """Return the ``top_n`` nearest entries as ``md5``/rounded-score dicts."""
+        query_size = len(query_features)
+        counts = {}
+        for token in query_features:
+            slots = self._postings.get(token)
+            if slots is None:
+                continue
+            for position in slots:
+                counts[position] = counts.get(position, 0) + 1
+        ranked = []
+        for position, shared in counts.items():
+            denominator = query_size + self.token_counts[position] - shared
+            score = shared / denominator if denominator else 1.0
+            ranked.append((score, self.md5s[position]))
+        if len(ranked) < top_n:
+            present = {md5 for _, md5 in ranked}
+            for position, md5 in enumerate(self.md5s):
+                if md5 in present:
+                    continue
+                score = 1.0 if query_size == 0 and self.token_counts[position] == 0 else 0.0
+                ranked.append((score, md5))
+        ranked.sort(key=lambda item: (-round(item[0], 4), item[1]))
+        return [{"md5": md5, "score": round(score, 4)} for score, md5 in ranked[:top_n]]
+
+
 class Store:
     def __init__(self, db_path=None, dtb_dir=None, max_upload_bytes=None):
         self.db_path = db_path or config.INDEX_DB
@@ -26,6 +70,10 @@ class Store:
         self.max_upload_bytes = (
             config.MAX_UPLOAD_BYTES if max_upload_bytes is None else max_upload_bytes
         )
+        self.generation = 0
+        self._feature_index = None
+        self._feature_index_generation = -1
+        self._feature_index_lock = threading.Lock()
         os.makedirs(self.dtb_dir, exist_ok=True)
         os.makedirs(os.path.dirname(self.db_path), exist_ok=True)
         conn = self._connect()
@@ -120,7 +168,7 @@ class Store:
             handle.write(data)
         conn = self._connect()
         try:
-            conn.execute(
+            cur = conn.execute(
                 "INSERT OR IGNORE INTO dtbs "
                 "(md5, filename, size, stored_at, fingerprint, features) "
                 "VALUES (?, ?, ?, ?, ?, ?)",
@@ -136,6 +184,8 @@ class Store:
             conn.commit()
         finally:
             conn.close()
+        if cur.rowcount:
+            self._bump_generation()
         return self.get(md5)
 
     def all_fingerprints(self):
@@ -157,6 +207,56 @@ class Store:
             }
         finally:
             conn.close()
+
+    def _bump_generation(self):
+        with self._feature_index_lock:
+            self.generation += 1
+
+    def _build_feature_index(self):
+        conn = self._connect()
+        try:
+            rows = conn.execute(
+                "SELECT md5, features FROM dtbs "
+                "WHERE features IS NOT NULL ORDER BY md5"
+            ).fetchall()
+        finally:
+            conn.close()
+        md5s = []
+        token_counts = []
+        postings = {}
+        for row in rows:
+            try:
+                tokens = set(json.loads(row["features"]) or [])
+            except ValueError:
+                continue
+            position = len(md5s)
+            md5s.append(row["md5"])
+            token_counts.append(len(tokens))
+            for token in tokens:
+                slots = postings.get(token)
+                if slots is None:
+                    slots = array("i")
+                    postings[token] = slots
+                slots.append(position)
+        return FeatureIndex(md5s, token_counts, postings)
+
+    def feature_index(self):
+        """Return the inverted feature index, rebuilding it when the store changed."""
+        if (
+            self._feature_index is not None
+            and self._feature_index_generation == self.generation
+        ):
+            return self._feature_index
+        with self._feature_index_lock:
+            if (
+                self._feature_index is not None
+                and self._feature_index_generation == self.generation
+            ):
+                return self._feature_index
+            index = self._build_feature_index()
+            self._feature_index = index
+            self._feature_index_generation = self.generation
+            return index
 
     def backfill_features(self):
         """Compute and persist canonical feature sets for stored DTBs missing them."""
@@ -187,6 +287,8 @@ class Store:
             finally:
                 conn.close()
             updated += 1
+        if updated:
+            self._bump_generation()
         return updated
 
     def count(self):
@@ -202,4 +304,4 @@ class Store:
         return None
 
 
-__all__ = ["Store", "UploadTooLarge", "InvalidDtb"]
+__all__ = ["FeatureIndex", "Store", "UploadTooLarge", "InvalidDtb"]
