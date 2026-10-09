@@ -6,8 +6,11 @@ the full tree is rendered flat. Parsing and dereferencing are in-process using
 the modules absorbed from ``dtspretty``.
 """
 
+import hashlib
 import json
 import os
+
+import yaml
 
 from . import config
 from .dtbtree import parse_tree
@@ -24,6 +27,31 @@ from .fdt_compat import load_dtb_bytes
 
 # Bump when the rendered text format changes, to invalidate cached renders.
 RENDER_VERSION = 4
+
+
+def _rules_paths(path):
+    """Return the rules file plus every ``$extends`` base it pulls in."""
+    paths = [path]
+    try:
+        with open(path, encoding="utf-8") as handle:
+            data = yaml.safe_load(handle) or {}
+    except (OSError, ValueError):
+        return paths
+    for entry in data.get("$extends", []) or []:
+        paths.extend(_rules_paths(os.path.join(os.path.dirname(path), entry)))
+    return paths
+
+
+def rules_revision():
+    """A stable fingerprint of the dereferencing rules, for cache keys."""
+    digest = hashlib.md5()
+    for path in sorted(set(_rules_paths(config.RULES_FILE))):
+        try:
+            with open(path, "rb") as handle:
+                digest.update(handle.read())
+        except OSError:
+            pass
+    return digest.hexdigest()[:12]
 
 
 def _dts_path(md5):
@@ -71,6 +99,7 @@ def build_readable(dtb_path, registry=None):
             "includes": list(selected["entry"]["includes"]),
             "score": round(selected["score"], 4),
             "revision": revision,
+            "rules": rules_revision(),
             "renderer": RENDER_VERSION,
         }
         return text, meta
@@ -86,6 +115,7 @@ def build_readable(dtb_path, registry=None):
         "includes": [],
         "score": None,
         "revision": revision,
+        "rules": rules_revision(),
         "renderer": RENDER_VERSION,
     }
     return text, meta
@@ -102,6 +132,7 @@ def _cache_current(md5):
         return False
     return (
         meta.get("revision") == registry_revision(None)
+        and meta.get("rules") == rules_revision()
         and meta.get("renderer") == RENDER_VERSION
     )
 
