@@ -30,14 +30,10 @@ families:
   - id: r36s
     name: R36s
     references:
-      - e80a231173e8a9a174ce56fb94116065   # Game Console R36S
+      - e80a231173e8a9a174ce56fb94116065   # Game Console R36S (Original Panel1), canonical
       - 9e344bdd0d8c3928fbdd5223393ab627   # SingleADC R36H
+      - 100d07cd77a7ca9a0c657aa2c1536f43   # R36S Sauce Panel3 (same board-level family)
     target: r36s
-
-  - id: r36s_sauce
-    name: R36S Sauce
-    references:
-      - 100d07cd77a7ca9a0c657aa2c1536f43
 
   - id: xu10
     name: XU10

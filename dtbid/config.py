@@ -35,12 +35,19 @@ VENDOR_REFS_DIR = _path("DTBID_VENDOR_REFS", os.path.join(DATA_DIR, "vendor_refs
 VENDOR_REFS_MANIFEST = os.path.join(VENDOR_REFS_DIR, "manifest.json")
 FAMILIES_FILE = os.path.join(VENDOR_REFS_DIR, "families.yaml")
 VENDOR_REFS_REPORT = os.path.join(VENDOR_REFS_DIR, "construction_report.json")
+OVERLAY_DEFAULTS_FILE = _path(
+    "DTBID_OVERLAY_DEFAULTS", os.path.join(DATA_DIR, "overlay_defaults.yaml")
+)
 
 # Runtime storage (uploads, fingerprints, rendered dts, index).
 VAR_DIR = _path("DTBID_VAR", os.path.join(ROOT, "var"))
 DTB_DIR = os.path.join(VAR_DIR, "dtbs")
 DTS_DIR = os.path.join(VAR_DIR, "dts")
 INDEX_DB = os.path.join(VAR_DIR, "index.sqlite3")
+# Runtime device labels written by the unknown-DTB prompt (feedback format).
+LABELS_DIR = _path("DTBID_LABELS", os.path.join(VAR_DIR, "labels"))
+# Generated overlay cache, keyed by md5 plus normalized options.
+OVERLAY_CACHE_DIR = _path("DTBID_OVERLAY_CACHE", os.path.join(VAR_DIR, "overlays"))
 
 # A DTBs are ~100K; 512K is a generous ceiling.
 MAX_UPLOAD_BYTES = int(os.environ.get("DTBID_MAX_UPLOAD_BYTES", 512 * 1024))

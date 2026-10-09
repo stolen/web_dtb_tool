@@ -49,37 +49,43 @@ def _extract_device_name(text):
     return None
 
 
-def parse_feedback_labels(feedback_dir=None):
+def parse_feedback_labels(feedback_dir=None, labels_dir=None):
     """Return (labels_by_md5, stats).
 
     ``labels_by_md5`` maps md5 -> Counter(name -> occurrences).  Junk and empty
     labels are skipped and counted in stats so the build never fails on them.
+    Both the committed ``dtb_feedback`` corpus and the runtime label directory
+    are read, in the same report format.
     """
-    feedback_dir = feedback_dir or config.FEEDBACK_DIR
+    directories = [feedback_dir or config.FEEDBACK_DIR]
+    labels_dir = config.LABELS_DIR if labels_dir is None else labels_dir
+    if labels_dir:
+        directories.append(labels_dir)
     labels = {}
     stats = {"reports": 0, "labeled_reports": 0, "skipped_reports": 0, "skipped_junk": 0}
-    if not os.path.isdir(feedback_dir):
-        return labels, stats
-    for filename in sorted(os.listdir(feedback_dir)):
-        match = _FEEDBACK_NAME_RE.match(filename)
-        if not match:
+    for directory in directories:
+        if not os.path.isdir(directory):
             continue
-        stats["reports"] += 1
-        md5 = match.group(1).lower()
-        path = os.path.join(feedback_dir, filename)
-        try:
-            with open(path, encoding="utf-8", errors="replace") as handle:
-                name = _extract_device_name(handle.read())
-        except OSError:
-            name = None
-        if name is None:
-            stats["skipped_reports"] += 1
-            continue
-        if is_junk_label(name):
-            stats["skipped_junk"] += 1
-            continue
-        labels.setdefault(md5, Counter())[name] += 1
-        stats["labeled_reports"] += 1
+        for filename in sorted(os.listdir(directory)):
+            match = _FEEDBACK_NAME_RE.match(filename)
+            if not match:
+                continue
+            stats["reports"] += 1
+            md5 = match.group(1).lower()
+            path = os.path.join(directory, filename)
+            try:
+                with open(path, encoding="utf-8", errors="replace") as handle:
+                    name = _extract_device_name(handle.read())
+            except OSError:
+                name = None
+            if name is None:
+                stats["skipped_reports"] += 1
+                continue
+            if is_junk_label(name):
+                stats["skipped_junk"] += 1
+                continue
+            labels.setdefault(md5, Counter())[name] += 1
+            stats["labeled_reports"] += 1
     return labels, stats
 
 
@@ -128,6 +134,7 @@ def build_catalog(
     user_dtbs_dir=None,
     mainline_dts_dir=None,
     manifest_file=None,
+    labels_dir=None,
 ):
     """Build the full catalog dict from repository inputs."""
     if mainline_dts_dir:
@@ -135,7 +142,7 @@ def build_catalog(
     soc, profiles = load_profiles(profiles_file)
     families = load_manifest(manifest_file)
     validate_targets(families, [profile["id"] for profile in profiles])
-    labels, feedback_stats = parse_feedback_labels(feedback_dir)
+    labels, feedback_stats = parse_feedback_labels(feedback_dir, labels_dir)
     dtb_names = _dtb_name_by_md5(user_dtbs_dir or config.USER_DTBS_DIR)
 
     community_labels = {}

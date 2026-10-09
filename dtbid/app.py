@@ -1,12 +1,24 @@
 """Flask application for the RK3326 device identification service."""
 
+import hashlib
 import os
+import re
 import threading
+import uuid
 from collections import OrderedDict
 
-from flask import Flask, abort, jsonify, redirect, render_template, request, send_file, url_for
+from flask import (
+    Flask,
+    abort,
+    jsonify,
+    redirect,
+    render_template,
+    request,
+    send_file,
+    url_for,
+)
 
-from . import config
+from . import config, knowledge, overlay
 from .catalog import build_catalog, load_catalog
 from .dtsformat import highlight_dts
 from .fingerprint import InvalidDtb
@@ -15,6 +27,9 @@ from .pretty import read_dts, read_meta, render_dts
 from .store import Store, UploadTooLarge
 from .treecompare import parse_tree
 from .vendorrefs import VendorRefError, family_devices, load_manifest, resolve_device
+
+_SESSION_COOKIE = "dtbid_session"
+_SESSION_RE = re.compile(r"^[0-9a-f]{32}$")
 
 
 def _catalog():
@@ -121,6 +136,25 @@ def create_app(store=None, catalog=None):
         result_cache.put(md5, signature, value)
         return value
 
+    def _family_id(md5):
+        built = _result(md5)
+        if not built:
+            return "-"
+        return ((built[1].get("family") or {}).get("id")) or "-"
+
+    def _known(md5):
+        return knowledge.is_known(md5, catalog=app.catalog)
+
+    def _overlay_context(md5, result):
+        family_id = (result.get("family") or {}).get("id")
+        defaults = overlay.default_features(family_id)
+        return {
+            "overlay_known": _known(md5),
+            "overlay_features": list(overlay.FEATURES),
+            "overlay_defaults": sorted(defaults),
+            "overlay_symptoms": overlay.SYMPTOMS,
+        }
+
     @app.get("/")
     def index():
         return render_template(
@@ -170,9 +204,11 @@ def create_app(store=None, catalog=None):
                 ),
                 400,
             )
-        return redirect(
+        response = redirect(
             url_for("result", md5=entry["md5"], name=os.path.basename(upload.filename))
         )
+        response.set_cookie(_SESSION_COOKIE, uuid.uuid4().hex, httponly=True, samesite="Lax")
+        return response
 
     @app.get("/r/<md5>")
     def result(md5):
@@ -186,6 +222,7 @@ def create_app(store=None, catalog=None):
             entry=entry,
             result=result,
             current_filename=requested_name or entry["filename"],
+            **_overlay_context(md5, result),
         )
 
     @app.get("/r/<md5>/dts")
@@ -297,6 +334,83 @@ def create_app(store=None, catalog=None):
             {
                 "content-type": "text/plain; charset=utf-8",
                 "content-disposition": f'attachment; filename="{name}"',
+            },
+        )
+
+    @app.post("/r/<md5>/label")
+    def result_label(md5):
+        if app.store.get(md5) is None:
+            abort(404)
+        name = (request.form.get("device") or request.form.get("name") or "").strip()
+        if not name:
+            return jsonify({"error": "a device name is required"}), 400
+        knowledge.write_label(md5, name)
+        return jsonify({"ok": True, "name": name})
+
+    @app.get("/r/<md5>/overlay.dtbo")
+    def result_overlay(md5):
+        if app.store.get(md5) is None:
+            abort(404)
+        session = request.cookies.get(_SESSION_COOKIE, "")
+        if not _SESSION_RE.match(session):
+            return ("A session cookie is required.", 403, {"content-type": "text/plain"})
+        try:
+            features = overlay.normalize_features(
+                [part for part in request.args.get("features", "").split(",") if part.strip()]
+            )
+        except ValueError as exc:
+            return (str(exc), 400, {"content-type": "text/plain"})
+        flags = [
+            flag
+            for flag in (part.strip() for part in request.args.get("opts", "").split(","))
+            if flag in overlay.FLAGS
+        ]
+        data = app.store.load(md5)
+        if data is None:
+            abort(404)
+
+        cache_key = hashlib.md5(
+            "|".join([md5, ",".join(sorted(features)), ",".join(sorted(flags))]).encode()
+        ).hexdigest()
+        cache_path = os.path.join(config.OVERLAY_CACHE_DIR, cache_key + ".dtbo")
+        cached = False
+        try:
+            with open(cache_path, "rb") as handle:
+                dtbo = handle.read()
+            cached = True
+        except OSError:
+            try:
+                dtbo = overlay.make_dtbo(data, flags, features)
+            except Exception as exc:
+                app.logger.info(
+                    "dtbo session=%s md5=%s family=%s features=%s opts=%s result=fail error=%s",
+                    session,
+                    md5,
+                    _family_id(md5),
+                    ",".join(sorted(features)),
+                    ",".join(flags),
+                    exc,
+                )
+                return ("Overlay generation failed for this DTB.", 422, {"content-type": "text/plain"})
+            os.makedirs(config.OVERLAY_CACHE_DIR, exist_ok=True)
+            with open(cache_path, "wb") as handle:
+                handle.write(dtbo)
+
+        app.logger.info(
+            "dtbo session=%s md5=%s family=%s features=%s opts=%s result=ok cached=%s",
+            session,
+            md5,
+            _family_id(md5),
+            ",".join(sorted(features)),
+            ",".join(flags),
+            cached,
+        )
+        return (
+            dtbo,
+            200,
+            {
+                "content-type": "application/octet-stream",
+                "content-disposition": 'attachment; filename="mipi-panel.dtbo"',
             },
         )
 

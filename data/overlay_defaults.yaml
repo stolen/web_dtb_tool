@@ -1,0 +1,11 @@
+# Default feature set for the overlay generator, keyed by matched family id.
+#
+# `default` applies to any family without an explicit entry.  At least one
+# feature is always required; `display` is the safe baseline.  Families are
+# board-level, so a device that only needs the panel overlay (e.g. R36s, whose
+# mainline target already handles joypad and audio) starts display-only, while
+# the EE-Clone family needs the full set.
+default: [display]
+families:
+  r36s: [display]
+  eeclone: [display, gamepad, sound, keys]

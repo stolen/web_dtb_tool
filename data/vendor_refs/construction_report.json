@@ -24,13 +24,7 @@
       "id": "r36s",
       "name": "R36s",
       "reference": "e80a231173e8a9a174ce56fb94116065",
-      "size": 29
-    },
-    {
-      "id": "r36s_sauce",
-      "name": "R36S Sauce",
-      "reference": "100d07cd77a7ca9a0c657aa2c1536f43",
-      "size": 6
+      "size": 35
     },
     {
       "id": "xu10",
@@ -54,8 +48,18 @@
     },
     {
       "constructed": "r36s",
+      "curated": "r36s_sauce",
+      "md5": "01d92e7677788794bc26e28a0684a150"
+    },
+    {
+      "constructed": "r36s",
       "curated": "singleadc",
       "md5": "03930ff9db02bd22692f3391130bc66a"
+    },
+    {
+      "constructed": "r36s",
+      "curated": "r36s_sauce",
+      "md5": "100d07cd77a7ca9a0c657aa2c1536f43"
     },
     {
       "constructed": "eeclone",
@@ -78,11 +82,6 @@
       "md5": "2550cc5810608aef03cb690286cc5b37"
     },
     {
-      "constructed": "r36s_sauce",
-      "curated": "r36s",
-      "md5": "2a79e4190f205868b14f6c3db836f23e"
-    },
-    {
       "constructed": "eeclone",
       "curated": "xifan",
       "md5": "3992a2d3fb12656aeac2aaaf419342e8"
@@ -101,6 +100,11 @@
       "constructed": "eeclone",
       "curated": "xifan",
       "md5": "3edef2da94047153679329726238a10e"
+    },
+    {
+      "constructed": "r36s",
+      "curated": "r36s_sauce",
+      "md5": "411e1cfba5d88022bc1fcd9911103f57"
     },
     {
       "constructed": "eeclone",
@@ -153,6 +157,11 @@
       "md5": "6d8c5a9becfba1a8a50c247e2d5516ce"
     },
     {
+      "constructed": "r36s",
+      "curated": "r36s_sauce",
+      "md5": "7adb2fac45c886d8ada9218d2d1602b7"
+    },
+    {
       "constructed": "eeclone",
       "curated": "xifan",
       "md5": "7adcdce431dedc7f9665c2fff50decc2"
@@ -171,11 +180,6 @@
       "constructed": "eeclone",
       "curated": "xifan",
       "md5": "84e3c64902ed30d40d60f784ac316e52"
-    },
-    {
-      "constructed": "r36s_sauce",
-      "curated": "r36s",
-      "md5": "861278f7ab7ade97ac1515aedbbdeff0"
     },
     {
       "constructed": "r36s",

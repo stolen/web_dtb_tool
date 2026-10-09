@@ -86,6 +86,8 @@ dtbid/            service package
   vendor_cluster.py  offline clustering that proposes families
   catalog.py      curated manifest + mainline profiles + labels -> catalog.json
   matching.py     family -> deviation -> precise similarity, evidence, confidence
+  overlay.py      Rocknix .dtbo overlay generation (ported from overlay_server)
+  knowledge.py    known-md5 gate + runtime device labels (feedback format)
   community.py    corpus import (md5-stripped names) + new-family suggestions
   store.py        content-addressed SQLite + blobs (per-op connections)
   dtbtree.py      parsed, canonically-dereferenced tree
@@ -97,7 +99,8 @@ dtbid/            service package
   app.py          Flask app (create_app factory)
   bootstrap.py    corpus import + catalog build + new-family report
 data/             vendor_refs/ (curated.json + manifest + vendored DTBs),
-                  mainline_profiles.yaml, catalog.json, bases/
+                  mainline_profiles.yaml, overlay_defaults.yaml, catalog.json,
+                  bases/
 templates/ static/ web UI
 tests/            pytest suite + DTB fixtures
 var/              runtime storage (gitignored)
@@ -146,6 +149,15 @@ var/              runtime storage (gitignored)
   score, and the raw deviation set for variant retrieval. The actionable answer
   is the selected family's `mainline_target` (optional — community families may
   have none).
+- Overlay generation (`dtbid/overlay.py`) ports the sibling `overlay_server`
+  generator onto the vendored `dtbid/fdt` parser (byte-identical to the pyfdt it
+  used); the legacy flag vocabulary is preserved. `display`/`gamepad`/`sound`/
+  `keys` are feature-gated; defaults live in `data/overlay_defaults.yaml` (r36s
+  display-only, eeclone all, otherwise display-only). Generation is offered only
+  for known md5s (curated manifest or a `dtb_feedback` label); an unknown device
+  is named by the user (`POST /r/<md5>/label`), which writes a feedback-format
+  report under `var/labels/` (`config.LABELS_DIR`).
+  Every generation leaves a structured `dtbo session=... md5=... opts=...` log line.
 - Community DTBs whose identity similarity to every family reference is below
   the suggestion floor are clustered into a new-family report
   (`var/community_suggestions.json`); see `dtbid/community.py`.

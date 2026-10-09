@@ -940,11 +940,29 @@
         },
         {
           "aliases": [
+            "R36S Sauce Panel1"
+          ],
+          "md5": "01d92e7677788794bc26e28a0684a150",
+          "name": "R36S Sauce Panel1",
+          "path": "data/vendor_refs/lcdyk/01d92e7677788794bc26e28a0684a150__rk3326-r36s-sauce-panel1-linux.dtb",
+          "source": "lcdyk"
+        },
+        {
+          "aliases": [
             "RG36"
           ],
           "md5": "03930ff9db02bd22692f3391130bc66a",
           "name": "RG36",
           "path": "data/vendor_refs/lcdyk/03930ff9db02bd22692f3391130bc66a__rk3326-rg36-linux.dtb",
+          "source": "lcdyk"
+        },
+        {
+          "aliases": [
+            "R36S Sauce Panel3"
+          ],
+          "md5": "100d07cd77a7ca9a0c657aa2c1536f43",
+          "name": "R36S Sauce Panel3",
+          "path": "data/vendor_refs/lcdyk/100d07cd77a7ca9a0c657aa2c1536f43__rk3326-r36s-sauce-panel3-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -958,11 +976,29 @@
         },
         {
           "aliases": [
+            "R36S Panel 6"
+          ],
+          "md5": "2a79e4190f205868b14f6c3db836f23e",
+          "name": "R36S Panel 6",
+          "path": "data/vendor_refs/aeolusux/2a79e4190f205868b14f6c3db836f23e__rk3326-r35s-linux.dtb",
+          "source": "aeolusux"
+        },
+        {
+          "aliases": [
             "A10Mini V4"
           ],
           "md5": "3e0404a319493cecb3e632699027fab1",
           "name": "A10Mini V4",
           "path": "data/vendor_refs/lcdyk/3e0404a319493cecb3e632699027fab1__rk3326-a10mini-v4-linux.dtb",
+          "source": "lcdyk"
+        },
+        {
+          "aliases": [
+            "R36S Sauce Panel2"
+          ],
+          "md5": "411e1cfba5d88022bc1fcd9911103f57",
+          "name": "R36S Sauce Panel2",
+          "path": "data/vendor_refs/lcdyk/411e1cfba5d88022bc1fcd9911103f57__rk3326-r36s-sauce-panel2-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -1041,12 +1077,30 @@
         },
         {
           "aliases": [
+            "R36S Sauce Panel4"
+          ],
+          "md5": "7adb2fac45c886d8ada9218d2d1602b7",
+          "name": "R36S Sauce Panel4",
+          "path": "data/vendor_refs/lcdyk/7adb2fac45c886d8ada9218d2d1602b7__rk3326-r36s-sauce-panel4-linux.dtb",
+          "source": "lcdyk"
+        },
+        {
+          "aliases": [
             "R36SPlus"
           ],
           "md5": "7f5653593848211f7d10c5a8ac1d6b61",
           "name": "R36SPlus",
           "path": "data/vendor_refs/lcdyk/7f5653593848211f7d10c5a8ac1d6b61__rk3326-r36splus-linux.dtb",
           "source": "lcdyk"
+        },
+        {
+          "aliases": [
+            "R36S Panel 5"
+          ],
+          "md5": "861278f7ab7ade97ac1515aedbbdeff0",
+          "name": "R36S Panel 5",
+          "path": "data/vendor_refs/aeolusux/861278f7ab7ade97ac1515aedbbdeff0__rk3326-r35s-linux.dtb",
+          "source": "aeolusux"
         },
         {
           "aliases": [
@@ -1189,77 +1243,6 @@
           "name": "R45H",
           "path": "data/vendor_refs/lcdyk/f6b363bc0154958c9bfdaf4d873a4f83__rk3326-r45h-linux.dtb",
           "source": "lcdyk"
-        }
-      ]
-    },
-    {
-      "id": "r36s_sauce",
-      "names": [
-        "R36S Sauce"
-      ],
-      "provenance": [
-        {
-          "source": "aeolusux"
-        },
-        {
-          "source": "lcdyk"
-        }
-      ],
-      "reference": "data/vendor_refs/lcdyk/100d07cd77a7ca9a0c657aa2c1536f43__rk3326-r36s-sauce-panel3-linux.dtb",
-      "variants": [
-        {
-          "aliases": [
-            "R36S Sauce Panel1"
-          ],
-          "md5": "01d92e7677788794bc26e28a0684a150",
-          "name": "R36S Sauce Panel1",
-          "path": "data/vendor_refs/lcdyk/01d92e7677788794bc26e28a0684a150__rk3326-r36s-sauce-panel1-linux.dtb",
-          "source": "lcdyk"
-        },
-        {
-          "aliases": [
-            "R36S Sauce Panel3"
-          ],
-          "md5": "100d07cd77a7ca9a0c657aa2c1536f43",
-          "name": "R36S Sauce Panel3",
-          "path": "data/vendor_refs/lcdyk/100d07cd77a7ca9a0c657aa2c1536f43__rk3326-r36s-sauce-panel3-linux.dtb",
-          "source": "lcdyk"
-        },
-        {
-          "aliases": [
-            "R36S Panel 6"
-          ],
-          "md5": "2a79e4190f205868b14f6c3db836f23e",
-          "name": "R36S Panel 6",
-          "path": "data/vendor_refs/aeolusux/2a79e4190f205868b14f6c3db836f23e__rk3326-r35s-linux.dtb",
-          "source": "aeolusux"
-        },
-        {
-          "aliases": [
-            "R36S Sauce Panel2"
-          ],
-          "md5": "411e1cfba5d88022bc1fcd9911103f57",
-          "name": "R36S Sauce Panel2",
-          "path": "data/vendor_refs/lcdyk/411e1cfba5d88022bc1fcd9911103f57__rk3326-r36s-sauce-panel2-linux.dtb",
-          "source": "lcdyk"
-        },
-        {
-          "aliases": [
-            "R36S Sauce Panel4"
-          ],
-          "md5": "7adb2fac45c886d8ada9218d2d1602b7",
-          "name": "R36S Sauce Panel4",
-          "path": "data/vendor_refs/lcdyk/7adb2fac45c886d8ada9218d2d1602b7__rk3326-r36s-sauce-panel4-linux.dtb",
-          "source": "lcdyk"
-        },
-        {
-          "aliases": [
-            "R36S Panel 5"
-          ],
-          "md5": "861278f7ab7ade97ac1515aedbbdeff0",
-          "name": "R36S Panel 5",
-          "path": "data/vendor_refs/aeolusux/861278f7ab7ade97ac1515aedbbdeff0__rk3326-r35s-linux.dtb",
-          "source": "aeolusux"
         }
       ]
     },

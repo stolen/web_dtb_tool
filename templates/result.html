@@ -67,7 +67,7 @@
                   </optgroup>
                   {% if item.devices|length > 1 %}
                   <optgroup label="Variants">
-                    {% for device in item.devices[1:] %}
+                    {% for device in item.devices[1:]|sort(attribute='display_name') %}
                     <option value="{{ device.key }}">{{ device.display_name }}{% if device.source %} · {{ device.source }}{% endif %}</option>
                     {% endfor %}
                   </optgroup>
@@ -88,6 +88,222 @@
           <li class="muted">No reference families available.</li>
         {% endfor %}
       </ul>
+  </section>
+
+  <section class="card" id="overlay-card"
+           data-overlay-url="{{ url_for('result_overlay', md5=entry.md5) }}"
+           data-label-url="{{ url_for('result_label', md5=entry.md5) }}">
+    <h2>Generate compatibility overlay</h2>
+    {% if overlay_known %}
+    <div id="overlay-panel">
+      <p class="small">
+        Build a <code>mipi-panel.dtbo</code> for Rocknix. Pick the features this
+        device needs and tick any symptom that applies, then generate and place
+        the file in the <code>overlays</code> directory on the boot partition.
+      </p>
+      <p class="overlay-features">
+        {% for feature in overlay_features %}
+        <label class="overlay-feature-label">
+          <input type="checkbox" class="overlay-feature" value="{{ feature }}"
+                 {% if feature in overlay_defaults %}checked{% endif %}>
+          {{ feature|capitalize }}
+        </label>
+        {% endfor %}
+      </p>
+      <div id="overlay-issues">
+        <h3>Something not working?</h3>
+        <p class="muted small">
+          Tick the symptom that matches. If a fix offers options, choose the one
+          you need, then generate again.
+        </p>
+        <ul id="overlay-symptom-list" class="clean">
+          {% for symptom in overlay_symptoms %}
+          <li class="overlay-symptom-item">
+            <label>
+              <input type="checkbox" class="overlay-symptom"
+                     data-id="{{ symptom.id }}" data-feature="{{ symptom.feature }}"
+                     {% if symptom.flag %}data-flag="{{ symptom.flag }}"{% endif %}>
+              {{ symptom.label }}
+            </label>
+            {% if symptom.options %}
+            <span class="overlay-symptom-options" data-id="{{ symptom.id }}" hidden>
+              {% if symptom.multiple %}
+              {% for option in symptom.options %}
+              <label class="overlay-symptom-option-label">
+                <input type="checkbox" class="overlay-symptom-option"
+                       data-id="{{ symptom.id }}" value="{{ option.flag }}">
+                {{ option.label }}
+              </label>
+              {% endfor %}
+              {% else %}
+              <select class="overlay-symptom-option" data-id="{{ symptom.id }}">
+                <option value="">choose…</option>
+                {% for option in symptom.options %}
+                <option value="{{ option.flag }}">{{ option.label }}</option>
+                {% endfor %}
+              </select>
+              {% endif %}
+            </span>
+            {% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+      <p class="overlay-actions" style="display:flex; align-items:center; gap:12px; flex-wrap:wrap">
+        <button type="button" id="overlay-generate">Generate dtbo</button>
+        <code id="overlay-tuning" class="overlay-tuning"></code>
+      </p>
+    </div>
+    {% else %}
+    <div id="overlay-prompt">
+      <p class="small">
+        We don't recognize this device yet. Tell us which device it is to build a
+        compatibility overlay for it.
+      </p>
+      <form id="overlay-label-form">
+        <input type="text" id="overlay-device" name="device"
+               placeholder="Device name" required>
+        <button type="submit">Save device</button>
+      </form>
+    </div>
+    {% endif %}
+    <p id="overlay-error" class="error" hidden></p>
+    <script>
+      (function () {
+        var card = document.getElementById("overlay-card");
+        if (!card) { return; }
+        var base = card.dataset.overlayUrl;
+        var labelUrl = card.dataset.labelUrl;
+        var errorBox = document.getElementById("overlay-error");
+        var tuning = document.getElementById("overlay-tuning");
+
+        function featureBoxes() {
+          return Array.prototype.slice.call(card.querySelectorAll(".overlay-feature"));
+        }
+        function selectedFeatures() {
+          return featureBoxes().filter(function (box) { return box.checked; })
+            .map(function (box) { return box.value; });
+        }
+        function showError(message) {
+          if (!errorBox) { return; }
+          errorBox.textContent = message;
+          errorBox.hidden = false;
+        }
+        function clearError() { if (errorBox) { errorBox.hidden = true; } }
+        function optionContainer(id) {
+          return card.querySelector('.overlay-symptom-options[data-id="' + id + '"]');
+        }
+        function optionInputs(id) {
+          return Array.prototype.slice.call(
+            card.querySelectorAll('.overlay-symptom-option[data-id="' + id + '"]')
+          );
+        }
+        function currentFlags() {
+          var flags = [];
+          Array.prototype.slice.call(card.querySelectorAll(".overlay-symptom")).forEach(function (box) {
+            if (!box.checked) { return; }
+            var inputs = optionInputs(box.dataset.id);
+            if (inputs.length) {
+              inputs.forEach(function (input) {
+                if (input.tagName === "SELECT") {
+                  if (input.value) { flags.push(input.value); }
+                } else if (input.checked) {
+                  flags.push(input.value);
+                }
+              });
+            } else if (box.dataset.flag) {
+              flags.push(box.dataset.flag);
+            }
+          });
+          return flags;
+        }
+        function buildQuery() {
+          var query = "features=" + selectedFeatures().join(",");
+          var flags = currentFlags();
+          if (flags.length) { query += "&opts=" + flags.join(","); }
+          return query;
+        }
+        function updateTuning() {
+          if (tuning) { tuning.textContent = buildQuery(); }
+        }
+        function generate() {
+          clearError();
+          if (!selectedFeatures().length) {
+            showError("Enable at least one feature.");
+            return;
+          }
+          fetch(base + "?" + buildQuery())
+            .then(function (response) {
+              if (!response.ok) { throw new Error("generation failed"); }
+              return response.blob();
+            })
+            .then(function (blob) {
+              var link = document.createElement("a");
+              link.href = URL.createObjectURL(blob);
+              link.download = "mipi-panel.dtbo";
+              document.body.appendChild(link);
+              link.click();
+              link.remove();
+            })
+            .catch(function () {
+              showError("Overlay generation failed for this DTB. Is it a valid stock DTB?");
+            });
+        }
+
+        Array.prototype.slice.call(card.querySelectorAll(".overlay-symptom")).forEach(function (box) {
+          var container = optionContainer(box.dataset.id);
+          var inputs = optionInputs(box.dataset.id);
+          box.addEventListener("change", function () {
+            if (box.checked) {
+              featureBoxes().forEach(function (featureBox) {
+                if (featureBox.value === box.dataset.feature) { featureBox.checked = true; }
+              });
+            }
+            if (container) {
+              container.hidden = !box.checked;
+              if (!box.checked) {
+                inputs.forEach(function (input) {
+                  if (input.tagName === "SELECT") { input.value = ""; }
+                  else { input.checked = false; }
+                });
+              }
+            }
+            clearError();
+            updateTuning();
+          });
+          inputs.forEach(function (input) {
+            input.addEventListener("change", function () { clearError(); updateTuning(); });
+          });
+        });
+        featureBoxes().forEach(function (box) {
+          box.addEventListener("change", function () { clearError(); updateTuning(); });
+        });
+
+        var generateButton = document.getElementById("overlay-generate");
+        if (generateButton) { generateButton.addEventListener("click", generate); }
+
+        var form = document.getElementById("overlay-label-form");
+        if (form) {
+          form.addEventListener("submit", function (event) {
+            event.preventDefault();
+            var input = document.getElementById("overlay-device");
+            var name = input.value.trim();
+            if (!name) { return; }
+            var body = new FormData();
+            body.append("device", name);
+            fetch(labelUrl, { method: "POST", body: body })
+              .then(function (response) {
+                if (!response.ok) { throw new Error("label failed"); }
+                return response.json();
+              })
+              .then(function () { window.location.reload(); })
+              .catch(function () { showError("Could not save the device name."); });
+          });
+        }
+
+        updateTuning();
+      })();
+    </script>
   </section>
 
   <script>
