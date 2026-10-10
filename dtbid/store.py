@@ -20,7 +20,7 @@ from .treecompare import canonical_tokens, parse_tree
 # Version of the derived canonical-token schema.  Bump when the token storage
 # changes shape; a mismatch rebuilds the compact per-DTB token blobs and drops
 # the legacy feature tables and column.
-TOKEN_SCHEMA_VERSION = 2
+TOKEN_SCHEMA_VERSION = 3
 
 
 class UploadTooLarge(ValueError):

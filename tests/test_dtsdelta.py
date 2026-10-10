@@ -139,6 +139,15 @@ def test_render_is_deterministic_and_cached(tmp_path, monkeypatch):
     assert meta["flat"] is False
 
 
+def test_flat_render_expands_multistring_and_bytes(monkeypatch):
+    monkeypatch.setattr(pretty.config, "BASE_MATCH_FLOOR", 2.0)
+    text, meta = pretty.build_readable(fixture_path("mymini.dtb"))
+    assert meta["flat"] is True
+    assert 'compatible = "rockchip,rk3326-evb-lp3-v12-linux", "rockchip,rk3326";' in text
+    assert "panel-init-sequence = [" in text
+    assert "39 00 04 b9" in text
+
+
 def test_flat_fallback_has_no_base_include(tmp_path, monkeypatch):
     monkeypatch.setattr(pretty.config, "DTS_DIR", str(tmp_path / "dts"))
     monkeypatch.setattr(pretty.config, "BASE_MATCH_FLOOR", 2.0)

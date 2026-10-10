@@ -9,6 +9,22 @@ def _tree(name):
         return parse_tree(handle.read())
 
 
+def test_string_and_byte_values_bypass_rule_matching():
+    rules = {"pinctrl": {"patterns": ["^pinctrl-"], "struct": ["ref", "ref"]}}
+
+    out = dereference_phandles({"n": {"pinctrl-names": ["default", "sleep"]}}, {}, {}, rules)
+    assert out["n"]["pinctrl-names"] == ["default", "sleep"]
+
+    out = dereference_phandles({"n": {"pinctrl-names": "default"}}, {}, {}, rules)
+    assert out["n"]["pinctrl-names"] == "default"
+
+    out = dereference_phandles(
+        {"n": {"pinctrl-blob": b"\x00\x01", "pinctrl-flag": True}}, {}, {}, rules
+    )
+    assert out["n"]["pinctrl-blob"] == b"\x00\x01"
+    assert out["n"]["pinctrl-flag"] is True
+
+
 def test_unresolved_phandles_are_canonicalized():
     rules = {
         "native-mode": {"patterns": ["^native-mode$"], "struct": ["ref"]},

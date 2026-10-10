@@ -1,6 +1,3 @@
-import sys
-
-
 def generate_restored_dts(restored_dts, path_to_symbol):
     """
     Generate a DTS string from the restored DTS dictionary and the path-to-symbol mapping.
@@ -34,14 +31,18 @@ def generate_restored_dts(restored_dts, path_to_symbol):
                 rendered += f"{indent_str}{node_header} {{\n"
                 rendered += render_node(value, current_path, indent + 1)
                 rendered += f"{indent_str}}};\n"
+            elif isinstance(value, (bytes, bytearray)):
+                cells = " ".join(f"{byte:02x}" for byte in value)
+                rendered += f"{indent_str}{key} = [{cells}];\n"
+            elif isinstance(value, str):
+                rendered += f'{indent_str}{key} = "{value}";\n'
             elif isinstance(value, list):
-                # Render lists, including nested lists for DTS property arrays
+                # Render lists, including string lists and nested cell arrays
                 rendered += f"{indent_str}{key} = "
                 elements = []
                 for item in value:
-                    if isinstance(item, str) and (item[0] == '"'):
-                        # Raw strings
-                        elements.append(item)
+                    if isinstance(item, str):
+                        elements.append(f'"{item}"')
                     elif isinstance(item, list):
                         # Nested lists are rendered as grouped arrays
                         elements.append("<" + " ".join(map(str, item)) + ">")
@@ -49,7 +50,6 @@ def generate_restored_dts(restored_dts, path_to_symbol):
                         elements.append("<" + str(item) + ">")
                 rendered += ", ".join(elements) + ";\n"
             else:
-                print(f'rendering {key} = {value}', file=sys.stderr)
                 # Render single property values
                 rendered += f"{indent_str}{key} = <{value}>;\n"
         return rendered

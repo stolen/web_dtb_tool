@@ -77,7 +77,7 @@ dtbid/            service package
   config.py       paths + feature weights + thresholds (env-overridable)
   fdt/            vendored FDT parser (from dtspretty)
   fdt_compat.py   import shim for the vendored fdt parser
-  dts/            DTS parse/dereference/render + rules (from dtspretty)
+  dts/            FDT->dict decode + dereference/render + rules (from dtspretty)
   fingerprint.py  DTB -> normalized hardware fingerprint
   curated.py      curated inventory + construct manifest (via families.py)
   families.py     families.yaml seeds -> seeded family construction
@@ -124,8 +124,15 @@ var/              runtime storage (gitignored)
   `develop-4.4` (`/amba`, `hevc_service`), `4.19`, `5.10` (`/bus`), `6.1`,
   `6.6`, and `6.12`. Selection is by canonical node/property coverage; below
   `config.BASE_MATCH_FLOOR` the DTS renders flat without an `#include`.
-  Canonicalization dereferences phandles with the `dtbid/dts/rules` set so
-  phandle numbering does not create false differences.
+  Canonicalization decodes the parsed FDT directly into a dict
+  (`dtbid/dts/fdt_to_dict.py`, no DTS-text round-trip) and dereferences phandles
+  with the `dtbid/dts/rules` set so phandle numbering does not create false
+  differences. Decoded values preserve structure: multi-string properties are
+  ordered string lists, byte properties are `bytes`, and only integer cell
+  arrays enter rule matching (`dereference_phandles._is_cell_array`). Changing
+  that value contract changes canonical tokens, so bump `SIGNATURES_VERSION`
+  (signatures), `RESULT_VERSION` (`var/results/`), `RENDER_VERSION` (`var/dts/`),
+  and `store.TOKEN_SCHEMA_VERSION` (`var/index.sqlite3` blobs) together.
 - Panel controller and joypad driver names differ between vendor BSP trees and
   mainline. `fingerprint.py` normalizes joypad driver names into families
   (`singleadc`, `odroidgo2`, `xu10`, `legacy-rocknix`, `play-joystick`).

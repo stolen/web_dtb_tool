@@ -83,8 +83,8 @@ def format_value(value):
     if isinstance(value, list):
         parts = []
         for item in value:
-            if isinstance(item, str) and item.startswith('"'):
-                parts.append(item)
+            if isinstance(item, str):
+                parts.append(f'"{item}"')
             elif isinstance(item, list):
                 parts.append("<" + " ".join(_format_cell(cell) for cell in item) + ">")
             else:

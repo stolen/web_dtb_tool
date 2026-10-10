@@ -4,6 +4,11 @@ import sys
 UNRESOLVED_REF = "&__unresolved__"
 
 
+def _is_cell_array(value):
+    """True when a value is a (possibly empty) list of integer cells."""
+    return isinstance(value, list) and all(isinstance(item, int) for item in value)
+
+
 def dereference_phandles(dts, phandle_to_path, path_to_symbol, rules):
     """Restore references in the DTS structure following rules."""
     def resolve_property(prop, value):
@@ -112,18 +117,19 @@ def dereference_phandles(dts, phandle_to_path, path_to_symbol, rules):
         return current_node
 
     def process_node(node):
-        """Recursively process a node."""
+        """Recursively process a node, dereferencing integer cell arrays only.
+
+        String, multi-string, byte, flag, and scalar values have no phandle
+        structure to restore, so they bypass rule matching entirely.
+        """
         if isinstance(node, dict):
             for key, value in node.items():
                 if key[0] == '$':
-                    pass
-                elif isinstance(value, dict):
+                    continue
+                if isinstance(value, dict):
                     process_node(value)
-                elif isinstance(value, list):
-                    # Only process lists if the property matches a rule
+                elif _is_cell_array(value):
                     node[key] = resolve_property(key, value)
-                elif isinstance(value, str):
-                    node[key] = [f'"{s}"' for s in value.split('\\0')]
                 else:
                     node[key] = value
 

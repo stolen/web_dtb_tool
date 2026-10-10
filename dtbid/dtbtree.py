@@ -9,6 +9,7 @@ order.
 from . import config
 from .dts import (
     dereference_phandles,
+    fdt_to_dict,
     load_yaml_rules,
     parse_dts_content,
     parse_dts_symbols,
@@ -50,13 +51,12 @@ class Tree:
 def parse_tree(data):
     """Parse DTB bytes into a canonically-dereferenced :class:`Tree`."""
     dt = load_dtb_bytes(data)
-    return tree_from_dts(dt.to_dts(2))
+    dts, path_to_symbol, phandle_to_path = fdt_to_dict(dt)
+    return tree_from_dict(dts, phandle_to_path, path_to_symbol)
 
 
-def tree_from_dts(dts_text, rules=None):
-    """Build a :class:`Tree` from decompiled DTS text."""
-    dts = parse_dts_content(dts_text)
-    phandle_to_path, path_to_symbol = parse_dts_symbols(dts)
+def tree_from_dict(dts, phandle_to_path, path_to_symbol, rules=None):
+    """Build a :class:`Tree` from a decoded DTS dict and its reference maps."""
     rules = rules if rules is not None else load_yaml_rules(config.RULES_FILE)
     restored = dereference_phandles(dts, phandle_to_path, path_to_symbol, rules)
     includes = restored.pop("$includes", [])
@@ -66,6 +66,13 @@ def tree_from_dts(dts_text, rules=None):
     tree.includes = list(includes)
     _build(tree, restored, "/")
     return tree
+
+
+def tree_from_dts(dts_text, rules=None):
+    """Build a :class:`Tree` from decompiled DTS text."""
+    dts = parse_dts_content(dts_text)
+    phandle_to_path, path_to_symbol = parse_dts_symbols(dts)
+    return tree_from_dict(dts, phandle_to_path, path_to_symbol, rules)
 
 
 def _join(parent_path, name):
@@ -124,4 +131,12 @@ def coverage(query, base):
     return len(q_features & feature_set(base)) / len(q_features)
 
 
-__all__ = ["PHANDLE_PROPS", "Tree", "coverage", "feature_set", "parse_tree", "tree_from_dts"]
+__all__ = [
+    "PHANDLE_PROPS",
+    "Tree",
+    "coverage",
+    "feature_set",
+    "parse_tree",
+    "tree_from_dict",
+    "tree_from_dts",
+]

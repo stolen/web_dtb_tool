@@ -16,17 +16,16 @@ from . import config
 from .dtbtree import parse_tree
 from .dts import (
     dereference_phandles,
+    fdt_to_dict,
     generate_restored_dts,
     load_yaml_rules,
-    parse_dts_content,
-    parse_dts_symbols,
 )
 from .dtsdelta import registry_revision, render_delta, select_base
 from .dtsformat import wrap_dts
 from .fdt_compat import load_dtb_bytes
 
 # Bump when the rendered text format changes, to invalidate cached renders.
-RENDER_VERSION = 4
+RENDER_VERSION = 5
 
 
 def _rules_paths(path):
@@ -69,8 +68,7 @@ def render_restored_dts(dtb_path):
     try:
         with open(dtb_path, "rb") as handle:
             dt = load_dtb_bytes(handle.read())
-        dts = parse_dts_content(dt.to_dts(2))
-        phandle_to_path, path_to_symbol = parse_dts_symbols(dts)
+        dts, path_to_symbol, phandle_to_path = fdt_to_dict(dt)
         rules = load_yaml_rules(config.RULES_FILE)
         restored = dereference_phandles(dts, phandle_to_path, path_to_symbol, rules)
         return wrap_dts(generate_restored_dts(restored, path_to_symbol))
