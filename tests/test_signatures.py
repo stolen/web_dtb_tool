@@ -46,6 +46,9 @@ def test_signature_reconstruction_matches_trees():
         full = signatures.reconstruct_features(signature, variant)
         assert full == feature_set(variant_tree)
         assert identity_tokens_from_features(full) == identity_tokens(variant_tree)
+        assert signatures.reconstruct_identity(signature, variant) == identity_tokens(
+            variant_tree
+        )
         assert deviation_names(
             signature["reference_features"], full
         ) == deviation_set(variant_tree, reference_tree)
@@ -65,9 +68,28 @@ def test_artifact_round_trip_and_invalidation(tmp_path):
     assert loaded["t"]["reference_features"] == built["t"]["reference_features"]
     assert len(loaded["t"]["variants"]) == len(built["t"]["variants"])
     assert loaded["t"]["variants"][0]["delta"] == built["t"]["variants"][0]["delta"]
+    assert (
+        loaded["t"]["variants"][0]["identity_delta"]
+        == built["t"]["variants"][0]["identity_delta"]
+    )
+    assert loaded["t"]["reference_identity"] == built["t"]["reference_identity"]
 
     assert signatures.read_artifact(path, "key-2") is None
     assert signatures.read_artifact(str(tmp_path / "missing.sqlite3"), "key-1") is None
+
+
+def test_artifact_round_trip_reconstructs_identity(tmp_path):
+    family = _family()
+    built = signatures.build_signatures([family])
+    path = str(tmp_path / "signatures.sqlite3")
+    assert signatures.write_artifact(path, "key-1", built)
+    loaded = signatures.read_artifact(path, "key-1")
+    rebuilt_variants = {v["path"]: v for v in built["t"]["variants"]}
+    for variant in loaded["t"]["variants"]:
+        fresh = rebuilt_variants[variant["path"]]
+        assert signatures.reconstruct_identity(
+            loaded["t"], variant
+        ) == signatures.reconstruct_identity(built["t"], fresh)
 
 
 def test_load_or_build_reuses_persisted_artifact(tmp_path, monkeypatch):
@@ -90,6 +112,13 @@ def test_load_or_build_reuses_persisted_artifact(tmp_path, monkeypatch):
     ) == sorted(
         (variant["path"], variant["delta"]) for variant in first["t"]["variants"]
     )
+    assert sorted(
+        (variant["path"], variant["identity_delta"])
+        for variant in loaded["t"]["variants"]
+    ) == sorted(
+        (variant["path"], variant["identity_delta"])
+        for variant in first["t"]["variants"]
+    )
 
 
 def test_build_key_tracks_inputs(tmp_path, monkeypatch):
@@ -104,3 +133,18 @@ def test_build_key_tracks_inputs(tmp_path, monkeypatch):
     assert first == signatures.build_key([])
     manifest.write_text("changed")
     assert signatures.build_key([]) != first
+
+
+def test_cached_build_key_tracks_inputs(tmp_path, monkeypatch):
+    manifest = tmp_path / "manifest.json"
+    rules = tmp_path / "rk.yaml"
+    manifest.write_text("a")
+    rules.write_text("b")
+    monkeypatch.setattr(signatures.config, "VENDOR_REFS_MANIFEST", str(manifest))
+    monkeypatch.setattr(signatures.config, "RULES_FILE", str(rules))
+    signatures.clear_cache()
+
+    first = signatures.cached_build_key([])
+    assert first == signatures.cached_build_key([])
+    manifest.write_text("changed")
+    assert signatures.cached_build_key([]) != first

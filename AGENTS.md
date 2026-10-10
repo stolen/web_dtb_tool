@@ -87,6 +87,7 @@ dtbid/            service package
   catalog.py      curated manifest + mainline profiles + labels -> catalog.json
   signatures.py   compact per-variant signatures + var/signatures.sqlite3 artifact
   matching.py     family -> deviation -> precise similarity, evidence, confidence
+  results.py      persistent, restart-proof identification result cache
   overlay.py      Rocknix .dtbo overlay generation (ported from overlay_server)
   knowledge.py    known-md5 gate + runtime device labels (feedback format)
   community.py    corpus import (md5-stripped names) + new-family suggestions
@@ -151,14 +152,23 @@ var/              runtime storage (gitignored)
   is the selected family's `mainline_target` (optional — community families may
   have none).
 - Vendor variants are held as compact signatures (`dtbid/signatures.py`): per
-  family, the reference canonical feature set and identity, plus one
-  `feature_set ^ reference` delta per variant. A variant's identity, deviation,
-  and evidence are reconstructed as `reference ^ delta`, so no parsed vendor tree
-  is retained. Signatures persist in `var/signatures.sqlite3` and are reused
-  across restarts. Invalidation is all-or-nothing: the build key is
+  family, the reference canonical feature set and identity, plus a
+  `feature_set ^ reference` delta and an `identity ^ reference_identity` delta
+  per variant. A variant's identity, deviation, and evidence are reconstructed as
+  `reference ^ delta`, so no parsed vendor tree is retained and identity is not
+  re-derived per request. Signatures persist in `var/signatures.sqlite3` and are
+  reused across restarts. Invalidation is all-or-nothing: the build key is
   `SIGNATURES_VERSION` + md5 of `manifest.json`, `rk.yaml`, and every referenced
   DTB. Bump `SIGNATURES_VERSION` when the feature-set/identity/deviation logic
-  changes. Neighbor retrieval is served from `var/index.sqlite3`: the small
+  changes.
+- Identification results are persisted per content identity under `var/results/`
+  (`dtbid/results.py`), so a repeated view is a file read and survives restarts
+  and deploys. The store-invariant identity (family, ranking, evidence,
+  confidence) is keyed by `RESULT_VERSION` + query md5 + a content hash of the
+  catalog + the signature build key; the store-dependent neighbor set is
+  persisted with the store entry count and recomputed only when the store
+  changes. Uploads therefore do not invalidate a cached identity. Bump
+  `RESULT_VERSION` when the identity computation changes. Neighbor retrieval is served from `var/index.sqlite3`: the small
   `tokens(token_id, token)` dictionary plus one compact `token_blob` per DTB
   (sorted token ids, delta-encoded varints). `Store.feature_index()` returns a
   `BlobFeatureIndex` that caches the dictionary and every blob in memory

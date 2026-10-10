@@ -14,7 +14,9 @@ def make_client(tmp_path, catalog, load_corpus=True):
     if load_corpus:
         for name in FIXTURES:
             store.store(fixture_bytes(name), name)
-    app = create_app(store=store, catalog=catalog)
+    app = create_app(
+        store=store, catalog=catalog, results_dir=str(tmp_path / "results")
+    )
     app.config.update(TESTING=True)
     return app.test_client(), store
 
@@ -335,21 +337,6 @@ def test_comparison_control_groups_reference_and_variants(tmp_path, catalog):
     store.close()
 
 
-def test_catalog_signature_tracks_manifest(tmp_path, monkeypatch):
-    import dtbid.app as app_module
-
-    catalog_file = tmp_path / "catalog.json"
-    catalog_file.write_text("{}")
-    manifest_file = tmp_path / "manifest.json"
-    manifest_file.write_text("{}")
-    monkeypatch.setattr(app_module.config, "CATALOG_FILE", str(catalog_file))
-    monkeypatch.setattr(app_module.config, "VENDOR_REFS_MANIFEST", str(manifest_file))
-    first = app_module._catalog_signature({})
-    manifest_file.write_text('{"families": []}')
-    second = app_module._catalog_signature({})
-    assert first != second
-
-
 def test_result_cache_tracks_new_upload(tmp_path, catalog):
     client, store = make_client(tmp_path, catalog, load_corpus=False)
     query = fixture_bytes("k36_st7703.dtb")
@@ -369,14 +356,109 @@ def test_result_cache_tracks_new_upload(tmp_path, catalog):
     store.close()
 
 
-def test_result_cache_invalidates_on_signature_change():
-    from dtbid.app import _ResultCache
+def _answer_block(body):
+    import re
 
-    cache = _ResultCache(maxsize=2)
-    cache.put("k", (1, "a"), "v1")
-    assert cache.get("k", (1, "a")) == "v1"
-    assert cache.get("k", (2, "a")) is None
+    match = re.search(r'<div class="answer">(.*?)</div>', body, re.S)
+    return match.group(1) if match else None
 
-    cache.put("k2", (2, "a"), "v2")
-    cache.put("k3", (2, "a"), "v3")
-    assert cache.get("k", (2, "a")) is None
+
+def test_new_upload_keeps_cached_identity(tmp_path, catalog):
+    client, store = make_client(tmp_path, catalog, load_corpus=False)
+    query = fixture_bytes("k36_st7703.dtb")
+    store.store(query, "query.dtb")
+    md5 = store.md5_of(query)
+    first = client.get(f"/r/{md5}").get_data(as_text=True)
+
+    store.store(fixture_bytes("odroidgo2.dtb"), "odroid.dtb")
+    second = client.get(f"/r/{md5}").get_data(as_text=True)
+
+    assert _answer_block(first)
+    assert _answer_block(first) == _answer_block(second)
+    store.close()
+
+
+def test_repeated_view_skips_neighbor_recompute(tmp_path, catalog, monkeypatch):
+    import dtbid.app as app_module
+
+    client, store = make_client(tmp_path, catalog)
+    md5 = store.md5_of(fixture_bytes("k36_st7703.dtb"))
+    client.get(f"/r/{md5}")
+
+    calls = {"n": 0}
+    real = app_module.neighbors
+
+    def counting(*args, **kwargs):
+        calls["n"] += 1
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(app_module, "neighbors", counting)
+    response = client.get(f"/r/{md5}")
+    assert response.status_code == 200
+    assert calls["n"] == 0
+    store.close()
+
+
+def test_catalog_change_forces_recompute(tmp_path, catalog, monkeypatch):
+    import dtbid.app as app_module
+
+    client, store = make_client(tmp_path, catalog)
+    md5 = store.md5_of(fixture_bytes("k36_st7703.dtb"))
+    client.get(f"/r/{md5}")
+
+    changed = dict(catalog)
+    changed["stats"] = dict(catalog.get("stats", {}), families=999)
+    changed_app = app_module.create_app(
+        store=store, catalog=changed, results_dir=str(tmp_path / "results")
+    )
+    calls = {"n": 0}
+    real = app_module.identify
+
+    def counting(*args, **kwargs):
+        calls["n"] += 1
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(app_module, "identify", counting)
+    changed_app.test_client().get(f"/r/{md5}")
+    assert calls["n"] >= 1
+    store.close()
+
+
+def test_cached_and_fresh_identity_agree(tmp_path, catalog):
+    client, store = make_client(tmp_path, catalog)
+    md5 = store.md5_of(fixture_bytes("k36_st7703.dtb"))
+    cached = client.get(f"/r/{md5}").get_data(as_text=True)
+
+    import shutil
+
+    shutil.rmtree(tmp_path / "results")
+    fresh = client.get(f"/r/{md5}").get_data(as_text=True)
+    assert cached == fresh
+
+
+def test_result_served_from_disk_cache_after_restart(tmp_path, catalog, monkeypatch):
+    import dtbid.app as app_module
+
+    client, store = make_client(tmp_path, catalog)
+    md5 = store.md5_of(fixture_bytes("k36_st7703.dtb"))
+    first = client.get(f"/r/{md5}").get_data()
+    store.close()
+
+    reopened = Store(
+        db_path=str(tmp_path / "index.sqlite3"), dtb_dir=str(tmp_path / "dtbs")
+    )
+    app = app_module.create_app(
+        store=reopened, catalog=catalog, results_dir=str(tmp_path / "results")
+    )
+    calls = {"n": 0}
+    real = app_module.identify
+
+    def counting(*args, **kwargs):
+        calls["n"] += 1
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(app_module, "identify", counting)
+    second = app.test_client().get(f"/r/{md5}").get_data()
+    assert calls["n"] == 0
+    assert first == second
+    reopened.close()

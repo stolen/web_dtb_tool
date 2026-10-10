@@ -54,10 +54,12 @@ SIGNATURES_FILE = _path("DTBID_SIGNATURES", os.path.join(VAR_DIR, "signatures.sq
 
 # Bump when the canonical feature-set / identity / deviation logic changes, so a
 # persisted signature artifact built by older code is rebuilt.
-SIGNATURES_VERSION = 1
+SIGNATURES_VERSION = 2
 
-# Maximum cached identification results held in memory.
-RESULT_CACHE_SIZE = int(os.environ.get("DTBID_RESULT_CACHE_SIZE", "32"))
+# Persisted identification results (store-invariant identity part), unbounded and
+# restart-proof.  Bump RESULT_VERSION when the identity computation changes.
+RESULTS_DIR = _path("DTBID_RESULTS", os.path.join(VAR_DIR, "results"))
+RESULT_VERSION = 1
 
 # A DTBs are ~100K; 512K is a generous ceiling.
 MAX_UPLOAD_BYTES = int(os.environ.get("DTBID_MAX_UPLOAD_BYTES", 512 * 1024))

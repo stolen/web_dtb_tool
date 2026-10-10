@@ -3,9 +3,7 @@
 import hashlib
 import os
 import re
-import threading
 import uuid
-from collections import OrderedDict
 
 from flask import (
     Flask,
@@ -18,14 +16,15 @@ from flask import (
     url_for,
 )
 
-from . import config, knowledge, overlay
+from . import config, knowledge, overlay, results
 from .catalog import build_catalog, load_catalog
 from .dtsformat import highlight_dts
 from .fingerprint import InvalidDtb
-from .matching import identify
+from .matching import identify, neighbors
 from .pretty import read_dts, read_meta, render_dts
+from .signatures import cached_build_key
 from .store import Store, UploadTooLarge
-from .treecompare import parse_tree
+from .treecompare import canonical_tokens, parse_tree
 from .vendorrefs import VendorRefError, family_devices, load_manifest, resolve_device
 
 _SESSION_COOKIE = "dtbid_session"
@@ -78,46 +77,7 @@ def _relative_url(endpoint, **values):
     return _relative_to_page(target)
 
 
-def _catalog_signature(catalog):
-    """Signature that changes when the catalog or reference manifest changes."""
-    parts = []
-    for path in (config.CATALOG_FILE, config.VENDOR_REFS_MANIFEST):
-        try:
-            stat = os.stat(path)
-        except OSError:
-            parts.append(None)
-        else:
-            parts.append((stat.st_mtime_ns, stat.st_size))
-    if all(part is None for part in parts):
-        return id(catalog)
-    return tuple(parts)
-
-
-class _ResultCache:
-    """Bounded cache of built results keyed by content identity."""
-
-    def __init__(self, maxsize=256):
-        self.maxsize = maxsize
-        self._items = OrderedDict()
-        self._lock = threading.Lock()
-
-    def get(self, key, signature):
-        with self._lock:
-            item = self._items.get(key)
-            if item is None or item[0] != signature:
-                return None
-            self._items.move_to_end(key)
-            return item[1]
-
-    def put(self, key, signature, value):
-        with self._lock:
-            self._items[key] = (signature, value)
-            self._items.move_to_end(key)
-            while len(self._items) > self.maxsize:
-                self._items.popitem(last=False)
-
-
-def create_app(store=None, catalog=None):
+def create_app(store=None, catalog=None, results_dir=None):
     app = Flask(
         __name__,
         template_folder=os.path.join(config.ROOT, "templates"),
@@ -127,40 +87,73 @@ def create_app(store=None, catalog=None):
     app.add_template_global(_relative_url, "url_for")
     app.store = store or Store()
     app.catalog = catalog or _catalog()
-    result_cache = _ResultCache(config.RESULT_CACHE_SIZE)
+    app.results_dir = results_dir or config.RESULTS_DIR
+    result_cache = results.ResultCache(app.results_dir)
+
+    def _live_neighbors(query_features):
+        """Recompute the store-dependent neighbor set and enrich stored names."""
+        ranked = neighbors(
+            query_features,
+            app.catalog,
+            corpus_index=app.store.feature_index(),
+            top_n=5,
+        )
+        for item in ranked:
+            if not item.get("dtb"):
+                stored = app.store.get(item["md5"])
+                item["dtb"] = stored["filename"] if stored else None
+        return ranked
 
     def _result(md5):
-        signature = (app.store.generation, _catalog_signature(app.catalog))
-        cached = result_cache.get(md5, signature)
-        if cached is not None:
-            return cached
         entry = app.store.get(md5)
         if entry is None:
             return None
         data = app.store.load(md5)
         if data is None:
             return None
+        try:
+            families = load_manifest()
+        except VendorRefError:
+            families = []
+        key = results.result_key(md5, app.catalog, cached_build_key(families))
+        store_revision = app.store.count()
+
+        record = result_cache.load(md5, key)
+        if record is not None and isinstance(record.get("result"), dict):
+            result = record["result"]
+            if record.get("store_revision") != store_revision:
+                result["neighbors"] = _live_neighbors(
+                    set(record.get("query_features") or [])
+                )
+                record["store_revision"] = store_revision
+                result_cache.save(md5, key, record)
+            return entry, result
+
         query_tree = parse_tree(data)
         result = identify(
             query_tree,
             entry["fingerprint"],
             app.catalog,
-            corpus_index=app.store.feature_index(),
+            families=families,
             top_n=5,
         )
         # Offer each ranked family's reference and variant DTBs for diffing.
-        families = _manifest_families()
+        family_map = {family["id"]: family for family in families}
         for item in result["families"]:
-            family = families.get(item["id"])
+            family = family_map.get(item["id"])
             item["devices"] = family_devices(family) if family else []
-        # Enrich neighbors with their stored filename when they carry no labels.
-        for neighbor in result["neighbors"]:
-            if not neighbor.get("dtb"):
-                stored = app.store.get(neighbor["md5"])
-                neighbor["dtb"] = stored["filename"] if stored else None
-        value = (entry, result)
-        result_cache.put(md5, signature, value)
-        return value
+        query_features = canonical_tokens(query_tree)
+        result["neighbors"] = _live_neighbors(set(query_features))
+        result_cache.save(
+            md5,
+            key,
+            {
+                "store_revision": store_revision,
+                "result": result,
+                "query_features": sorted(query_features),
+            },
+        )
+        return entry, result
 
     def _family_id(md5):
         built = _result(md5)

@@ -25,15 +25,18 @@ from .vendorrefs import load_manifest
 __all__ = [
     "build_key",
     "build_signatures",
+    "cached_build_key",
     "clear_cache",
     "get_signatures",
     "load_or_build",
     "read_artifact",
     "reconstruct_features",
+    "reconstruct_identity",
     "write_artifact",
 ]
 
 _CACHE = {"key": None, "signatures": None}
+_BUILD_KEY_CACHE = {"inputs": None, "key": None}
 
 
 def _file_md5(path):
@@ -72,6 +75,23 @@ def build_key(families):
     return digest.hexdigest()
 
 
+def cached_build_key(families=None):
+    """Return :func:`build_key` memoized on the cheap manifest/rules signature.
+
+    ``build_key`` reads and hashes every referenced DTB, so it is too expensive
+    to recompute on every result view.  The memo is keyed like the in-process
+    signature cache and is dropped by :func:`clear_cache` or on restart.
+    """
+    families = families if families is not None else load_manifest()
+    inputs = _cache_key(families)
+    if _BUILD_KEY_CACHE["inputs"] == inputs:
+        return _BUILD_KEY_CACHE["key"]
+    key = build_key(families)
+    _BUILD_KEY_CACHE["inputs"] = inputs
+    _BUILD_KEY_CACHE["key"] = key
+    return key
+
+
 def build_signatures(families):
     """Build compact signatures, parsing one tree at a time and discarding it."""
     signatures = {}
@@ -84,6 +104,7 @@ def build_signatures(families):
         for variant in family["variants"]:
             with open(variant["path"], "rb") as handle:
                 variant_tree = parse_tree(handle.read())
+            variant_features = feature_set(variant_tree)
             variants.append(
                 {
                     "path": variant["path"],
@@ -91,7 +112,10 @@ def build_signatures(families):
                     "source": variant.get("source"),
                     "md5": variant.get("md5"),
                     "aliases": list(variant.get("aliases") or []),
-                    "delta": frozenset(feature_set(variant_tree) ^ reference_features),
+                    "delta": frozenset(variant_features ^ reference_features),
+                    "identity_delta": frozenset(
+                        identity_tokens_from_features(variant_features) ^ reference_identity
+                    ),
                 }
             )
             del variant_tree
@@ -108,6 +132,15 @@ def build_signatures(families):
 def reconstruct_features(signature, variant):
     """Return the variant's full canonical feature set from reference ^ delta."""
     return signature["reference_features"] ^ variant["delta"]
+
+
+def reconstruct_identity(signature, variant):
+    """Return the variant's board-identity set from reference ^ identity delta.
+
+    The identity delta is persisted so a variant's identity is reconstructed
+    rather than re-derived from its full feature set during identification.
+    """
+    return signature["reference_identity"] ^ variant["identity_delta"]
 
 
 def _encode(signature):
@@ -128,6 +161,7 @@ def _encode(signature):
                     "md5": variant.get("md5"),
                     "aliases": list(variant.get("aliases") or []),
                     "delta": sorted(variant["delta"]),
+                    "identity_delta": sorted(variant["identity_delta"]),
                 },
             )
         )
@@ -150,6 +184,7 @@ def _decode(family_id, path, blob):
         "md5": entry.get("md5"),
         "aliases": list(entry.get("aliases") or []),
         "delta": frozenset(entry["delta"]),
+        "identity_delta": frozenset(entry["identity_delta"]),
     }
 
 
@@ -243,6 +278,8 @@ def clear_cache():
     """Drop the in-process signature cache (used by tests)."""
     _CACHE["key"] = None
     _CACHE["signatures"] = None
+    _BUILD_KEY_CACHE["inputs"] = None
+    _BUILD_KEY_CACHE["key"] = None
 
 
 def _cache_key(families):

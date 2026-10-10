@@ -18,7 +18,6 @@ from .treecompare import (
     identity_coverage,
     identity_similarity,
     identity_tokens,
-    identity_tokens_from_features,
 )
 from .vendorrefs import load_manifest
 
@@ -140,7 +139,12 @@ def _family_result(item, catalog):
     }
 
 
-def _neighbors(query_features, catalog, corpus_features, corpus_index, top_n):
+def neighbors(query_features, catalog, corpus_features=None, corpus_index=None, top_n=5):
+    """Return the ``top_n`` nearest stored DTBs as ``md5``/``dtb``/``labels``/score.
+
+    Split out from :func:`identify` so the store-dependent neighbor set can be
+    recomputed without re-running family identification.
+    """
     labels = catalog.get("community_labels") or {}
     if corpus_index is not None:
         ranked = corpus_index.neighbors(query_features, top_n)
@@ -222,7 +226,7 @@ def identify(
                         query_deviation, variant_deviation
                     ),
                     "score": identity_similarity(
-                        query_identity, identity_tokens_from_features(features)
+                        query_identity, signatures.reconstruct_identity(signature, variant)
                     ),
                 }
             )
@@ -264,7 +268,7 @@ def identify(
         "families": [_family_result(item, catalog) for item in ranked[:top_n]],
         "variant": selected["variant"] if selected else None,
         "evidence": selected["evidence"] if selected else {"added": [], "changed": [], "removed": []},
-        "neighbors": _neighbors(
+        "neighbors": neighbors(
             query_features, catalog, corpus_features, corpus_index, top_n
         ),
     }

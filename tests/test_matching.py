@@ -83,6 +83,27 @@ def test_result_golden_equivalence(corpus_store, catalog):
             ), (name, key)
 
 
+def test_identify_equivalent_across_signature_reload(corpus_store, catalog, tmp_path):
+    from dtbid import signatures
+    from dtbid.vendorrefs import load_manifest
+
+    features = corpus_store.all_feature_sets()
+    tree, fp = _query("k36_st7703.dtb")
+    first = identify(tree, fp, catalog, corpus_features=features)
+
+    families = load_manifest()
+    path = str(tmp_path / "signatures.sqlite3")
+    signatures.load_or_build(families, path=path)
+    signatures.clear_cache()
+    signatures.load_or_build(families, path=path)
+    second = identify(tree, fp, catalog, corpus_features=features)
+
+    for key in ("family", "families", "variant", "evidence", "neighbors", "confidence"):
+        assert json.dumps(first[key], sort_keys=True) == json.dumps(
+            second[key], sort_keys=True
+        ), key
+
+
 def test_neighbor_index_matches_feature_dict(corpus_store, catalog):
     features = corpus_store.all_feature_sets()
     index = corpus_store.feature_index()

@@ -25,7 +25,9 @@ def make_client(tmp_path, catalog, load_corpus=True):
     if load_corpus:
         for name in FIXTURES:
             store.store(fixture_bytes(name), name)
-    app = create_app(store=store, catalog=catalog)
+    app = create_app(
+        store=store, catalog=catalog, results_dir=str(tmp_path / "results")
+    )
     app.config.update(TESTING=True)
     return app.test_client(), store
 

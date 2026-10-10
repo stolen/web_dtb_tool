@@ -4,6 +4,7 @@ Connections are opened per operation so the store is safe to use from the
 threaded Flask development server.
 """
 
+import array
 import contextlib
 import hashlib
 import json
@@ -66,11 +67,11 @@ def decode_token_ids(blob):
 
 
 class BlobFeatureIndex:
-    """Neighbor index served by scanning compact per-DTB token blobs.
+    """Neighbor index served by intersecting compact per-DTB token-id arrays.
 
-    The token dictionary and every blob are held in memory (a few MB), so a
-    query is pure CPU: decode each blob, count overlap with the query token ids,
-    and rank by Jaccard similarity.  No expanded feature sets are retained.
+    The token dictionary and each entry's decoded token ids are held in memory
+    (a few MB), so a query is pure CPU: intersect the query ids with each entry
+    in C and rank by Jaccard similarity.  No expanded feature sets are retained.
     """
 
     def __init__(self, store):
@@ -84,13 +85,9 @@ class BlobFeatureIndex:
         query_size = len(query_features)
         query_ids = self._store._query_token_ids(query_features)
         ranked = []
-        for md5, blob in self._store._token_blobs().items():
-            common = 0
-            token_count = 0
-            for token_id in iter_token_ids(blob):
-                token_count += 1
-                if token_id in query_ids:
-                    common += 1
+        for md5, token_ids in self._store._token_id_arrays().items():
+            token_count = len(token_ids)
+            common = len(query_ids.intersection(token_ids))
             denominator = query_size + token_count - common
             score = common / denominator if denominator else 1.0
             ranked.append((score, md5))
@@ -107,10 +104,10 @@ class Store:
         )
         self.generation = 0
         self._lock = threading.Lock()
-        self._blob_cache = None
-        self._blob_cache_gen = -1
         self._token_map = None
         self._token_map_gen = -1
+        self._id_array_cache = None
+        self._id_array_cache_gen = -1
         os.makedirs(self.dtb_dir, exist_ok=True)
         os.makedirs(os.path.dirname(self.db_path), exist_ok=True)
         conn = self._connect()
@@ -367,22 +364,32 @@ class Store:
         finally:
             conn.close()
 
-    def _token_blobs(self):
+    def _token_id_arrays(self):
+        """Return ``md5 -> array('i')`` of token ids, decoded once per revision.
+
+        Decoding every blob once and intersecting in C avoids a per-query Python
+        scan of each blob, while compact ``array`` storage keeps memory bounded.
+        """
         with self._lock:
-            if self._blob_cache is None or self._blob_cache_gen != self.generation:
+            if (
+                self._id_array_cache is None
+                or self._id_array_cache_gen != self.generation
+            ):
                 conn = self._connect()
                 try:
-                    self._blob_cache = {
-                        row["md5"]: row["token_blob"]
-                        for row in conn.execute(
-                            "SELECT md5, token_blob FROM dtbs "
-                            "WHERE token_blob IS NOT NULL"
-                        )
-                    }
+                    rows = conn.execute(
+                        "SELECT md5, token_blob FROM dtbs WHERE token_blob IS NOT NULL"
+                    ).fetchall()
                 finally:
                     conn.close()
-                self._blob_cache_gen = self.generation
-            return self._blob_cache
+                self._id_array_cache = {
+                    row["md5"]: array.array(
+                        "i", iter_token_ids(row["token_blob"])
+                    )
+                    for row in rows
+                }
+                self._id_array_cache_gen = self.generation
+            return self._id_array_cache
 
     def _token_dictionary(self):
         with self._lock:
