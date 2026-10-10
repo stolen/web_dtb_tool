@@ -59,6 +59,24 @@ def test_result_has_collapsible_evidence_per_family(tmp_path, catalog):
     store.close()
 
 
+def test_web_paths_are_page_relative(tmp_path, catalog):
+    client, store = make_client(tmp_path, catalog)
+
+    index = client.get("/").get_data(as_text=True)
+    assert 'href="static/style.css"' in index
+    assert 'action="identify"' in index
+    assert '"/static/' not in index
+
+    md5 = store.md5_of(fixture_bytes("k36_st7703.dtb"))
+    result = client.get(f"/r/{md5}").get_data(as_text=True)
+    assert 'href="../static/style.css"' in result
+    assert 'href="../static/vendor/diff2html.min.css"' in result
+    assert 'src="../static/vendor/diff.min.js"' in result
+    assert f'data-json="../r/{md5}/dts.json"' in result
+    assert '"/static/' not in result
+    store.close()
+
+
 def test_missing_file_is_reported(tmp_path, catalog):
     client, store = make_client(tmp_path, catalog)
     response = client.post("/identify", data={})
@@ -90,9 +108,10 @@ def test_valid_upload_reaches_result(tmp_path, catalog):
     )
     assert response.status_code == 302
     location = response.headers["Location"]
-    assert location.startswith("/r/")
+    assert location.startswith("r/")
+    assert not location.startswith("/")
 
-    page = client.get(location)
+    page = client.get("/" + location)
     assert page.status_code == 200
     body = page.get_data(as_text=True)
     assert "Game Console R" in body

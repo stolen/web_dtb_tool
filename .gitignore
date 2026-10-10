@@ -7,3 +7,4 @@ __pycache__/
 /rocknix-devices
 /user_dtbs
 /dtb_feedback
+/sync.sh

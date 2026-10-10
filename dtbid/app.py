@@ -53,6 +53,31 @@ def _download_name(path):
     return base
 
 
+def _relative_to_page(target):
+    """Rewrite an app-absolute URL (leading ``/``) relative to the current page.
+
+    The service can then sit behind an nginx location with any prefix without
+    knowing that prefix: the browser resolves the returned path against the
+    current URL instead of the server root.
+    """
+    base = request.path
+    if not base.endswith("/"):
+        base = base.rsplit("/", 1)[0] + "/"
+    depth = sum(1 for segment in base.split("/") if segment)
+    return ("../" * depth + target.lstrip("/")) or "./"
+
+
+def _relative_url(endpoint, **values):
+    """Template ``url_for`` that emits page-relative URLs.
+
+    External URLs (and ``//`` scheme-relative ones) are returned unchanged.
+    """
+    target = url_for(endpoint, **values)
+    if "://" in target or target.startswith("//"):
+        return target
+    return _relative_to_page(target)
+
+
 def _catalog_signature(catalog):
     """Signature that changes when the catalog or reference manifest changes."""
     parts = []
@@ -99,6 +124,7 @@ def create_app(store=None, catalog=None):
         static_folder=os.path.join(config.ROOT, "static"),
     )
     app.config["MAX_CONTENT_LENGTH"] = config.MAX_UPLOAD_BYTES
+    app.add_template_global(_relative_url, "url_for")
     app.store = store or Store()
     app.catalog = catalog or _catalog()
     result_cache = _ResultCache(config.RESULT_CACHE_SIZE)
@@ -205,7 +231,9 @@ def create_app(store=None, catalog=None):
                 400,
             )
         response = redirect(
-            url_for("result", md5=entry["md5"], name=os.path.basename(upload.filename))
+            _relative_to_page(
+                url_for("result", md5=entry["md5"], name=os.path.basename(upload.filename))
+            )
         )
         response.set_cookie(_SESSION_COOKIE, uuid.uuid4().hex, httponly=True, samesite="Lax")
         return response
