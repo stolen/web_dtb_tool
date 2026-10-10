@@ -68,8 +68,8 @@ def main(argv=None):
         print(f"parse failures: {len(failures)}")
         for filename, reason in failures[:20]:
             print(f"  - {filename}: {reason}")
-        backfilled = store.backfill_features()
-        print(f"backfilled feature sets for {backfilled} DTBs")
+        backfilled = store.backfill_blobs()
+        print(f"backfilled token blobs for {backfilled} DTBs")
         print(f"store contains {store.count()} unique DTBs")
 
     catalog = build_catalog()

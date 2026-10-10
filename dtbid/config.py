@@ -48,6 +48,16 @@ INDEX_DB = os.path.join(VAR_DIR, "index.sqlite3")
 LABELS_DIR = _path("DTBID_LABELS", os.path.join(VAR_DIR, "labels"))
 # Generated overlay cache, keyed by md5 plus normalized options.
 OVERLAY_CACHE_DIR = _path("DTBID_OVERLAY_CACHE", os.path.join(VAR_DIR, "overlays"))
+# Persisted compact vendor-variant signatures (reference feature sets plus a
+# feature delta per variant), reused across restarts.
+SIGNATURES_FILE = _path("DTBID_SIGNATURES", os.path.join(VAR_DIR, "signatures.sqlite3"))
+
+# Bump when the canonical feature-set / identity / deviation logic changes, so a
+# persisted signature artifact built by older code is rebuilt.
+SIGNATURES_VERSION = 1
+
+# Maximum cached identification results held in memory.
+RESULT_CACHE_SIZE = int(os.environ.get("DTBID_RESULT_CACHE_SIZE", "32"))
 
 # A DTBs are ~100K; 512K is a generous ceiling.
 MAX_UPLOAD_BYTES = int(os.environ.get("DTBID_MAX_UPLOAD_BYTES", 512 * 1024))

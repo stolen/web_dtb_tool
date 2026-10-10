@@ -4,61 +4,96 @@ Connections are opened per operation so the store is safe to use from the
 threaded Flask development server.
 """
 
+import contextlib
 import hashlib
 import json
 import os
 import sqlite3
 import threading
-from array import array
 from datetime import UTC, datetime
 
 from . import config
 from .fingerprint import InvalidDtb, fingerprint_from_dtb_bytes
 from .treecompare import canonical_tokens, parse_tree
 
+# Version of the derived canonical-token schema.  Bump when the token storage
+# changes shape; a mismatch rebuilds the compact per-DTB token blobs and drops
+# the legacy feature tables and column.
+TOKEN_SCHEMA_VERSION = 2
+
 
 class UploadTooLarge(ValueError):
     """Raised when an upload exceeds the configured size limit."""
 
 
-class FeatureIndex:
-    """Compact inverted index over stored canonical feature sets.
+def encode_token_ids(ids):
+    """Encode token ids as delta-encoded varints, ascending."""
+    out = bytearray()
+    prev = 0
+    for token_id in sorted(ids):
+        delta = token_id - prev
+        prev = token_id
+        while True:
+            byte = delta & 0x7F
+            delta >>= 7
+            if delta:
+                out.append(byte | 0x80)
+            else:
+                out.append(byte)
+                break
+    return bytes(out)
 
-    Holds one entry per stored DTB (in md5 order) and, for each token, a posting
-    list of the entry positions that define it.  Neighbor similarity is computed
-    from intersection counts, so no expanded per-entry ``frozenset`` is retained.
+
+def iter_token_ids(blob):
+    """Yield the token ids encoded in ``blob`` in ascending order."""
+    prev = 0
+    value = 0
+    shift = 0
+    for byte in blob:
+        value |= (byte & 0x7F) << shift
+        if byte & 0x80:
+            shift += 7
+            continue
+        prev += value
+        yield prev
+        value = 0
+        shift = 0
+
+
+def decode_token_ids(blob):
+    """Decode a token-id blob into an ascending list."""
+    return list(iter_token_ids(blob))
+
+
+class BlobFeatureIndex:
+    """Neighbor index served by scanning compact per-DTB token blobs.
+
+    The token dictionary and every blob are held in memory (a few MB), so a
+    query is pure CPU: decode each blob, count overlap with the query token ids,
+    and rank by Jaccard similarity.  No expanded feature sets are retained.
     """
 
-    def __init__(self, md5s, token_counts, postings):
-        self.md5s = md5s
-        self.token_counts = token_counts
-        self._postings = postings
+    def __init__(self, store):
+        self._store = store
 
     def __len__(self):
-        return len(self.md5s)
+        return self._store._feature_entry_count()
 
     def neighbors(self, query_features, top_n):
         """Return the ``top_n`` nearest entries as ``md5``/rounded-score dicts."""
         query_size = len(query_features)
-        counts = {}
-        for token in query_features:
-            slots = self._postings.get(token)
-            if slots is None:
-                continue
-            for position in slots:
-                counts[position] = counts.get(position, 0) + 1
+        query_ids = self._store._query_token_ids(query_features)
         ranked = []
-        for position, shared in counts.items():
-            denominator = query_size + self.token_counts[position] - shared
-            score = shared / denominator if denominator else 1.0
-            ranked.append((score, self.md5s[position]))
-        if len(ranked) < top_n:
-            present = {md5 for _, md5 in ranked}
-            for position, md5 in enumerate(self.md5s):
-                if md5 in present:
-                    continue
-                score = 1.0 if query_size == 0 and self.token_counts[position] == 0 else 0.0
-                ranked.append((score, md5))
+        for md5, blob in self._store._token_blobs().items():
+            common = 0
+            token_count = 0
+            for token_id in iter_token_ids(blob):
+                token_count += 1
+                if token_id in query_ids:
+                    common += 1
+            denominator = query_size + token_count - common
+            score = common / denominator if denominator else 1.0
+            ranked.append((score, md5))
         ranked.sort(key=lambda item: (-round(item[0], 4), item[1]))
         return [{"md5": md5, "score": round(score, 4)} for score, md5 in ranked[:top_n]]
 
@@ -71,12 +106,15 @@ class Store:
             config.MAX_UPLOAD_BYTES if max_upload_bytes is None else max_upload_bytes
         )
         self.generation = 0
-        self._feature_index = None
-        self._feature_index_generation = -1
-        self._feature_index_lock = threading.Lock()
+        self._lock = threading.Lock()
+        self._blob_cache = None
+        self._blob_cache_gen = -1
+        self._token_map = None
+        self._token_map_gen = -1
         os.makedirs(self.dtb_dir, exist_ok=True)
         os.makedirs(os.path.dirname(self.db_path), exist_ok=True)
         conn = self._connect()
+        migrated = False
         try:
             conn.execute(
                 """
@@ -86,14 +124,43 @@ class Store:
                     size        INTEGER NOT NULL,
                     stored_at   TEXT NOT NULL,
                     fingerprint TEXT NOT NULL,
-                    features    TEXT
+                    token_blob  BLOB
                 )
                 """
             )
             columns = {row["name"] for row in conn.execute("PRAGMA table_info(dtbs)")}
-            if "features" not in columns:
-                conn.execute("ALTER TABLE dtbs ADD COLUMN features TEXT")
+            if "token_blob" not in columns:
+                conn.execute("ALTER TABLE dtbs ADD COLUMN token_blob BLOB")
+            has_features = "features" in columns
+            conn.execute(
+                "CREATE TABLE IF NOT EXISTS store_meta ("
+                "key TEXT PRIMARY KEY, value TEXT NOT NULL)"
+            )
+            conn.execute(
+                "CREATE TABLE IF NOT EXISTS tokens ("
+                "token_id INTEGER PRIMARY KEY, token TEXT NOT NULL UNIQUE)"
+            )
+            row = conn.execute(
+                "SELECT value FROM store_meta WHERE key = 'token_schema'"
+            ).fetchone()
+            current = int(row["value"]) if row is not None else None
+            migrated = current != TOKEN_SCHEMA_VERSION
+            if migrated:
+                self._migrate_blobs(conn, has_features)
+                conn.execute("DROP TABLE IF EXISTS feature_tokens")
+                conn.execute("DROP TABLE IF EXISTS feature_counts")
+                if has_features:
+                    with contextlib.suppress(sqlite3.Error):
+                        conn.execute("ALTER TABLE dtbs DROP COLUMN features")
+                conn.execute(
+                    "INSERT OR REPLACE INTO store_meta (key, value) "
+                    "VALUES ('token_schema', ?)",
+                    (str(TOKEN_SCHEMA_VERSION),),
+                )
             conn.commit()
+            if migrated:
+                with contextlib.suppress(sqlite3.Error):
+                    conn.execute("VACUUM")
         finally:
             conn.close()
 
@@ -107,19 +174,90 @@ class Store:
     def md5_of(data):
         return hashlib.md5(data).hexdigest()
 
+    @staticmethod
+    def _table_exists(conn, name):
+        return (
+            conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?",
+                (name,),
+            ).fetchone()
+            is not None
+        )
+
     def _row_to_entry(self, row):
-        features = row["features"]
         return {
             "md5": row["md5"],
             "filename": row["filename"],
             "size": row["size"],
             "stored_at": row["stored_at"],
             "fingerprint": json.loads(row["fingerprint"]),
-            "features": json.loads(features) if features else None,
         }
 
     def _blob_path(self, md5):
         return os.path.join(self.dtb_dir, md5 + ".dtb")
+
+    def _token_id_map(self, conn, tokens):
+        tokens = list(tokens)
+        if not tokens:
+            return {}
+        conn.executemany(
+            "INSERT OR IGNORE INTO tokens (token) VALUES (?)",
+            ((token,) for token in tokens),
+        )
+        rows = conn.execute(
+            "SELECT token, token_id FROM tokens "
+            "WHERE token IN (SELECT value FROM json_each(?))",
+            (json.dumps(tokens),),
+        ).fetchall()
+        return {row["token"]: row["token_id"] for row in rows}
+
+    def _encode_features(self, conn, tokens):
+        mapping = self._token_id_map(conn, tokens)
+        return encode_token_ids(mapping[token] for token in tokens)
+
+    def _migrate_blobs(self, conn, has_features):
+        """Build compact token blobs from the legacy feature storage."""
+        if has_features:
+            rows = conn.execute(
+                "SELECT md5, features FROM dtbs WHERE token_blob IS NULL"
+            ).fetchall()
+            for row in rows:
+                if not row["features"]:
+                    continue
+                try:
+                    tokens = sorted(set(json.loads(row["features"])))
+                except ValueError:
+                    continue
+                if not tokens:
+                    continue
+                blob = self._encode_features(conn, tokens)
+                conn.execute(
+                    "UPDATE dtbs SET token_blob = ? WHERE md5 = ?",
+                    (blob, row["md5"]),
+                )
+        if self._table_exists(conn, "feature_tokens"):
+            missing = [
+                row["md5"]
+                for row in conn.execute("SELECT md5 FROM dtbs WHERE token_blob IS NULL")
+            ]
+            for md5 in missing:
+                tokens = sorted(
+                    {
+                        row["token"]
+                        for row in conn.execute(
+                            "SELECT t.token AS token FROM feature_tokens ft "
+                            "JOIN tokens t ON t.token_id = ft.token_id "
+                            "WHERE ft.md5 = ?",
+                            (md5,),
+                        )
+                    }
+                )
+                if not tokens:
+                    continue
+                blob = self._encode_features(conn, tokens)
+                conn.execute(
+                    "UPDATE dtbs SET token_blob = ? WHERE md5 = ?", (blob, md5)
+                )
 
     # -- API ---------------------------------------------------------------
     def exists(self, md5):
@@ -168,9 +306,10 @@ class Store:
             handle.write(data)
         conn = self._connect()
         try:
+            blob = self._encode_features(conn, features)
             cur = conn.execute(
                 "INSERT OR IGNORE INTO dtbs "
-                "(md5, filename, size, stored_at, fingerprint, features) "
+                "(md5, filename, size, stored_at, fingerprint, token_blob) "
                 "VALUES (?, ?, ?, ?, ?, ?)",
                 (
                     md5,
@@ -178,7 +317,7 @@ class Store:
                     len(data),
                     datetime.now(UTC).isoformat(),
                     json.dumps(fingerprint),
-                    json.dumps(features),
+                    blob,
                 ),
             )
             conn.commit()
@@ -199,72 +338,82 @@ class Store:
     def all_feature_sets(self):
         conn = self._connect()
         try:
-            cur = conn.execute("SELECT md5, features FROM dtbs")
-            return {
-                row["md5"]: frozenset(json.loads(row["features"]))
-                for row in cur.fetchall()
-                if row["features"]
+            id_to_token = {
+                row["token_id"]: row["token"]
+                for row in conn.execute("SELECT token_id, token FROM tokens")
             }
-        finally:
-            conn.close()
-
-    def _bump_generation(self):
-        with self._feature_index_lock:
-            self.generation += 1
-
-    def _build_feature_index(self):
-        conn = self._connect()
-        try:
             rows = conn.execute(
-                "SELECT md5, features FROM dtbs "
-                "WHERE features IS NOT NULL ORDER BY md5"
+                "SELECT md5, token_blob FROM dtbs WHERE token_blob IS NOT NULL"
             ).fetchall()
         finally:
             conn.close()
-        md5s = []
-        token_counts = []
-        postings = {}
-        for row in rows:
-            try:
-                tokens = set(json.loads(row["features"]) or [])
-            except ValueError:
-                continue
-            position = len(md5s)
-            md5s.append(row["md5"])
-            token_counts.append(len(tokens))
-            for token in tokens:
-                slots = postings.get(token)
-                if slots is None:
-                    slots = array("i")
-                    postings[token] = slots
-                slots.append(position)
-        return FeatureIndex(md5s, token_counts, postings)
+        return {
+            row["md5"]: frozenset(
+                id_to_token[token_id] for token_id in iter_token_ids(row["token_blob"])
+            )
+            for row in rows
+        }
+
+    def _bump_generation(self):
+        with self._lock:
+            self.generation += 1
+
+    def _feature_entry_count(self):
+        conn = self._connect()
+        try:
+            return conn.execute(
+                "SELECT COUNT(*) FROM dtbs WHERE token_blob IS NOT NULL"
+            ).fetchone()[0]
+        finally:
+            conn.close()
+
+    def _token_blobs(self):
+        with self._lock:
+            if self._blob_cache is None or self._blob_cache_gen != self.generation:
+                conn = self._connect()
+                try:
+                    self._blob_cache = {
+                        row["md5"]: row["token_blob"]
+                        for row in conn.execute(
+                            "SELECT md5, token_blob FROM dtbs "
+                            "WHERE token_blob IS NOT NULL"
+                        )
+                    }
+                finally:
+                    conn.close()
+                self._blob_cache_gen = self.generation
+            return self._blob_cache
+
+    def _token_dictionary(self):
+        with self._lock:
+            if self._token_map is None or self._token_map_gen != self.generation:
+                conn = self._connect()
+                try:
+                    self._token_map = {
+                        row["token"]: row["token_id"]
+                        for row in conn.execute("SELECT token, token_id FROM tokens")
+                    }
+                finally:
+                    conn.close()
+                self._token_map_gen = self.generation
+            return self._token_map
+
+    def _query_token_ids(self, query_features):
+        dictionary = self._token_dictionary()
+        return {dictionary[token] for token in query_features if token in dictionary}
 
     def feature_index(self):
-        """Return the inverted feature index, rebuilding it when the store changed."""
-        if (
-            self._feature_index is not None
-            and self._feature_index_generation == self.generation
-        ):
-            return self._feature_index
-        with self._feature_index_lock:
-            if (
-                self._feature_index is not None
-                and self._feature_index_generation == self.generation
-            ):
-                return self._feature_index
-            index = self._build_feature_index()
-            self._feature_index = index
-            self._feature_index_generation = self.generation
-            return index
+        """Return a blob-backed neighbor index over persisted canonical tokens."""
+        self.backfill_blobs()
+        return BlobFeatureIndex(self)
 
-    def backfill_features(self):
-        """Compute and persist canonical feature sets for stored DTBs missing them."""
+    def backfill_blobs(self):
+        """Compute and persist token blobs for stored DTBs missing them."""
         conn = self._connect()
         try:
             missing = [
                 row["md5"]
-                for row in conn.execute("SELECT md5 FROM dtbs WHERE features IS NULL")
+                for row in conn.execute("SELECT md5 FROM dtbs WHERE token_blob IS NULL")
             ]
         finally:
             conn.close()
@@ -279,9 +428,9 @@ class Store:
                 continue
             conn = self._connect()
             try:
+                blob = self._encode_features(conn, features)
                 conn.execute(
-                    "UPDATE dtbs SET features = ? WHERE md5 = ?",
-                    (json.dumps(features), md5),
+                    "UPDATE dtbs SET token_blob = ? WHERE md5 = ?", (blob, md5)
                 )
                 conn.commit()
             finally:
@@ -304,4 +453,11 @@ class Store:
         return None
 
 
-__all__ = ["FeatureIndex", "Store", "UploadTooLarge", "InvalidDtb"]
+__all__ = [
+    "BlobFeatureIndex",
+    "InvalidDtb",
+    "Store",
+    "UploadTooLarge",
+    "decode_token_ids",
+    "encode_token_ids",
+]

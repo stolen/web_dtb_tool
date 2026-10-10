@@ -85,11 +85,12 @@ dtbid/            service package
   treecompare.py  canonical feature/deviation sets + similarity kernel
   vendor_cluster.py  offline clustering that proposes families
   catalog.py      curated manifest + mainline profiles + labels -> catalog.json
+  signatures.py   compact per-variant signatures + var/signatures.sqlite3 artifact
   matching.py     family -> deviation -> precise similarity, evidence, confidence
   overlay.py      Rocknix .dtbo overlay generation (ported from overlay_server)
   knowledge.py    known-md5 gate + runtime device labels (feedback format)
   community.py    corpus import (md5-stripped names) + new-family suggestions
-  store.py        content-addressed SQLite + blobs (per-op connections)
+  store.py        content-addressed SQLite + blobs + canonical-token neighbor index
   dtbtree.py      parsed, canonically-dereferenced tree
   dtsdelta.py     base selection + board delta rendering
   dtsformat.py    DTS line wrapping + syntax highlighting
@@ -149,6 +150,24 @@ var/              runtime storage (gitignored)
   score, and the raw deviation set for variant retrieval. The actionable answer
   is the selected family's `mainline_target` (optional — community families may
   have none).
+- Vendor variants are held as compact signatures (`dtbid/signatures.py`): per
+  family, the reference canonical feature set and identity, plus one
+  `feature_set ^ reference` delta per variant. A variant's identity, deviation,
+  and evidence are reconstructed as `reference ^ delta`, so no parsed vendor tree
+  is retained. Signatures persist in `var/signatures.sqlite3` and are reused
+  across restarts. Invalidation is all-or-nothing: the build key is
+  `SIGNATURES_VERSION` + md5 of `manifest.json`, `rk.yaml`, and every referenced
+  DTB. Bump `SIGNATURES_VERSION` when the feature-set/identity/deviation logic
+  changes. Neighbor retrieval is served from `var/index.sqlite3`: the small
+  `tokens(token_id, token)` dictionary plus one compact `token_blob` per DTB
+  (sorted token ids, delta-encoded varints). `Store.feature_index()` returns a
+  `BlobFeatureIndex` that caches the dictionary and every blob in memory
+  (invalidated on the store `generation` counter) and scans them per query,
+  counting token overlap without expanding feature sets. The blob schema is
+  versioned (`store_meta.token_schema`); a version mismatch rebuilds blobs from
+  the legacy `feature_tokens`/`features` storage, drops those, and `VACUUM`s.
+  Blob ids are only meaningful relative to the dictionary, so the two are always
+  rebuilt together; `Store.all_feature_sets()` decodes blobs on demand.
 - Overlay generation (`dtbid/overlay.py`) ports the sibling `overlay_server`
   generator onto the vendored `dtbid/fdt` parser (byte-identical to the pyfdt it
   used); the legacy flag vocabulary is preserved. `display`/`gamepad`/`sound`/

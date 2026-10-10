@@ -249,6 +249,12 @@
         "r36s temu clone": 1
       }
     },
+    "8f4ac177c4733ad4400409cae8c51be5": {
+      "dtb": "rk3326-r36s-linux.dtb",
+      "names": {
+        "r36 Y3506_V03_20241210": 1
+      }
+    },
     "9e466134cedba6210a25c7959c665224": {
       "dtb": "rf3536k4ka.dtb",
       "names": {
@@ -355,6 +361,12 @@
       "dtb": "U8_-_rfk38g3sa.dtb",
       "names": {
         "U8": 4
+      }
+    },
+    "eab688b816330726a02d6da902281d9c": {
+      "dtb": "rk3326-evb-lp3-v12-linux.dtb",
+      "names": {
+        "R36 Ultra X GRC802": 1
       }
     },
     "ec92c33f55913a9681f1abc4210b8926": {
@@ -483,14 +495,14 @@
   ],
   "soc": "rk3326",
   "stats": {
-    "distinct_community_names": 90,
+    "distinct_community_names": 92,
     "families": 5,
-    "labeled_dtbs": 57,
-    "labeled_reports": 132,
+    "labeled_dtbs": 59,
+    "labeled_reports": 134,
     "mainline_sources_found": 16,
     "mainline_targets": 16,
     "reference_dtbs": 5,
-    "reports": 141,
+    "reports": 143,
     "skipped_junk": 6,
     "skipped_reports": 3,
     "variant_dtbs": 121

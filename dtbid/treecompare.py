@@ -22,14 +22,17 @@ from .dtbtree import feature_set, parse_tree
 
 __all__ = [
     "attribute_diff",
+    "attribute_diff_sets",
     "attribute_name",
     "canonical_tokens",
+    "deviation_names",
     "deviation_set",
     "deviation_similarity",
     "feature_similarity",
     "identity_coverage",
     "identity_similarity",
     "identity_tokens",
+    "identity_tokens_from_features",
     "parse_tree",
     "tree_coverage",
     "tree_similarity",
@@ -66,14 +69,19 @@ def _quantize_voltage(token):
 
 
 def identity_tokens(tree):
-    """Return the board-identity token set for a parsed tree.
+    """Return the board-identity token set for a parsed tree."""
+    return identity_tokens_from_features(feature_set(tree))
+
+
+def identity_tokens_from_features(features):
+    """Return the board-identity token set for a canonical feature set.
 
     Panel, audio, and battery features are removed; regulator nodes are removed
     but significant voltage values survive, bucketed; button, storage, and
     wireless features are retained and down-weighted by :func:`_token_weight`.
     """
     tokens = set()
-    for token in feature_set(tree):
+    for token in features:
         if _IDENTITY_REGULATOR.search(token):
             if _IDENTITY_MICROVOLT.search(token):
                 tokens.add(_quantize_voltage(token))
@@ -139,7 +147,12 @@ def deviation_set(query, reference):
     A name is included when it is present on only one side, or present on both
     with a different canonical value.
     """
-    return {attribute_name(token) for token in (feature_set(query) ^ feature_set(reference))}
+    return deviation_names(feature_set(query), feature_set(reference))
+
+
+def deviation_names(a_features, b_features):
+    """Attribute names that differ between two canonical feature sets."""
+    return {attribute_name(token) for token in (a_features ^ b_features)}
 
 
 def _jaccard(a, b):
@@ -170,13 +183,16 @@ def tree_coverage(query, reference):
 
 
 def attribute_diff(query, reference, limit=None):
-    """Added, changed, and removed attribute names between two trees.
+    """Added, changed, and removed attribute names between two trees."""
+    return attribute_diff_sets(feature_set(query), feature_set(reference), limit)
+
+
+def attribute_diff_sets(q_tokens, r_tokens, limit=None):
+    """Added, changed, and removed attribute names between two feature sets.
 
     Returned for evidence; values are carried as the canonical token so the
     caller can render the query's value alongside the reference's.
     """
-    q_tokens = feature_set(query)
-    r_tokens = feature_set(reference)
     q_names = {attribute_name(token): token for token in q_tokens}
     r_names = {attribute_name(token): token for token in r_tokens}
     added = sorted(name for name in q_names if name not in r_names)

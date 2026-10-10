@@ -5,7 +5,7 @@ from conftest import fixture_bytes
 
 from dtbid.dtbtree import feature_set
 from dtbid.fingerprint import InvalidDtb
-from dtbid.store import Store, UploadTooLarge
+from dtbid.store import Store, UploadTooLarge, decode_token_ids, encode_token_ids
 from dtbid.treecompare import parse_tree
 
 
@@ -24,9 +24,16 @@ def test_store_round_trip(tmp_path):
     assert entry["md5"] == Store.md5_of(data)
     assert entry["filename"] == "r36s_elida.dtb"
     assert entry["fingerprint"]["panel"]["controller"] == "elida,kd35t133"
+    assert "features" not in entry
     assert store.load(entry["md5"]) == data
     assert store.get(entry["md5"])["md5"] == entry["md5"]
     store.close()
+
+
+def test_token_blob_codec_round_trip():
+    for ids in ([1], [1, 2, 3], [1, 2, 3, 128, 129, 16384, 1000000], list(range(1, 500))):
+        assert decode_token_ids(encode_token_ids(ids)) == sorted(set(ids))
+    assert decode_token_ids(b"") == []
 
 
 def test_duplicate_upload_reuses_identity(tmp_path):

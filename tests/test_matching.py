@@ -97,6 +97,17 @@ def test_neighbor_index_matches_feature_dict(corpus_store, catalog):
             ), (name, key)
 
 
+def test_identify_does_not_retain_vendor_trees(corpus_store, catalog):
+    from dtbid import matching, vendorrefs
+
+    assert not hasattr(matching, "_VARIANT_CACHE")
+    assert not hasattr(matching, "_IDENTITY_CACHE")
+    before = len(vendorrefs._TREE_CACHE)
+    tree, fp = _query("k36_st7703.dtb")
+    identify(tree, fp, catalog, corpus_features=corpus_store.all_feature_sets())
+    assert len(vendorrefs._TREE_CACHE) == before
+
+
 def test_unknown_query_still_returns_families(catalog):
     tree, fp = _query("odroidgo2.dtb")
     result = identify(tree, fp, catalog)

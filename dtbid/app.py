@@ -101,7 +101,7 @@ def create_app(store=None, catalog=None):
     app.config["MAX_CONTENT_LENGTH"] = config.MAX_UPLOAD_BYTES
     app.store = store or Store()
     app.catalog = catalog or _catalog()
-    result_cache = _ResultCache()
+    result_cache = _ResultCache(config.RESULT_CACHE_SIZE)
 
     def _result(md5):
         signature = (app.store.generation, _catalog_signature(app.catalog))
@@ -418,6 +418,9 @@ def create_app(store=None, catalog=None):
 
 
 def main():
+    from . import signatures
+
+    signatures.load_or_build()
     app = create_app()
     app.run(host="0.0.0.0", port=8000, debug=False)
 

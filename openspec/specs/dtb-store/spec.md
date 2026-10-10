@@ -52,3 +52,21 @@ The system SHALL expose a way to retrieve a stored DTB and its fingerprint by co
 #### Scenario: Unknown identity
 - **WHEN** a request references an identity that is not stored
 - **THEN** the system reports that it is not found
+
+### Requirement: Persisted canonical tokens
+
+The store SHALL persist the canonical feature tokens of each stored DTB so that
+neighbor retrieval can be answered from the persisted store without loading all
+stored feature sets into memory.
+
+#### Scenario: Tokens persisted with the DTB
+- **WHEN** a DTB is stored
+- **THEN** its canonical feature tokens are persisted alongside its fingerprint
+
+#### Scenario: Neighbor retrieval from persisted tokens
+- **WHEN** neighbor retrieval is requested
+- **THEN** the store answers it from persisted tokens without materializing every stored feature set
+
+#### Scenario: Tokens survive restart
+- **WHEN** the service restarts
+- **THEN** the persisted canonical tokens remain available for neighbor retrieval

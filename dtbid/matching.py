@@ -6,70 +6,24 @@ retrieves candidate variants; the precise full-tree score ranks them.  The
 actionable answer is the selected family's declared mainline target.
 """
 
-import os
-
-from . import config
+from . import config, signatures
 from .fingerprint import fingerprint_from_dtb_bytes
 from .treecompare import (
-    attribute_diff,
+    attribute_diff_sets,
+    attribute_name,
     canonical_tokens,
-    deviation_set,
+    deviation_names,
     deviation_similarity,
     feature_similarity,
     identity_coverage,
     identity_similarity,
     identity_tokens,
+    identity_tokens_from_features,
 )
-from .vendorrefs import family_trees, load_manifest
+from .vendorrefs import load_manifest
 
 _MISSING = object()
 _REFERENCE_FP_CACHE = {}
-_IDENTITY_CACHE = {}
-_VARIANT_CACHE = {}
-
-
-def _identity_for(path, tree):
-    cached = _IDENTITY_CACHE.get(path)
-    if cached is None:
-        cached = identity_tokens(tree)
-        _IDENTITY_CACHE[path] = cached
-    return cached
-
-
-def _family_variants(family):
-    """Return the family reference and its variants with derived data cached.
-
-    A family's variant deviation sets and identity tokens depend only on the
-    committed DTBs, so they are computed once per family (keyed by the
-    reference path and mtime) and reused across requests.
-    """
-    reference_path = family["reference"]
-    try:
-        mtime = os.path.getmtime(reference_path)
-    except OSError:
-        mtime = 0
-    key = (family["id"], reference_path, mtime, len(family["variants"]))
-    cached = _VARIANT_CACHE.get(key)
-    if cached is not None:
-        return cached
-    reference_tree, variants = family_trees(family)
-    prepared = []
-    for variant_entry, variant_tree in variants:
-        prepared.append(
-            {
-                "entry": variant_entry,
-                "tree": variant_tree,
-                "deviation": deviation_set(variant_tree, reference_tree),
-                "identity": _identity_for(variant_entry["path"], variant_tree),
-            }
-        )
-    result = {
-        "reference": reference_tree,
-        "reference_identity": _identity_for(reference_path, reference_tree),
-        "variants": prepared,
-    }
-    _VARIANT_CACHE[key] = result
-    return result
 
 
 def get_path(fingerprint, path):
@@ -242,35 +196,41 @@ def identify(
     if not shortlist:
         shortlist = [family for _, family in prefiltered]
 
+    signature_map = signatures.get_signatures(families)
     items = []
     for family in shortlist:
-        prepared = _family_variants(family)
-        reference_tree = prepared["reference"]
-        reference_identity = prepared["reference_identity"]
+        signature = signature_map.get(family["id"])
+        if signature is None:
+            continue
+        reference_features = signature["reference_features"]
+        reference_identity = signature["reference_identity"]
         coverage = identity_coverage(query_identity, reference_identity)
-        query_deviation = deviation_set(query_tree, reference_tree)
+        query_deviation = deviation_names(query_features, reference_features)
         candidates = []
-        trees_by_path = {}
-        for variant in prepared["variants"]:
-            variant_entry = variant["entry"]
-            trees_by_path[variant_entry["path"]] = variant["tree"]
+        features_by_path = {}
+        for variant in signature["variants"]:
+            features = signatures.reconstruct_features(signature, variant)
+            features_by_path[variant["path"]] = features
+            variant_deviation = {attribute_name(token) for token in variant["delta"]}
             candidates.append(
                 {
-                    "path": variant_entry["path"],
-                    "name": variant_entry.get("name"),
-                    "source": variant_entry.get("source"),
-                    "md5": variant_entry.get("md5"),
+                    "path": variant["path"],
+                    "name": variant.get("name"),
+                    "source": variant.get("source"),
+                    "md5": variant.get("md5"),
                     "deviation_similarity": deviation_similarity(
-                        query_deviation, variant["deviation"]
+                        query_deviation, variant_deviation
                     ),
-                    "score": identity_similarity(query_identity, variant["identity"]),
+                    "score": identity_similarity(
+                        query_identity, identity_tokens_from_features(features)
+                    ),
                 }
             )
         candidates.sort(key=lambda c: (-c["deviation_similarity"], -c["score"], c["path"]))
         if candidates:
             best = max(candidates, key=lambda c: (c["score"], -c["deviation_similarity"]))
             precise = best["score"]
-            evidence_tree = trees_by_path.get(best["path"], reference_tree)
+            evidence_features = features_by_path.get(best["path"], reference_features)
             variant = {
                 "path": best["path"],
                 "name": best.get("name"),
@@ -280,14 +240,14 @@ def identify(
             }
         else:
             precise = identity_similarity(query_identity, reference_identity)
-            evidence_tree = reference_tree
+            evidence_features = reference_features
             variant = None
         items.append(
             {
                 "family": family,
                 "coverage": coverage,
                 "score": precise,
-                "evidence": attribute_diff(query_tree, evidence_tree),
+                "evidence": attribute_diff_sets(query_features, evidence_features),
                 "variant": variant,
                 "candidates": candidates[:candidate_limit],
             }
