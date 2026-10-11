@@ -1,14 +1,19 @@
 """Rocknix compatibility overlay (``mipi-panel.dtbo``) generation.
 
 Ported from the sibling ``overlay_server/rocknix_dtbo.py`` and rebased onto the
-external ``fdt`` parser (the pyFDT fork, byte-compatible with the pyfdt 0.3.3
-the legacy generator used).  The legacy flag vocabulary (``DR*``, ``HPi``, ``SRs``,
-``LSi``, ``RSi``, ``JPmm``, ``JPk36``, ``Dno``) is preserved so output stays
-byte-compatible; feature toggles guard the fragment groups on top of it.
+external ``fdt`` parser (the pyFDT fork).  The overlay is assembled on pyFDT's
+explicit overlay model (:class:`fdt.Overlay`, :class:`fdt.Fragment`, and
+``fdt.Ref`` reference cells) and finalized into the ``fragment@N`` /
+``__symbols__`` / ``__fixups__`` / ``__local_fixups__`` form at serialization,
+rather than as a raw node tree built by hand.  The legacy flag vocabulary
+(``DR*``, ``HPi``, ``SRs``, ``LSi``, ``RSi``, ``JPmm``, ``JPk36``, ``Dno``) is
+preserved; feature toggles guard the fragment groups on top of it.
 
-One intentional deviation from the legacy generator: its unconditional early
+Two intentional deviations from the legacy generator: its unconditional early
 return for ``odroidgo3``-compatible trees is limited to a display-only feature
-set, so enabling gamepad/sound/keys on such a tree still emits those fragments.
+set, so enabling gamepad/sound/keys on such a tree still emits those fragments;
+and an internally referenced label (volume keys) now yields the canonical
+``__symbols__`` metadata the legacy generator omitted.
 """
 
 import logging
@@ -282,42 +287,32 @@ def resolve_phandle(dt, phandle):
     return os.path.join(p.path, p.name)
 
 
-def add_overlay(overlay, path):
-    for f in range(100):
-        nodename = "fragment@" + str(f)
-        if overlay.exist_node(nodename):
-            pass
-        else:
-            fragnode = fdt.Node(nodename)
-            if path[0] == "&":
-                fragnode.set_property("target", 0xFFFFFFFF)
-                overlay.set_property(path[1:], "/" + nodename + ":target:0", path="/__fixups__")
-            else:
-                fragnode.set_property("target-path", path)
-            overlay.add_item(fragnode)
-            ovlnode = fdt.Node("__overlay__")
-            fragnode.append(ovlnode)
-            return ovlnode
-
-
-def add_fixup(overlay, label, fixup_path):
-    if overlay.exist_node("__fixups__"):
-        fixups = overlay.get_node("__fixups__")
+def _add_fragment(model, target):
+    """Append a fragment for ``target`` (a ``/`` path or ``&label``) and return its body."""
+    index = len(model.fragments)
+    if target.startswith("&"):
+        fragment = fdt.Fragment(target=fdt.Ref(label=target[1:]), index=index)
     else:
-        fixups = fdt.Node("__fixups__")
-        overlay.add_item(fixups)
-    prev_paths = fixups.get_property(label)
-    if prev_paths:
-        fixups.set_property(label, prev_paths.data + [fixup_path])
-    else:
-        fixups.set_property(label, [fixup_path])
+        fragment = fdt.Fragment(target_path=target, index=index)
+    model.fragments.append(fragment)
+    return fragment.body
 
 
-def add_local_fixup(overlay, parent_path, name):
-    overlay.set_property(name, 0, path="__local_fixups__" + parent_path)
+def _set(body, path, name, value):
+    """Set a property at a body-relative ``path`` (creating missing nodes)."""
+    node = body.get_node(path, create=True) if path else body
+    node.set_property(name, value)
 
 
-def add_gpio_vol_keys(dt, overlay, gpio_keys_ovl):
+def _serialize(model):
+    tree = fdt.FDT()
+    tree.header.version = 17
+    tree.overlay = model
+    fdt.finalize(tree)
+    return tree.to_dtb()
+
+
+def add_gpio_vol_keys(dt, body):
     symbols = dt.get_node("__symbols__")
 
     keydata = dt.get_node("/play_joystick").get_property("key-gpios").data
@@ -329,112 +324,101 @@ def add_gpio_vol_keys(dt, overlay, gpio_keys_ovl):
 
     gpio_path = resolve_phandle(dt, vol_up[0])
     gpio_sym = [p.name for p in symbols.props if p.value == gpio_path][0]
-    gpio_phandle = 0xFFFFFFFF
 
-    pins_path = gpio_keys_ovl.path + "/__overlay__/pinctrl/btns/btn-pins-vol-overlay"
-    keys_path = gpio_keys_ovl.path + "/__overlay__/gpio-keys-overlay"
+    pins_path = "pinctrl/btns/btn-pins-vol-overlay"
+    keys_path = "gpio-keys-overlay"
 
-    pullup = 0xFFFFFFFF
-    overlay.set_property("rockchip,pins", vol_up_pin[0:3] + [pullup] + vol_dn_pin[0:3] + [pullup], path=pins_path)
-    pins_phandle = overlay.add_label("overlay_btns")
-    overlay.set_property("phandle", pins_phandle, path=pins_path)
-    add_fixup(overlay, "pcfg_pull_up", pins_path + ":rockchip,pins:12")
-    add_fixup(overlay, "pcfg_pull_up", pins_path + ":rockchip,pins:28")
+    pins_node = body.get_node(pins_path, create=True)
+    pins_node.set_property(
+        "rockchip,pins",
+        vol_up_pin[0:3] + [fdt.Ref(label="pcfg_pull_up")] + vol_dn_pin[0:3] + [fdt.Ref(label="pcfg_pull_up")],
+    )
+    pins_node.set_label("overlay_btns")
 
-    overlay.set_property("compatible", "gpio-keys", path=keys_path)
-    overlay.set_property("autorepeat", None, path=keys_path)
-    overlay.set_property("pinctrl-0", pins_phandle, path=keys_path)
-    add_local_fixup(overlay, keys_path, "pinctrl-0")
-    overlay.set_property("pinctrl-names", "default", path=keys_path)
+    _set(body, keys_path, "compatible", "gpio-keys")
+    _set(body, keys_path, "autorepeat", None)
+    _set(body, keys_path, "pinctrl-0", [fdt.Ref(label="overlay_btns")])
+    _set(body, keys_path, "pinctrl-names", "default")
 
-    overlay.set_property("gpios", [gpio_phandle, vol_up[1], vol_up[2]], path=keys_path + "/button-vol-up")
-    overlay.set_property("label", "VOLUMEUP", path=keys_path + "/button-vol-up")
-    overlay.set_property("linux,code", 0x73, path=keys_path + "/button-vol-up")
-    add_fixup(overlay, gpio_sym, keys_path + "/button-vol-up:gpios:0")
+    _set(body, keys_path + "/button-vol-up", "gpios", [fdt.Ref(label=gpio_sym), vol_up[1], vol_up[2]])
+    _set(body, keys_path + "/button-vol-up", "label", "VOLUMEUP")
+    _set(body, keys_path + "/button-vol-up", "linux,code", 0x73)
 
-    overlay.set_property("gpios", [gpio_phandle, vol_dn[1], vol_dn[2]], path=keys_path + "/button-vol-down")
-    overlay.set_property("label", "VOLUMEDOWN", path=keys_path + "/button-vol-down")
-    overlay.set_property("linux,code", 0x72, path=keys_path + "/button-vol-down")
-    add_fixup(overlay, gpio_sym, keys_path + "/button-vol-down:gpios:0")
+    _set(body, keys_path + "/button-vol-down", "gpios", [fdt.Ref(label=gpio_sym), vol_dn[1], vol_dn[2]])
+    _set(body, keys_path + "/button-vol-down", "label", "VOLUMEDOWN")
+    _set(body, keys_path + "/button-vol-down", "linux,code", 0x72)
 
 
-def switch_joypad_to_mymini(overlay, jp_ovl):
-    jp_ovl.set_property("compatible", "rocknix-joypad")
-    jp_ovl.set_property("io-channel-names", ["key-RY", "key-RX", "key-LY", "key-LX"])
-    jp_ovl.set_property("io-channels", [0xFFFFFFFF, 3, 0xFFFFFFFF, 3, 0xFFFFFFFF, 2, 0xFFFFFFFF, 1])
-    add_fixup(overlay, "saradc", jp_ovl.path + "/__overlay__:io-channels:0")
-    add_fixup(overlay, "saradc", jp_ovl.path + "/__overlay__:io-channels:8")
-    add_fixup(overlay, "saradc", jp_ovl.path + "/__overlay__:io-channels:16")
-    add_fixup(overlay, "saradc", jp_ovl.path + "/__overlay__:io-channels:24")
-    jp_ovl.set_property("button-adc-scale", 2)
-    jp_ovl.set_property("button-adc-deadzone", 216)
-    jp_ovl.set_property("button-adc-fuzz", 54)
-    jp_ovl.set_property("button-adc-flat", 54)
-    jp_ovl.set_property("abs_x-p-tuning", 180)
-    jp_ovl.set_property("abs_x-n-tuning", 180)
-    jp_ovl.set_property("abs_y-p-tuning", 180)
-    jp_ovl.set_property("abs_y-n-tuning", 180)
-    jp_ovl.set_property("abs_rx-p-tuning", 0)
-    jp_ovl.set_property("abs_rx-n-tuning", 0)
-    jp_ovl.set_property("abs_ry-p-tuning", 0)
-    jp_ovl.set_property("abs_ry-n-tuning", 0)
-    jp_ovl.set_property("poll-interval", 10)
+def switch_joypad_to_mymini(body):
+    body.set_property("compatible", "rocknix-joypad")
+    body.set_property("io-channel-names", ["key-RY", "key-RX", "key-LY", "key-LX"])
+    body.set_property(
+        "io-channels",
+        [fdt.Ref(label="saradc"), 3, fdt.Ref(label="saradc"), 3, fdt.Ref(label="saradc"), 2, fdt.Ref(label="saradc"), 1],
+    )
+    body.set_property("button-adc-scale", 2)
+    body.set_property("button-adc-deadzone", 216)
+    body.set_property("button-adc-fuzz", 54)
+    body.set_property("button-adc-flat", 54)
+    body.set_property("abs_x-p-tuning", 180)
+    body.set_property("abs_x-n-tuning", 180)
+    body.set_property("abs_y-p-tuning", 180)
+    body.set_property("abs_y-n-tuning", 180)
+    body.set_property("abs_rx-p-tuning", 0)
+    body.set_property("abs_rx-n-tuning", 0)
+    body.set_property("abs_ry-p-tuning", 0)
+    body.set_property("abs_ry-n-tuning", 0)
+    body.set_property("poll-interval", 10)
 
 
-def _build_display(dt, overlay, symbols, panel, flags):
-    panel_ovl = add_overlay(overlay, "/")
+def _build_display(dt, model, symbols, panel, flags):
+    body = _add_fragment(model, "/")
 
     dsipath = symbols.get_property("dsi").value
     panelpath = dsipath + "/panel@0"
-    panel_ovl_path = panel_ovl.path + "/__overlay__" + panelpath
 
     pdesc = [line for line in panel_to_desc(panel, flags) if line != ""]
-    overlay.set_property("compatible", "rocknix,generic-dsi", path=panel_ovl_path)
-    overlay.set_property("panel_description", pdesc, path=panel_ovl_path)
+    _set(body, panelpath, "compatible", "rocknix,generic-dsi")
+    _set(body, panelpath, "panel_description", pdesc)
     if "DR90" in flags:
-        overlay.set_property("rotation", 90, path=panel_ovl_path)
+        _set(body, panelpath, "rotation", 90)
     elif "DR180" in flags:
-        overlay.set_property("rotation", 180, path=panel_ovl_path)
+        _set(body, panelpath, "rotation", 180)
     elif "DR270" in flags:
-        overlay.set_property("rotation", 270, path=panel_ovl_path)
+        _set(body, panelpath, "rotation", 270)
 
     compat = dt.get_node("/").get_property("compatible").data[0]
-    return panel_ovl, panel_ovl_path, compat
+    return body, panelpath, compat
 
 
-def _build_panel_gpios(dt, overlay, symbols, panel, panel_ovl, panel_ovl_path):
+def _build_panel_gpios(dt, model, symbols, panel, body, panelpath):
     panel_rst_gpio = panel.get_property("reset-gpios").data
     gpio_sym = [p.name for p in symbols.props if p.value == resolve_phandle(dt, panel_rst_gpio[0])][0]
     gpio_num = int(gpio_sym[4:])
 
-    pins_path = panel_ovl.path + "/__overlay__/pinctrl/gpio-lcd/lcd-rst"
-    overlay.set_property("reset-gpios", [0xFFFFFFFF, panel_rst_gpio[1], panel_rst_gpio[2]], path=panel_ovl_path)
-    add_fixup(overlay, gpio_sym, panel_ovl_path + ":reset-gpios:0")
-    overlay.set_property("rockchip,pins", [gpio_num, panel_rst_gpio[1], 0, 0xFFFFFFFF], path=pins_path)
-    add_fixup(overlay, "pcfg_pull_none", pins_path + ":rockchip,pins:12")
+    pins_path = "pinctrl/gpio-lcd/lcd-rst"
+    _set(body, panelpath, "reset-gpios", [fdt.Ref(label=gpio_sym), panel_rst_gpio[1], panel_rst_gpio[2]])
+    _set(body, pins_path, "rockchip,pins", [gpio_num, panel_rst_gpio[1], 0, fdt.Ref(label="pcfg_pull_none")])
     try:
         panel_ps = dt.get_node(resolve_phandle(dt, panel.get_property("power-supply").value))
         panel_ps_gpio = panel_ps.get_property("gpio").data
         gpio_sym = [p.name for p in symbols.props if p.value == resolve_phandle(dt, panel_ps_gpio[0])][0]
         gpio_num = int(gpio_sym[4:])
-        panel_reg_path = panel_ovl.path + "/__overlay__/vcc18-lcd0"
-        overlay.set_property("gpio", [0xFFFFFFFF, panel_ps_gpio[1], panel_ps_gpio[2]], path=panel_reg_path)
-        add_fixup(overlay, gpio_sym, panel_reg_path + ":gpio:0")
-        panel_ps_pin_path = panel_ovl.path + "/__overlay__/pinctrl/vcc18-lcd/vcc18-lcd-n"
-        overlay.set_property("rockchip,pins", [gpio_num, panel_ps_gpio[1], 0, 0xFFFFFFFF], path=panel_ps_pin_path)
-        add_fixup(overlay, "pcfg_pull_none", panel_ps_pin_path + ":rockchip,pins:12")
+        panel_reg_path = "vcc18-lcd0"
+        _set(body, panel_reg_path, "gpio", [fdt.Ref(label=gpio_sym), panel_ps_gpio[1], panel_ps_gpio[2]])
+        panel_ps_pin_path = "pinctrl/vcc18-lcd/vcc18-lcd-n"
+        _set(body, panel_ps_pin_path, "rockchip,pins", [gpio_num, panel_ps_gpio[1], 0, fdt.Ref(label="pcfg_pull_none")])
     except (AttributeError, IndexError, ValueError):
         pass
     try:
         panel_en_gpio = panel.get_property("enable-gpios").data
         gpio_sym = [p.name for p in symbols.props if p.value == resolve_phandle(dt, panel_en_gpio[0])][0]
-        overlay.set_property("enable-gpios", [0xFFFFFFFF, panel_en_gpio[1], panel_en_gpio[2]], path=panel_ovl_path)
-        add_fixup(overlay, gpio_sym, panel_ovl_path + ":enable-gpios:0")
+        _set(body, panelpath, "enable-gpios", [fdt.Ref(label=gpio_sym), panel_en_gpio[1], panel_en_gpio[2]])
     except (AttributeError, IndexError, ValueError):
         pass
 
 
-def _build_keys(dt, overlay):
+def _build_keys(dt, model):
     need_adckeys_disable = False
     if not dt.exist_node("/adc-keys"):
         need_adckeys_disable = True
@@ -443,38 +427,38 @@ def _build_keys(dt, overlay):
         if (adckeys_status) and (adckeys_status.value == "disabled"):
             need_adckeys_disable = True
     if need_adckeys_disable:
-        noadck_ovl = add_overlay(overlay, "/")
-        overlay.set_property("dtbo_comment", "deliberately-disabled-adc-keys", path=noadck_ovl.path + "/__overlay__/adc-keys")
-        overlay.set_property("status", "disabled", path=noadck_ovl.path + "/__overlay__/adc-keys")
+        body = _add_fragment(model, "/")
+        _set(body, "adc-keys", "dtbo_comment", "deliberately-disabled-adc-keys")
+        _set(body, "adc-keys", "status", "disabled")
         if dt.exist_node("/play_joystick"):
-            add_gpio_vol_keys(dt, overlay, noadck_ovl)
+            add_gpio_vol_keys(dt, body)
     else:
-        adck_ovl = add_overlay(overlay, "/")
-        overlay.set_property("status", "okay", path=adck_ovl.path + "/__overlay__/adc-keys")
+        body = _add_fragment(model, "/")
+        _set(body, "adc-keys", "status", "okay")
     return need_adckeys_disable
 
 
-def _build_gamepad(overlay, flags, need_adckeys_disable):
-    jp_ovl = add_overlay(overlay, "&joypad")
+def _build_gamepad(model, flags, need_adckeys_disable):
+    body = _add_fragment(model, "&joypad")
     if "JPk36" in flags:
         pass
     elif ("JPmm" in flags) or (need_adckeys_disable):
-        switch_joypad_to_mymini(overlay, jp_ovl)
+        switch_joypad_to_mymini(body)
 
     left_x = "LSi" in flags or "LSxi" in flags
     left_y = "LSi" in flags or "LSyi" in flags
     if (not left_x) ^ need_adckeys_disable:
-        jp_ovl.set_property("invert-absx", 1)
+        body.set_property("invert-absx", 1)
     if (not left_y) ^ need_adckeys_disable:
-        jp_ovl.set_property("invert-absy", 1)
+        body.set_property("invert-absy", 1)
 
     if "RSi" in flags or "RSxi" in flags:
-        jp_ovl.set_property("invert-absrx", 1)
+        body.set_property("invert-absrx", 1)
     if "RSi" in flags or "RSyi" in flags:
-        jp_ovl.set_property("invert-absry", 1)
+        body.set_property("invert-absry", 1)
 
 
-def _build_sound(dt, overlay, symbols, flags):
+def _build_sound(dt, model, symbols, flags):
     try:
         snd = dt.get_node("/rk817-sound")
         hpdet = snd.get_property("hp-det-gpio").data
@@ -485,7 +469,7 @@ def _build_sound(dt, overlay, symbols, flags):
         gpiosyms = [p.name for p in symbols.props if p.value == hpdet_gpio_path]
         gpio_sym = gpiosyms[0]
 
-        hpdet_ovl = add_overlay(overlay, "/")
+        body = _add_fragment(model, "/")
 
         force_simple_audio_routing = "SRs" in flags
         amp_gpio = None
@@ -500,31 +484,25 @@ def _build_sound(dt, overlay, symbols, flags):
                     amp_gpio = snd_codec.get_property("spk-ctl-gpios").data
 
         if amp_gpio:
-            rk817_path = hpdet_ovl.path + "/__overlay__/rk817-sound-amplified"
+            rk817_path = "rk817-sound-amplified"
             amp_gpio_sym = [p.name for p in symbols.props if p.value == resolve_phandle(dt, amp_gpio[0])][0]
             gpio_num = int(amp_gpio_sym[4:])
 
-            amp_path = hpdet_ovl.path + "/__overlay__/audio-amplifier"
-            overlay.set_property("enable-gpios", [0xFFFFFFFF, amp_gpio[1], amp_gpio[2]], path=amp_path)
-            add_fixup(overlay, amp_gpio_sym, amp_path + ":enable-gpios:0")
+            amp_path = "audio-amplifier"
+            _set(body, amp_path, "enable-gpios", [fdt.Ref(label=amp_gpio_sym), amp_gpio[1], amp_gpio[2]])
 
-            amp_pc_path = hpdet_ovl.path + "/__overlay__/pinctrl/speaker/spk-amp-enable-h"
-            overlay.set_property("rockchip,pins", [gpio_num, amp_gpio[1], 0, 0xFFFFFFFF], path=amp_pc_path)
-            add_fixup(overlay, "pcfg_pull_none", amp_pc_path + ":rockchip,pins:12")
+            amp_pc_path = "pinctrl/speaker/spk-amp-enable-h"
+            _set(body, amp_pc_path, "rockchip,pins", [gpio_num, amp_gpio[1], 0, fdt.Ref(label="pcfg_pull_none")])
         else:
-            rk817_path = hpdet_ovl.path + "/__overlay__/rk817-sound-simple"
+            rk817_path = "rk817-sound-simple"
 
-        overlay.set_property("status", "okay", path=rk817_path)
+        _set(body, rk817_path, "status", "okay")
         if "HPi" in flags:
             hpdet[2] = 1 if hpdet[2] == 0 else 0
-        overlay.set_property("simple-audio-card,hp-det-gpio", [0xFFFFFFFF, hpdet[1], hpdet[2]], path=rk817_path)
-        add_fixup(overlay, gpio_sym, rk817_path + ":simple-audio-card,hp-det-gpio:0")
-        pins_path = hpdet_ovl.path + "/__overlay__/pinctrl/headphone/hp-det"
-        overlay.set_property("rockchip,pins", hp_det_pins[0:3] + [0xFFFFFFFF], path=pins_path)
-        if hp_det_pull_node.exist_property("bias-pull-down"):
-            add_fixup(overlay, "pcfg_pull_down", pins_path + ":rockchip,pins:12")
-        else:
-            add_fixup(overlay, "pcfg_pull_up", pins_path + ":rockchip,pins:12")
+        _set(body, rk817_path, "simple-audio-card,hp-det-gpio", [fdt.Ref(label=gpio_sym), hpdet[1], hpdet[2]])
+        pins_path = "pinctrl/headphone/hp-det"
+        pull = "pcfg_pull_down" if hp_det_pull_node.exist_property("bias-pull-down") else "pcfg_pull_up"
+        _set(body, pins_path, "rockchip,pins", hp_det_pins[0:3] + [fdt.Ref(label=pull)])
     except Exception as exc:
         _log.info("sound fragment skipped: %s", exc)
 
@@ -540,38 +518,26 @@ def make_dtbo(dtb_data, flags=(), features=ALL_FEATURES):
 
     dt = fdt.parse_dtb(dtb_data)
     symbols = dt.get_node("__symbols__")
-
-    overlay = fdt.FDT()
-    overlay.header.version = 17
+    model = fdt.Overlay()
 
     if "display" in features:
         panel = dt.get_node(symbols.get_property("dsi").value + "/panel@0")
-        panel_ovl, panel_ovl_path, compat = _build_display(dt, overlay, symbols, panel, flags)
+        body, panelpath, compat = _build_display(dt, model, symbols, panel, flags)
         if "odroidgo3" in compat and features <= {"display"}:
-            return overlay.to_dtb()
-        _build_panel_gpios(dt, overlay, symbols, panel, panel_ovl, panel_ovl_path)
+            return _serialize(model)
+        _build_panel_gpios(dt, model, symbols, panel, body, panelpath)
 
     need_adckeys_disable = False
     if "keys" in features:
-        need_adckeys_disable = _build_keys(dt, overlay)
+        need_adckeys_disable = _build_keys(dt, model)
 
     if "gamepad" in features:
-        _build_gamepad(overlay, flags, need_adckeys_disable)
+        _build_gamepad(model, flags, need_adckeys_disable)
 
     if "sound" in features:
-        _build_sound(dt, overlay, symbols, flags)
+        _build_sound(dt, model, symbols, flags)
 
-    if overlay.exist_node("__fixups__"):
-        fixups = overlay.get_node("__fixups__")
-        overlay.remove_node("__fixups__")
-        overlay.add_item(fixups)
-
-    if overlay.exist_node("__local_fixups__"):
-        fixups = overlay.get_node("__local_fixups__")
-        overlay.remove_node("__local_fixups__")
-        overlay.add_item(fixups)
-
-    return overlay.to_dtb()
+    return _serialize(model)
 
 
 __all__ = [

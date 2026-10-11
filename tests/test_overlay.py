@@ -1,20 +1,22 @@
 """Tests for the ported Rocknix overlay generator.
 
-The parity fixtures under ``tests/fixtures/overlay/`` are byte snapshots of the
-legacy ``overlay_server`` generator, pinned so the vendored-parser port cannot
-drift.  They are regenerated offline (no network) with the legacy server's
-pure-Python pyfdt copy:
+Two fixture sets are kept, both named ``<dtb-stem>-<option>.dtbo``:
 
-    .venv/bin/python - <<'PY'
-    import sys, os, logging
-    sys.path.insert(0, "/home/stolen/soft/overlay_server/venv/lib/python3.13/site-packages")
-    sys.path.insert(0, "/home/stolen/soft/overlay_server")
-    import rocknix_dtbo
-    ...
-    PY
+- ``tests/fixtures/overlay/`` holds the *canonical* output of the current
+  generator (assembled on pyFDT's explicit overlay model and finalized), pinned
+  byte-for-byte so the emitter cannot drift.
+- ``tests/fixtures/overlay/legacy/`` holds the original ``overlay_server``
+  snapshots, retained as a reference for the *meaning* of each option set.
 
-Each fixture is named ``<dtb-stem>-<option>.dtbo``; the source DTB and option
-list are declared in ``PARITY_CASES`` below.
+The finalizer emits ``__fixups__`` in ``dtc``-canonical tree-traversal order,
+while the legacy generator ordered it by call order.  Byte identity against the
+legacy snapshots therefore no longer holds, so that parity is asserted
+structurally with order-insensitive fixup metadata, and the produced bytes are
+separately checked for canonical self-consistency
+(``parse_dtb(blob).to_dtb() == blob``).
+
+The source DTB and option list for each fixture are declared in
+``PARITY_CASES`` below.
 """
 
 import os
@@ -56,6 +58,16 @@ def _fixture(name):
         return handle.read()
 
 
+def _legacy_fixture(name):
+    with open(os.path.join(OVERLAY_DIR, "legacy", name + ".dtbo"), "rb") as handle:
+        return handle.read()
+
+
+def _volkeys_fixture():
+    with open(os.path.join(OVERLAY_DIR, "volkeys-base.dtbo"), "rb") as handle:
+        return handle.read()
+
+
 def _walk(tree):
     # The parser keeps overlays in a model; project them back to a node tree.
     root = fdt.overlay.project(tree) if tree.overlay is not None else tree.root
@@ -72,6 +84,42 @@ def _walk(tree):
     return nodes, props
 
 
+def _canon_cell(cell):
+    if isinstance(cell, fdt.Ref):
+        return ("ref", cell.label, cell.path, cell.value)
+    return cell
+
+
+def _canon_value(prop):
+    if isinstance(prop, fdt.PropWords):
+        return ("words", tuple(_canon_cell(cell) for cell in prop.data))
+    if isinstance(prop, fdt.PropStrings):
+        return ("strings", tuple(prop.data))
+    if isinstance(prop, fdt.PropBytes):
+        return ("bytes", bytes(prop.data))
+    return ("none",)
+
+
+def _canon_node(node, metadata=False):
+    # Fixup metadata is order-insensitive: both the label order and each label's
+    # reference list may differ from the legacy generator's call order.
+    if metadata or node.name == "__fixups__":
+        props = frozenset((prop.name, frozenset(prop.data)) for prop in node.props)
+    else:
+        props = frozenset((prop.name, _canon_value(prop)) for prop in node.props)
+    children = frozenset(
+        (child.name, _canon_node(child, metadata or node.name == "__local_fixups__"))
+        for child in node.nodes
+    )
+    return (node.name, props, children)
+
+
+def _canon(blob):
+    tree = fdt.parse_dtb(blob)
+    root = fdt.overlay.project(tree) if tree.overlay is not None else tree.root
+    return _canon_node(root)
+
+
 def test_parity_fixtures_exist():
     for stem, _, options in PARITY_CASES:
         for option in options:
@@ -80,11 +128,44 @@ def test_parity_fixtures_exist():
 
 
 @pytest.mark.parametrize("stem,rel,options", PARITY_CASES)
-def test_all_features_match_legacy_bytes(stem, rel, options):
+def test_all_features_match_canonical_bytes(stem, rel, options):
     data = _source(rel)
     for option, flags in options.items():
         produced = overlay.make_dtbo(data, flags, overlay.ALL_FEATURES)
         assert produced == _fixture(f"{stem}-{option}"), (stem, option)
+
+
+@pytest.mark.parametrize("stem,rel,options", PARITY_CASES)
+def test_all_features_match_legacy_meaning(stem, rel, options):
+    data = _source(rel)
+    for option, flags in options.items():
+        produced = overlay.make_dtbo(data, flags, overlay.ALL_FEATURES)
+        assert _canon(produced) == _canon(_legacy_fixture(f"{stem}-{option}")), (stem, option)
+
+
+@pytest.mark.parametrize("stem,rel,options", PARITY_CASES)
+def test_model_output_roundtrips(stem, rel, options):
+    data = _source(rel)
+    for flags in options.values():
+        blob = overlay.make_dtbo(data, flags, overlay.ALL_FEATURES)
+        assert fdt.parse_dtb(blob).to_dtb() == blob, stem
+
+
+def test_internal_reference_metadata():
+    with open(os.path.join(FIXTURE_DIR, "mymini.dtb"), "rb") as handle:
+        data = handle.read()
+    blob = overlay.make_dtbo(data, [], overlay.ALL_FEATURES)
+
+    root = fdt.overlay.project(fdt.parse_dtb(blob))
+    symbols = root.get_subnode("__symbols__")
+    assert symbols is not None
+    assert symbols.get_property("overlay_btns") is not None
+
+    local = root.get_subnode("__local_fixups__")
+    assert local is not None
+    assert local.get_node("/fragment@1/__overlay__/gpio-keys-overlay").exist_property("pinctrl-0")
+
+    assert blob == _volkeys_fixture()
 
 
 def test_display_only_omits_other_fragments():
