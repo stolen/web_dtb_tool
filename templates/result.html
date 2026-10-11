@@ -439,8 +439,8 @@
             return;
           }
           var parts = info.includes.map(function (name) { return '#include "' + name + '"'; });
-          meta.textContent = "Common SoC content replaced by the " + info.soc + " " + info.bsp +
-            " base (coverage " + Math.round(info.score * 100) + "%): " + parts.join(" ");
+          meta.textContent = "Common SoC content replaced by the " + info.soc + " " + info.channel +
+            " base (" + info.branch + ", coverage " + Math.round(info.score * 100) + "%): " + parts.join(" ");
         }
         button.addEventListener("click", async function () {
           if (!view.hidden) {

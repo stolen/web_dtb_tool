@@ -6,12 +6,32 @@ selected base's source files, keeping only board-specific nodes and properties.
 
 import hashlib
 import os
+import re
 
 from . import config
 from .bases import load_registry
 from .dtbtree import PHANDLE_PROPS, coverage, parse_tree
 
 _BASE_CACHE = {}
+_SOC_RE = re.compile(r"^(rk[0-9]+)")
+
+
+def query_soc(tree):
+    """Return the SoC name from a parsed tree's root compatible, or None."""
+    info = tree.nodes.get("/")
+    if not info:
+        return None
+    compatible = info["props"].get("compatible")
+    values = compatible if isinstance(compatible, (list, tuple)) else [compatible]
+    for value in values:
+        if not isinstance(value, str):
+            continue
+        parts = value.split(",")
+        if len(parts) == 2:
+            match = _SOC_RE.match(parts[1])
+            if match:
+                return match.group(1)
+    return None
 
 
 def load_base_trees(registry=None):
@@ -53,19 +73,40 @@ def registry_revision(registry=None):
     return digest.hexdigest()[:12]
 
 
-def select_base(query, registry=None, floor=None):
-    """Return the best-matching base above the coverage floor, or None."""
+def select_base(query, registry=None, floor=None, soc=None):
+    """Return the best-matching base above the coverage floor, or None.
+
+    When the query's root SoC is known (or passed via ``soc``), only bases for
+    that SoC are considered; this keeps sibling SoCs (rk3566 vs rk3568) from
+    cross-selecting on near-equal coverage.  Unknown SoC or no same-SoC base
+    falls back to the full registry.
+
+    The result carries a ``candidates`` list of every considered base in
+    descending coverage order (the selected base first), so callers can report
+    why the base was chosen.
+    """
     floor = config.BASE_MATCH_FLOOR if floor is None else floor
     try:
         loaded = load_base_trees(registry)
     except (OSError, ValueError):
         return None
-    best = None
-    for entry, base_tree in loaded:
-        score = coverage(query, base_tree)
-        if best is None or score > best["score"]:
-            best = {"entry": entry, "tree": base_tree, "score": score}
+    if soc is None:
+        soc = query_soc(query)
+    candidates = [
+        (entry, tree)
+        for entry, tree in loaded
+        if soc is None or entry.get("soc") == soc
+    ]
+    if not candidates:
+        candidates = loaded
+    scored = [
+        {"entry": entry, "tree": base_tree, "score": coverage(query, base_tree)}
+        for entry, base_tree in candidates
+    ]
+    ranked = sorted(scored, key=lambda item: item["score"], reverse=True)
+    best = ranked[0] if ranked else None
     if best is not None and best["score"] >= floor:
+        best["candidates"] = ranked
         return best
     return None
 
@@ -135,8 +176,31 @@ def _diff_props(query, base_tree, path):
     return added, changed, removed
 
 
-def render_delta(query, entry, base_tree):
-    """Render the reconstructed board DTS against ``base_tree``'s source files."""
+def _evidence_lines(candidates):
+    """Render the ranked base-selection evidence as comment lines."""
+    if not candidates:
+        return []
+    selected_id = candidates[0]["entry"]["id"]
+    width = max(len(item["entry"]["id"]) for item in candidates)
+    lines = [
+        "/*",
+        f" * Base selection: {selected_id}  (coverage {candidates[0]['score']:.4f})",
+        " * Candidates:",
+    ]
+    for item in candidates:
+        entry_id = item["entry"]["id"]
+        marker = "  <- selected" if entry_id == selected_id else ""
+        lines.append(f" *   {entry_id.ljust(width)}   {item['score']:.4f}{marker}")
+    lines.append(" */")
+    return lines
+
+
+def render_delta(query, entry, base_tree, candidates=None):
+    """Render the reconstructed board DTS against ``base_tree``'s source files.
+
+    When ``candidates`` (the ranked bases considered during selection) is given,
+    a comment block recording the coverage scores is emitted after the includes.
+    """
     q_paths = set(query.nodes)
     b_paths = set(base_tree.nodes)
     q_paths.discard("/__symbols__")
@@ -168,10 +232,14 @@ def render_delta(query, entry, base_tree):
         "/dts-v1/;",
         "",
         f"/* Reconstructed board DTS; common SoC content replaced by the "
-        f"{entry['soc']} {entry['bsp']} base. */",
+        f"{entry['soc']} {entry['channel']} base ({entry['revision']}). */",
     ]
     lines += [f'#include "{name}"' for name in entry["includes"]]
     lines += [f"#include {name}" for name in query.includes]
+    evidence = _evidence_lines(candidates)
+    if evidence:
+        lines.append("")
+        lines += evidence
     lines.append("")
 
     for anchor in sorted(anchors, key=_anchor_sort_key):
@@ -242,6 +310,7 @@ def _render_new_node(lines, path, query, assigned, indent):
 __all__ = [
     "format_value",
     "load_base_trees",
+    "query_soc",
     "registry_revision",
     "render_delta",
     "select_base",

@@ -1,0 +1,52 @@
+/dts-v1/;
+/plugin/;
+// version: 17
+// last_comp_version: 16
+// boot_cpuid_phys: 0x0
+
+&{/} {
+    dsi@ff450000 {
+        panel@0 {
+            compatible = "rocknix,generic-dsi";
+            panel_description = "G size=153,85 delays=20,20,20,120,20 format=rgb888 lanes=4 flags=0xe03", "M clock=50000 horizontal=720,140,80,140 vertical=720,20,4,20 default=1", "M clock=50000 horizontal=720,140,100,140 vertical=720,20,150,20", "M clock=50040 horizontal=720,140,112,140 vertical=720,20,140,20", "M clock=51400 horizontal=720,140,132,140 vertical=720,20,148,20", "M clock=50140 horizontal=720,140,90,140 vertical=720,20,40,20", "M clock=56900 horizontal=720,140,90,140 vertical=720,20,114,20", "M clock=50400 horizontal=720,140,92,140 vertical=720,20,10,20", "M clock=50220 horizontal=720,140,80,140 vertical=720,20,15,20", "M clock=54600 horizontal=720,140,112,140 vertical=720,20,57,20", "M clock=75450 horizontal=720,140,95,140 vertical=720,20,153,20", "M clock=75330 horizontal=720,140,80,140 vertical=720,20,15,20", "M clock=100440 horizontal=720,140,80,140 vertical=720,20,15,20", "I seq=b9f11283", "I seq=b1000000da80", "I seq=b23c1230", "I seq=b31010282803ff00000000", "I seq=b480", "I seq=b50a0a", "I seq=b69797", "I seq=b82622f013", "I seq=ba338105f90e0e2000000000000000442500900a0000014f01000037", "I seq=bc47", "I seq=bf021100", "I seq=c0737350500000127000", "I seq=c12500323277e4ffffcccc7777", "I seq=c68200bfff00ff", "I seq=c7b8000a000000", "I seq=c810401e02", "I seq=cc0b", "I seq=e0000b102c3d3f423a070d0f131513140f16000b102c3d3f423a070d0f131513140f16", "I seq=e307070b0b0b0b00000000ff00c010", "I seq=e9c8100a000080811231234f86a000470800000c00000000000c00000098028baf4602888888888898138baf5713888888888800000000000000000000000000", "I seq=ea970c090909780000000000009f318ba8317588888888889f208ba820648888888888230000027100000000000000000000000000000040808100000000", "I seq=efffff01", "I seq=11 wait=250", "I seq=29 wait=50";
+            reset-gpios = <&gpio3 0x1B 0x1>;
+        };
+    };
+    pinctrl {
+        gpio-lcd {
+            lcd-rst {
+                rockchip,pins = <0x3 0x1B 0x0 &pcfg_pull_none>;
+            };
+        };
+        vcc18-lcd {
+            vcc18-lcd-n {
+                rockchip,pins = <0x3 0x3 0x0 &pcfg_pull_none>;
+            };
+        };
+    };
+    vcc18-lcd0 {
+        gpio = <&gpio3 0x3 0x0>;
+    };
+};
+&{/} {
+    adc-keys {
+        status = "okay";
+    };
+};
+&joypad {
+    invert-absx = <0x1>;
+    invert-absy = <0x1>;
+};
+&{/} {
+    rk817-sound-simple {
+        status = "okay";
+        simple-audio-card,hp-det-gpio = <&gpio2 0x16 0x0>;
+    };
+    pinctrl {
+        headphone {
+            hp-det {
+                rockchip,pins = <0x2 0x16 0x0 &pcfg_pull_up>;
+            };
+        };
+    };
+};

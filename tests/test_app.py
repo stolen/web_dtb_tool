@@ -193,7 +193,7 @@ def test_readable_dts_json_reports_base(tmp_path, catalog):
     response = client.get(f"/r/{md5}/dts.json")
     assert response.status_code == 200
     payload = response.get_json()
-    assert payload["meta"]["base_id"] == "rk3326-develop-5.10"
+    assert payload["meta"]["base_id"] == "rk3326-bsp-5.10"
     assert '#include "rk3326.dtsi"' in payload["text"]
     assert 'class="t-directive"' in payload["html"]
     assert 'class="t-ref"' in payload["html"]

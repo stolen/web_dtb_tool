@@ -51,6 +51,7 @@ pwm:
 devfreq-events: [ref]
 interrupts: [$gic, d, $interrupt-level]
 interrupt-affinity: [ref]
+nvmem-cells: [ref]
 remote-endpoint: [ref]
 ports: [ref]
 extcon: [ref]

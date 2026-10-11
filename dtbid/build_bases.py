@@ -22,61 +22,108 @@ import tempfile
 
 from . import config
 
+
+def _tree_env(soc, bsp):
+    """Env var name for a branch's source tree.
+
+    rk3566 and rk3568 share one ``RK356X`` tree per branch because every branch
+    ships both SoC dtsi files.
+    """
+    version = bsp.replace("develop-", "").replace(".", "_")
+    prefix = "rk356x" if soc in ("rk3566", "rk3568") else soc
+    return f"DTBID_TREE_{prefix.upper()}_{version}"
+
+
+def _row(soc, bsp, includes, stubs=(), channel="bsp", header_includes=(), stub_before=None):
+    """One base row.
+
+    ``id`` is ``<soc>-<channel>-<version>`` so the source channel (``bsp`` now,
+    ``mainline`` later) is obvious in the file name; ``revision`` keeps the real
+    source branch (e.g. ``develop-5.10``).  ``header_includes`` names
+    ``dt-bindings`` headers the synthetic board must pull in, and ``stub_before``
+    is the include index a stub root block must precede (needed when an included
+    file references stub labels at the top level).
+    """
+    version = bsp.replace("develop-", "")
+    row = {
+        "id": f"{soc}-{channel}-{version}",
+        "soc": soc,
+        "channel": channel,
+        "revision": bsp,
+        "source": "https://github.com/rockchip-linux/kernel",
+        "includes": list(includes),
+        "stubs": list(stubs),
+        "tree_env": _tree_env(soc, bsp),
+        "tree_default": os.path.join(config.ROOT, "kernel", bsp),
+    }
+    if header_includes:
+        row["header_includes"] = list(header_includes)
+    if stub_before is not None:
+        row["stub_before"] = stub_before
+    return row
+
+
+_RK3326_BRANCHES = (
+    "develop-4.4",
+    "develop-4.19",
+    "develop-5.10",
+    "develop-6.1",
+    "develop-6.6",
+    "develop-6.12",
+)
+# rk356x does not exist in develop-4.4.
+_RK356X_BRANCHES = (
+    "develop-4.19",
+    "develop-5.10",
+    "develop-6.1",
+    "develop-6.6",
+    "develop-6.12",
+)
+# Board labels a SoC dtsi references but does not define; a stub node lets the
+# synthetic SoC-only base compile.  Every rk356x branch's rkvdec references
+# vdd_logic (rk3568.dtsi on 4.19/5.10, rk356x.dtsi on 6.x).
+_VDD_LOGIC = ("vdd_logic",)
+# develop-4.19's rk3568-linux.dtsi is board-coupled: it overrides board labels at
+# the top level and uses dt-bindings macros.  Its base still includes the file
+# (so shared SoC-linux content such as cspmu is accounted for), with those board
+# labels stubbed ahead of the include.
+_BOARD_STUBS = ("hdmi_sound", "hp_det", "rk809_codec", "rk_headset")
+# The 4.19 rk3568-linux.dtsi uses GPIO_ACTIVE_HIGH, which no 4.19 SoC dtsi pulls in.
+_GPIO_BINDINGS = "<dt-bindings/gpio/gpio.h>"
+
+
+def _rk356x_includes(soc, bsp):
+    return [f"{soc}.dtsi", "rk3568-linux.dtsi"]
+
+
+def _rk356x_stubs(bsp):
+    return _VDD_LOGIC + _BOARD_STUBS if bsp == "develop-4.19" else _VDD_LOGIC
+
+
+def _rk356x_header_includes(bsp):
+    return [_GPIO_BINDINGS] if bsp == "develop-4.19" else []
+
+
+def _rk356x_stub_before(bsp):
+    # The SoC dtsi is one include; the board stubs must precede rk3568-linux.dtsi.
+    return 1 if bsp == "develop-4.19" else None
+
+
 BRANCHES = [
-    {
-        "id": "rk3326-develop-4.4",
-        "soc": "rk3326",
-        "bsp": "develop-4.4",
-        "source": "https://github.com/rockchip-linux/kernel",
-        "includes": ["rk3326.dtsi", "rk3326-linux.dtsi"],
-        "tree_env": "DTBID_TREE_RK3326_4_4",
-        "tree_default": "",
-    },
-    {
-        "id": "rk3326-develop-4.19",
-        "soc": "rk3326",
-        "bsp": "develop-4.19",
-        "source": "https://github.com/rockchip-linux/kernel",
-        "includes": ["rk3326.dtsi", "rk3326-linux.dtsi"],
-        "tree_env": "DTBID_TREE_RK3326_4_19",
-        "tree_default": "",
-    },
-    {
-        "id": "rk3326-develop-5.10",
-        "soc": "rk3326",
-        "bsp": "develop-5.10",
-        "source": "https://github.com/rockchip-linux/kernel",
-        "includes": ["rk3326.dtsi", "rk3326-linux.dtsi"],
-        "tree_env": "DTBID_TREE_RK3326_5_10",
-        "tree_default": "/home/stolen/soft/linux-rockchip",
-    },
-    {
-        "id": "rk3326-develop-6.1",
-        "soc": "rk3326",
-        "bsp": "develop-6.1",
-        "source": "https://github.com/rockchip-linux/kernel",
-        "includes": ["rk3326.dtsi", "rk3326-linux.dtsi"],
-        "tree_env": "DTBID_TREE_RK3326_6_1",
-        "tree_default": "",
-    },
-    {
-        "id": "rk3326-develop-6.6",
-        "soc": "rk3326",
-        "bsp": "develop-6.6",
-        "source": "https://github.com/rockchip-linux/kernel",
-        "includes": ["rk3326.dtsi", "rk3326-linux.dtsi"],
-        "tree_env": "DTBID_TREE_RK3326_6_6",
-        "tree_default": "",
-    },
-    {
-        "id": "rk3326-develop-6.12",
-        "soc": "rk3326",
-        "bsp": "develop-6.12",
-        "source": "https://github.com/rockchip-linux/kernel",
-        "includes": ["rk3326.dtsi", "rk3326-linux.dtsi"],
-        "tree_env": "DTBID_TREE_RK3326_6_12",
-        "tree_default": "",
-    },
+    _row("rk3326", bsp, ["rk3326.dtsi", "rk3326-linux.dtsi"])
+    for bsp in _RK3326_BRANCHES
+]
+BRANCHES += [
+    _row(
+        soc,
+        bsp,
+        _rk356x_includes(soc, bsp),
+        _rk356x_stubs(bsp),
+        header_includes=_rk356x_header_includes(bsp),
+        stub_before=_rk356x_stub_before(bsp),
+    )
+    for soc in ("rk3566", "rk3568")
+    for bsp in _RK356X_BRANCHES
 ]
 
 DTS_SUBDIR = os.path.join("arch", "arm64", "boot", "dts", "rockchip")
@@ -86,14 +133,54 @@ class BuildError(RuntimeError):
     """Raised when a base cannot be built."""
 
 
-def _synthetic_board(includes, model):
+def _stub_lines(label, leading_blank):
+    lines = ["", ] if leading_blank else []
+    lines += [
+        f"\t{label}: {label.replace('_', '-')} {{",
+        '\t\tcompatible = "regulator-fixed";',
+        "\t};",
+    ]
+    return lines
+
+
+def _synthetic_board(fields):
+    includes = list(fields["includes"])
+    header = list(fields.get("header_includes", ()))
+    stubs = list(fields.get("stubs", ()))
+    split = fields.get("stub_before")
+
     lines = ["/dts-v1/;"]
-    lines += [f'#include "{name}"' for name in includes]
+    lines += [f"#include {name}" for name in header]
+
+    if split is None:
+        lines += [f'#include "{name}"' for name in includes]
+        lines += [
+            "",
+            "/ {",
+            f'\tmodel = "{fields["id"]}";',
+            f'\tcompatible = "rockchip,{fields["soc"]}";',
+        ]
+        for label in stubs:
+            lines += _stub_lines(label, leading_blank=True)
+        lines += ["};", ""]
+        return "\n".join(lines)
+
+    # A stub root block must precede the include whose top-level references bind
+    # the stub labels.
+    lines += [f'#include "{name}"' for name in includes[:split]]
+    lines += ["", "/ {"]
+    for label in stubs:
+        lines += _stub_lines(label, leading_blank=False)
+        lines.append("")
+    while lines[-1] == "":
+        lines.pop()
+    lines += ["};"]
+    lines += [f'#include "{name}"' for name in includes[split:]]
     lines += [
         "",
         "/ {",
-        f'\tmodel = "{model}";',
-        '\tcompatible = "rockchip,rk3326";',
+        f'\tmodel = "{fields["id"]}";',
+        f'\tcompatible = "rockchip,{fields["soc"]}";',
         "};",
         "",
     ]
@@ -113,7 +200,7 @@ def _compile_base(fields, tree, out_dtb):
     with tempfile.TemporaryDirectory() as tmp:
         src = os.path.join(tmp, fields["id"] + ".dts")
         with open(src, "w", encoding="utf-8") as handle:
-            handle.write(_synthetic_board(fields["includes"], fields["id"]))
+            handle.write(_synthetic_board(fields))
 
         cpp_cmd = [
             cpp,
@@ -161,9 +248,9 @@ def build(out_dir=None, tree_overrides=None, only=None):
             {
                 "id": fields["id"],
                 "soc": fields["soc"],
-                "bsp": fields["bsp"],
+                "channel": fields["channel"],
+                "revision": fields["revision"],
                 "source": fields["source"],
-                "revision": fields["bsp"],
                 "includes": fields["includes"],
                 "dtb": os.path.basename(out_dtb),
             }

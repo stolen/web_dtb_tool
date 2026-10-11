@@ -3,6 +3,8 @@
 var/
 # upstream pyFDT clone (kept out of the service repo)
 /pyFDT/
+# rockchip-linux BSP kernel sources, shallow clone per branch (reference bases)
+/kernel/
 __pycache__/
 *.pyc
 .pytest_cache/

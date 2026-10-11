@@ -25,7 +25,7 @@ from .dtsformat import wrap_dts
 from .fdt_compat import load_dtb_bytes
 
 # Bump when the rendered text format changes, to invalidate cached renders.
-RENDER_VERSION = 5
+RENDER_VERSION = 6
 
 
 def _rules_paths(path):
@@ -88,12 +88,20 @@ def build_readable(dtb_path, registry=None):
     revision = registry_revision(registry)
     selected = select_base(query, registry)
     if selected is not None:
-        text = wrap_dts(render_delta(query, selected["entry"], selected["tree"]))
+        text = wrap_dts(
+            render_delta(
+                query,
+                selected["entry"],
+                selected["tree"],
+                candidates=selected.get("candidates"),
+            )
+        )
         meta = {
             "flat": False,
             "base_id": selected["entry"]["id"],
             "soc": selected["entry"]["soc"],
-            "bsp": selected["entry"]["bsp"],
+            "channel": selected["entry"]["channel"],
+            "branch": selected["entry"]["revision"],
             "includes": list(selected["entry"]["includes"]),
             "score": round(selected["score"], 4),
             "revision": revision,
@@ -109,7 +117,8 @@ def build_readable(dtb_path, registry=None):
         "flat": True,
         "base_id": None,
         "soc": None,
-        "bsp": None,
+        "channel": None,
+        "branch": None,
         "includes": [],
         "score": None,
         "revision": revision,

@@ -74,6 +74,20 @@ checks. Tests that need the bootstrapped corpus (`tests/test_e2e.py`) skip when
 - Reference bases live in `data/bases/` (`manifest.json` + a compiled `.dtb`
   per BSP generation). They are committed; regenerate with
   `python -m dtbid.build_bases` only when the bases need to change.
+- rockchip-linux BSP kernel sources are checked out under the gitignored
+  `kernel/` directory as shallow single-branch clones, one tree per BSP branch
+  (`develop-4.4`, `develop-4.19`, `develop-5.10`, `develop-6.1`,
+  `develop-6.6`, `develop-6.12`). Each tree serves the SoCs that branch ships;
+  every rk356x branch ships `rk3566.dtsi`, `rk3568.dtsi`, and
+  `rk3568-linux.dtsi` (there is no `rk3566-linux.dtsi`), and rk356x does not
+  exist in `develop-4.4`. These are the authoritative sources for every
+  reference base, and each `build_bases` row's `tree_default` points at
+  `kernel/<branch>/`. Unlike rk3326, the rk356x SoC dtsi is not self-contained:
+  `rkvdec` references the board-defined `vdd_logic` label (in `rk3568.dtsi` on
+  4.19/5.10 and `rk356x.dtsi` on 6.x), so every rk3566/rk3568 row declares a
+  `vdd_logic` stub label. `develop-4.19`'s `rk3568-linux.dtsi` is board-coupled
+  (board labels plus dt-bindings macros), so its rk356x base includes only the
+  SoC dtsi; the other branches also include `rk3568-linux.dtsi`.
 - Runtime storage (`var/`) and `.venv/` are gitignored. `data/catalog.json` is
   generated (by bootstrap) and is not ignored.
 
@@ -126,10 +140,16 @@ var/              runtime storage (gitignored)
 - Root `compatible`/`model` strings are near-useless for identity (385/895 share
   `rockchip,rk3326-evb-lp3-v12-linux`). The discriminating features are panel,
   joypad topology, and audio.
-- Reference bases are per `(SoC, BSP branch)`; the registry covers rockchip
-  `develop-4.4` (`/amba`, `hevc_service`), `4.19`, `5.10` (`/bus`), `6.1`,
-  `6.6`, and `6.12`. Selection is by canonical node/property coverage; below
-  `config.BASE_MATCH_FLOOR` the DTS renders flat without an `#include`.
+- Reference bases are per `(SoC, BSP branch)`; the registry covers rk3326
+  (`develop-4.4` with `/amba`, `hevc_service`; `4.19`; `5.10` with `/bus`;
+  `6.1`; `6.6`; `6.12`) and rk3566/rk3568 (`4.19`, `5.10`, `6.1`, `6.6`,
+  `6.12`). Selection is by canonical node/property coverage, restricted to
+  bases whose `soc` matches the query's root SoC (falling back to the whole
+  registry when the SoC is unknown or no same-SoC base exists); below
+  `config.BASE_MATCH_FLOOR` the DTS renders flat without an `#include`. Base ids
+  and file names are `<soc>-<channel>-<version>`; `channel` is `bsp` today
+  (mainline bases will use `mainline`), while the manifest keeps the real source
+  branch in `revision` (e.g. `rk3326-bsp-5.10` has `revision: develop-5.10`).
   Canonicalization decodes the parsed FDT directly into a dict
   (`dtbid/dts/fdt_to_dict.py`, no DTS-text round-trip) and dereferences phandles
   with the `dtbid/dts/rules` set so phandle numbering does not create false

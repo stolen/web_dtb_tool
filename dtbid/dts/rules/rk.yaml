@@ -14,7 +14,7 @@ $extends:
   - base.yaml
 
 dmc:
-  patterns: ['ddr[234]_params$', 'ddr_timing']
+  patterns: ['ddr[234]x?_params$', 'ddr_timing']
 gpio:
   patterns: ['^gpios?$', '-gpios?$', '_gpio$', '_irq$']
   struct: [ref, $gpio-pin, $gpio-active]
@@ -22,7 +22,7 @@ rockchip,pins:
   patterns: ['^rockchip,pins$']
   struct: [d, $gpio-pin, $gpio-func, ref]
 rockchip-ref:
-  patterns: ['^rockchip,([a-z-]*-)?(cpu|pmu|grf|pmugrf|usbgrf|codec|boost|sub|srv)$']
+  patterns: ['^rockchip,([a-z-]*-)?(cpu|pmu|grf|pmugrf|usbgrf|codec|boost|sub|srv|hw|cru|cif|sram)$']
 connect: [ref]
 
 

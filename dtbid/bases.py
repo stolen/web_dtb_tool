@@ -8,7 +8,7 @@ it can be regenerated offline and committed.
 import json
 import os
 
-_REQUIRED = ("id", "soc", "bsp", "includes", "dtb")
+_REQUIRED = ("id", "soc", "channel", "includes", "dtb")
 
 
 class BaseError(ValueError):
@@ -32,9 +32,9 @@ def _parse_base(entry, base_dir):
     return {
         "id": entry["id"],
         "soc": entry["soc"],
-        "bsp": entry["bsp"],
+        "channel": entry["channel"],
         "source": entry.get("source"),
-        "revision": entry.get("revision") or entry["bsp"],
+        "revision": entry.get("revision") or entry["channel"],
         "includes": list(includes),
         "dtb": dtb,
     }

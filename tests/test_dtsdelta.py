@@ -1,8 +1,8 @@
 from conftest import fixture_bytes, fixture_path
 
-from dtbid import pretty
+from dtbid import config, pretty
 from dtbid.dtbtree import feature_set, parse_tree, tree_from_dts
-from dtbid.dtsdelta import render_delta, select_base
+from dtbid.dtsdelta import query_soc, render_delta, select_base
 
 
 def _dts(phandle):
@@ -89,11 +89,77 @@ def test_shmem_is_dereferenced():
 def test_selects_bsp_generation_per_device():
     elida = select_base(parse_tree(fixture_bytes("r36s_elida.dtb")))
     assert elida is not None
-    assert elida["entry"]["bsp"] == "develop-4.4"
+    assert elida["entry"]["revision"] == "develop-4.4"
 
     k36 = select_base(parse_tree(fixture_bytes("k36_st7703.dtb")))
     assert k36 is not None
-    assert k36["entry"]["bsp"] == "develop-5.10"
+    assert k36["entry"]["revision"] == "develop-5.10"
+
+
+def test_selects_rk3566_base_for_rk3566_device():
+    tree = parse_tree(fixture_bytes("rk3566_evb.dtb"))
+    selected = select_base(tree)
+    assert selected is not None
+    assert selected["entry"]["soc"] == "rk3566"
+    assert selected["score"] >= config.BASE_MATCH_FLOOR
+
+
+def test_select_base_reports_ranked_candidates():
+    tree = parse_tree(fixture_bytes("rk3566_evb.dtb"))
+    selected = select_base(tree)
+    candidates = selected["candidates"]
+    assert candidates[0]["entry"]["id"] == selected["entry"]["id"]
+    assert candidates[0]["score"] == selected["score"]
+    scores = [item["score"] for item in candidates]
+    assert scores == sorted(scores, reverse=True)
+
+
+def test_rk3566_evb_stays_on_4_19():
+    tree = parse_tree(fixture_bytes("rk3566_evb.dtb"))
+    assert select_base(tree)["entry"]["id"] == "rk3566-bsp-4.19"
+
+
+def test_rk3566_419_shared_soc_linux_is_base_content():
+    tree = parse_tree(fixture_bytes("rk3566_rg503_419.dtb"))
+    selected = select_base(tree)
+    assert selected["entry"]["id"] == "rk3566-bsp-4.19"
+
+    text = render_delta(
+        tree,
+        selected["entry"],
+        selected["tree"],
+        candidates=selected["candidates"],
+    )
+    assert "Base selection: rk3566-bsp-4.19" in text
+    assert "rk3566-bsp-5.10" in text
+    assert "fiq-debugger" not in text
+    assert "debug@fd904000" not in text
+    assert "cspmu@fd90c000" not in text
+
+
+def test_soc_scope_keeps_sibling_socs_apart():
+    tree = parse_tree(fixture_bytes("rk3566_evb.dtb"))
+    assert select_base(tree)["entry"]["soc"] == "rk3566"
+    forced = select_base(tree, soc="rk3568")
+    assert forced is not None
+    assert forced["entry"]["soc"] == "rk3568"
+
+
+def test_unknown_soc_falls_back_to_coverage():
+    tree = parse_tree(fixture_bytes("rk3566_evb.dtb"))
+    tree.nodes["/"]["props"].pop("compatible", None)
+    tree._feature_set = None
+    selected = select_base(tree)
+    assert selected is not None
+    assert selected["entry"]["soc"] == "rk3566"
+
+
+def test_query_soc_reads_root_compatible():
+    assert query_soc(parse_tree(fixture_bytes("rk3566_evb.dtb"))) == "rk3566"
+    unrelated = tree_from_dts(
+        '/dts-v1/;\n/ {\n    compatible = "acme,unrelated";\n};\n'
+    )
+    assert query_soc(unrelated) is None
 
 
 def test_unrelated_device_selects_no_base():
@@ -135,7 +201,7 @@ def test_render_is_deterministic_and_cached(tmp_path, monkeypatch):
     assert pretty.render_dts("sample", fixture_path("k36_st7703.dtb")) == out
     assert pretty.read_dts("sample") == first
     meta = pretty.read_meta("sample")
-    assert meta["base_id"] == "rk3326-develop-5.10"
+    assert meta["base_id"] == "rk3326-bsp-5.10"
     assert meta["flat"] is False
 
 
@@ -156,4 +222,5 @@ def test_flat_fallback_has_no_base_include(tmp_path, monkeypatch):
     text = pretty.read_dts("flat")
     assert "dts-v1" in text
     assert "rk3326.dtsi" not in text
+    assert "Base selection" not in text
     assert pretty.read_meta("flat")["flat"] is True
