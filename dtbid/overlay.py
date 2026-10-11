@@ -1,8 +1,8 @@
 """Rocknix compatibility overlay (``mipi-panel.dtbo``) generation.
 
 Ported from the sibling ``overlay_server/rocknix_dtbo.py`` and rebased onto the
-vendored :mod:`dtbid.fdt` parser (byte-identical to the pyfdt 0.3.3 the legacy
-generator used).  The legacy flag vocabulary (``DR*``, ``HPi``, ``SRs``,
+external ``fdt`` parser (the pyFDT fork, byte-compatible with the pyfdt 0.3.3
+the legacy generator used).  The legacy flag vocabulary (``DR*``, ``HPi``, ``SRs``,
 ``LSi``, ``RSi``, ``JPmm``, ``JPk36``, ``Dno``) is preserved so output stays
 byte-compatible; feature toggles guard the fragment groups on top of it.
 
@@ -17,7 +17,8 @@ import os
 
 import yaml
 
-from . import config, fdt
+from . import config
+from .fdt_compat import fdt
 
 _log = logging.getLogger("dtbid.overlay")
 

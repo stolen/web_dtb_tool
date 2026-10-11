@@ -15,7 +15,7 @@ It also returns the two reference maps consumed by
 ``__symbols__`` node rather than re-derived from the dict.
 """
 
-from ..fdt import PropBytes, Property, PropStrings, PropWords
+from ..fdt_compat import PropBytes, Property, PropStrings, PropWords
 
 __all__ = ["fdt_to_dict"]
 

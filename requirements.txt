@@ -3,3 +3,4 @@ gunicorn>=21.0
 PyYAML>=6.0
 pytest>=8.0
 ruff>=0.6
+fdt @ git+https://github.com/stolen/pyFDT.git@feat-overlay-plugin-support

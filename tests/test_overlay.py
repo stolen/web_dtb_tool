@@ -21,7 +21,8 @@ import os
 
 import pytest
 
-from dtbid import config, fdt, overlay
+from dtbid import config, overlay
+from dtbid.fdt_compat import fdt
 
 FIXTURE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures")
 OVERLAY_DIR = os.path.join(FIXTURE_DIR, "overlay")
@@ -56,6 +57,8 @@ def _fixture(name):
 
 
 def _walk(tree):
+    # The parser keeps overlays in a model; project them back to a node tree.
+    root = fdt.overlay.project(tree) if tree.overlay is not None else tree.root
     nodes, props = set(), set()
 
     def visit(node):
@@ -65,7 +68,7 @@ def _walk(tree):
             nodes.add(child.name)
             visit(child)
 
-    visit(tree.root)
+    visit(root)
     return nodes, props
 
 
@@ -97,7 +100,7 @@ def test_gamepad_only_omits_other_fragments():
     tree = fdt.parse_dtb(overlay.make_dtbo(data, [], {"gamepad"}))
     nodes, props = _walk(tree)
     assert "panel_description" not in props
-    assert tree.get_node("__fixups__").get_property("joypad") is not None
+    assert tree.overlay.fixups_node.get_property("joypad") is not None
 
 
 def test_sound_only_omits_other_fragments():

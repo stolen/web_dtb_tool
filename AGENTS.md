@@ -60,10 +60,17 @@ checks. Tests that need the bootstrapped corpus (`tests/test_e2e.py`) skip when
   `--system-site-packages` to reuse the system PyYAML.
 - Sibling venvs (`../overlay_server/*venv`, `../dtspretty/.venv`) are **broken**
   (built for python3.13, which no longer exists). Do not reuse them.
-- The DTB parser (`dtbid/fdt/`) and the DTS rules (`dtbid/dts/rules/`) are
-  vendored in-repo; there is no `DTSPRETTY_DIR` dependency and `pretty.py` does
-  not shell out. `dtbid/fdt/` is excluded from `ruff` as byte-faithful vendored
-  code (see `ruff.toml`).
+- The DTB parser is the external `stolen/pyFDT` fork (`feat-overlay-plugin-support`)
+  pinned in `requirements.txt`; it is imported as `fdt` and re-exported through
+  `dtbid/fdt_compat.py`. The DTS rules (`dtbid/dts/rules/`) are still vendored
+  in-repo; there is no `DTSPRETTY_DIR` dependency and `pretty.py` does not shell
+  out. The fork implements device-tree overlay (`/plugin/`) syntax via an
+  explicit `FDT.overlay` model (`Fragment`/`Overlay`, `fdt.Ref` cells):
+  `parse_dts`/`parse_dtb` build the model, `to_dts` renders root-level reference
+  sugar (`&label { ... }`), and `to_dtb` projects the `fragment@N` /
+  `__symbols__` / `__fixups__` / `__local_fixups__` node form. A base DTB
+  round-trips byte-identically; a dtc-compiled overlay DTB round-trips through
+  `to_dts`/`to_dtb` and recompiles with `dtc -@`.
 - Reference bases live in `data/bases/` (`manifest.json` + a compiled `.dtb`
   per BSP generation). They are committed; regenerate with
   `python -m dtbid.build_bases` only when the bases need to change.
@@ -75,8 +82,7 @@ checks. Tests that need the bootstrapped corpus (`tests/test_e2e.py`) skip when
 ```
 dtbid/            service package
   config.py       paths + feature weights + thresholds (env-overridable)
-  fdt/            vendored FDT parser (from dtspretty)
-  fdt_compat.py   import shim for the vendored fdt parser
+  fdt_compat.py   import shim for the external fdt parser (pyFDT fork)
   dts/            FDT->dict decode + dereference/render + rules (from dtspretty)
   fingerprint.py  DTB -> normalized hardware fingerprint
   curated.py      curated inventory + construct manifest (via families.py)
@@ -186,7 +192,7 @@ var/              runtime storage (gitignored)
   Blob ids are only meaningful relative to the dictionary, so the two are always
   rebuilt together; `Store.all_feature_sets()` decodes blobs on demand.
 - Overlay generation (`dtbid/overlay.py`) ports the sibling `overlay_server`
-  generator onto the vendored `dtbid/fdt` parser (byte-identical to the pyfdt it
+  generator onto the external `fdt` parser (byte-identical to the pyfdt it
   used); the legacy flag vocabulary is preserved. `display`/`gamepad`/`sound`/
   `keys` are feature-gated; defaults live in `data/overlay_defaults.yaml` (r36s
   display-only, eeclone all, otherwise display-only). Generation is offered only

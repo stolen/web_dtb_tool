@@ -1,14 +1,25 @@
-"""Access to the in-tree ``fdt`` parser.
+"""Access to the external ``fdt`` package.
 
-The parser originated in the sibling ``dtspretty`` project and is now vendored
-under ``dtbid.fdt`` so no external checkout is required.
+The device tree parser is the ``stolen/pyFDT`` fork (see ``requirements.txt``),
+which adds device-tree overlay (``/plugin/``) support. It used to be vendored
+under ``dtbid.fdt``; this shim keeps the service imports stable.
 """
 
-from . import fdt as _fdt
+import fdt as _fdt
 
 fdt = _fdt
+FDT = _fdt.FDT
+Header = _fdt.Header
 ItemType = _fdt.ItemType
+Node = _fdt.Node
+Property = _fdt.Property
+PropBytes = _fdt.PropBytes
+PropIncBin = _fdt.PropIncBin
+PropStrings = _fdt.PropStrings
+PropWords = _fdt.PropWords
+Ref = _fdt.Ref
 parse_dtb = _fdt.parse_dtb
+parse_dts = _fdt.parse_dts
 
 
 def load_dtb_bytes(data):

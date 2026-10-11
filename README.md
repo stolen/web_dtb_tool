@@ -44,8 +44,9 @@ python3 -m venv --system-site-packages .venv
 .venv/bin/pip install -r requirements.txt
 ```
 
-The DTS parser and dereferencing rules are vendored in this repo, so no sibling
-checkout is required. Reference bases are committed under `data/bases/`.
+The DTS parser is the `stolen/pyFDT` fork pinned in `requirements.txt` (with
+device-tree overlay support); the dereferencing rules are vendored in this repo.
+Reference bases are committed under `data/bases/`.
 
 ## Curated knowledge base
 
@@ -210,7 +211,7 @@ dtbid/            service package
   knowledge.py    known-md5 gate + runtime device labels
   community.py    corpus import (md5-stripped names) + new-family suggestions
   store.py        content-addressed storage + index
-  fdt/            vendored FDT parser (from dtspretty)
+  fdt_compat.py   import shim for the external FDT parser (pyFDT fork)
   dts/            DTS parse/dereference/render + rules (from dtspretty)
   dtbtree.py      parsed, canonically-dereferenced tree
   dtsdelta.py     base selection + board delta rendering
