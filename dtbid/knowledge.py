@@ -1,9 +1,9 @@
 """Device knowledge: which DTBs the service already recognizes.
 
 A DTB is "known" when its md5 is a curated manifest md5 (a committed reference
-or variant) or carries a community label.  The live store is deliberately not
-part of this test: every upload is stored, so the store cannot distinguish a
-known device from a first-time upload.
+or variant, across any SoC) or carries a community label.  The live store is
+deliberately not part of this test: every upload is stored, so the store cannot
+distinguish a known device from a first-time upload.
 """
 
 import hashlib
@@ -11,11 +11,8 @@ import os
 import time
 
 from . import config
-from .vendorrefs import load_manifest
 
 __all__ = ["curated_md5s", "is_known", "known_md5s", "write_label"]
-
-_CACHE = {"key": None, "value": frozenset()}
 
 
 def _file_md5(path):
@@ -24,32 +21,6 @@ def _file_md5(path):
             return hashlib.md5(handle.read()).hexdigest()
     except OSError:
         return None
-
-
-def _manifest_key(path):
-    try:
-        stat = os.stat(path)
-    except OSError:
-        return (path, None, None)
-    return (path, stat.st_mtime_ns, stat.st_size)
-
-
-def curated_md5s(manifest_path=None, families=None):
-    """md5 set of every committed reference and variant DTB."""
-    if families is not None:
-        return _md5s_of(families)
-    manifest_path = manifest_path or config.VENDOR_REFS_MANIFEST
-    key = _manifest_key(manifest_path)
-    if _CACHE["key"] == key:
-        return _CACHE["value"]
-    try:
-        families = load_manifest(manifest_path)
-    except Exception:
-        families = []
-    value = frozenset(_md5s_of(families))
-    _CACHE["key"] = key
-    _CACHE["value"] = value
-    return value
 
 
 def _md5s_of(families):
@@ -63,6 +34,11 @@ def _md5s_of(families):
             if md5:
                 md5s.add(md5)
     return md5s
+
+
+def curated_md5s(families):
+    """md5 set of every committed reference and variant DTB across SoCs."""
+    return frozenset(_md5s_of(families or []))
 
 
 def _runtime_label_md5s(labels_dir=None):
@@ -83,7 +59,7 @@ def known_md5s(catalog=None, families=None, labels_dir=None):
     """Curated md5s plus the md5s carrying a community or runtime label."""
     labels = (catalog or {}).get("community_labels") or {}
     return (
-        set(curated_md5s(families=families))
+        set(curated_md5s(families))
         | set(labels)
         | _runtime_label_md5s(labels_dir)
     )

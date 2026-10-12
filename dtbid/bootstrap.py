@@ -11,7 +11,7 @@ import os
 import sys
 
 from . import config
-from .catalog import build_catalog, save_catalog
+from .catalog import build_all_catalogs, save_catalog
 from .community import clean_filename, suggest_families, write_suggestions
 from .fingerprint import InvalidDtb
 from .store import Store, UploadTooLarge
@@ -72,29 +72,36 @@ def main(argv=None):
         print(f"backfilled token blobs for {backfilled} DTBs")
         print(f"store contains {store.count()} unique DTBs")
 
-    catalog = build_catalog()
-    path = save_catalog(catalog)
-    stats = catalog["stats"]
-    print(f"catalog written to {path}")
-    print(
-        "  reference families: {families} "
-        "(reference DTBs: {reference_dtbs}, variants: {variant_dtbs})".format(**stats)
-    )
-    print(
-        "  mainline targets: {mainline_targets} "
-        "(sources found: {mainline_sources_found})".format(**stats)
-    )
-    print(
-        "  labeled DTBs: {labeled_dtbs}, distinct community names: "
-        "{distinct_community_names}".format(**stats)
-    )
-    print(
-        "  feedback reports: {reports}, labeled: {labeled_reports}, "
-        "skipped junk: {skipped_junk}".format(**stats)
-    )
+    catalogs = build_all_catalogs()
+    for catalog in catalogs.values():
+        path = save_catalog(catalog)
+        stats = catalog["stats"]
+        print(f"catalog written to {path}")
+        print(
+            "  reference families: {families} "
+            "(reference DTBs: {reference_dtbs}, variants: {variant_dtbs})".format(**stats)
+        )
+        print(
+            "  mainline targets: {mainline_targets} "
+            "(sources found: {mainline_sources_found})".format(**stats)
+        )
+        print(
+            "  labeled DTBs: {labeled_dtbs}, distinct community names: "
+            "{distinct_community_names}".format(**stats)
+        )
+        print(
+            "  feedback reports: {reports}, labeled: {labeled_reports}, "
+            "skipped junk: {skipped_junk}".format(**stats)
+        )
 
     if store is not None and not args.skip_suggest:
-        report = suggest_families(store, catalog=catalog)
+        from . import kb
+
+        socs = kb.knowledge_socs()
+        families_by_soc = {soc: kb.families(soc) for soc in socs}
+        report = suggest_families(
+            store, families_by_soc=families_by_soc, catalogs=catalogs
+        )
         suggestion_path = write_suggestions(report)
         print(
             "  community: stored {stored}, covered {covered}, "

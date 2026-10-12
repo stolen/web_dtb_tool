@@ -2,26 +2,31 @@
 
 import os
 
-from dtbid import knowledge
+from dtbid import kb, knowledge
 from dtbid.catalog import build_catalog, parse_feedback_labels
 
 # A curated eeclone variant md5 recorded in the committed manifest.
 CURATED_MD5 = "44a2d5ff435eadee4df36f1a4417ad45"
 
 
+def _families():
+    return kb.all_families()
+
+
 def test_curated_md5s_include_manifest_entries():
-    md5s = knowledge.curated_md5s()
+    md5s = knowledge.curated_md5s(_families())
     assert CURATED_MD5 in md5s
     assert md5s
 
 
 def test_known_unknown_and_label_only():
-    curated = knowledge.is_known(CURATED_MD5, catalog={})
+    families = _families()
+    curated = knowledge.is_known(CURATED_MD5, catalog={}, families=families)
     assert curated
-    assert not knowledge.is_known("0" * 32, catalog={})
+    assert not knowledge.is_known("0" * 32, catalog={}, families=families)
     catalog = {"community_labels": {"a" * 32: {"names": {"Foo": 1}}}}
-    assert knowledge.is_known("a" * 32, catalog=catalog)
-    assert not knowledge.is_known("f" * 32, catalog=catalog)
+    assert knowledge.is_known("a" * 32, catalog=catalog, families=families)
+    assert not knowledge.is_known("f" * 32, catalog=catalog, families=families)
 
 
 def test_parse_feedback_labels_reads_labels_dir(tmp_path):

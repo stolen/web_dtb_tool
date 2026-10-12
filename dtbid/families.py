@@ -55,13 +55,12 @@ def _tree(path):
     return tree
 
 
-def load_families(path=None):
+def load_families(path):
     """Load and validate the family seed file.
 
     Returns an ordered list of ``{id, name, references, target}`` mappings.  Each
     family has at least one reference; the first is the canonical reference.
     """
-    path = path or config.FAMILIES_FILE
     try:
         with open(path, encoding="utf-8") as handle:
             document = yaml.safe_load(handle)

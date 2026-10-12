@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "bases": [
+    {
+      "id": "rk3326-bsp-4.4",
+      "soc": "rk3326",
+      "channel": "bsp",
+      "revision": "develop-4.4",
+      "source": "https://github.com/rockchip-linux/kernel",
+      "includes": [
+        "rk3326.dtsi",
+        "rk3326-linux.dtsi"
+      ],
+      "dtb": "rk3326-bsp-4.4.dtb"
+    },
+    {
+      "id": "rk3326-bsp-4.19",
+      "soc": "rk3326",
+      "channel": "bsp",
+      "revision": "develop-4.19",
+      "source": "https://github.com/rockchip-linux/kernel",
+      "includes": [
+        "rk3326.dtsi",
+        "rk3326-linux.dtsi"
+      ],
+      "dtb": "rk3326-bsp-4.19.dtb"
+    },
+    {
+      "id": "rk3326-bsp-5.10",
+      "soc": "rk3326",
+      "channel": "bsp",
+      "revision": "develop-5.10",
+      "source": "https://github.com/rockchip-linux/kernel",
+      "includes": [
+        "rk3326.dtsi",
+        "rk3326-linux.dtsi"
+      ],
+      "dtb": "rk3326-bsp-5.10.dtb"
+    },
+    {
+      "id": "rk3326-bsp-6.1",
+      "soc": "rk3326",
+      "channel": "bsp",
+      "revision": "develop-6.1",
+      "source": "https://github.com/rockchip-linux/kernel",
+      "includes": [
+        "rk3326.dtsi",
+        "rk3326-linux.dtsi"
+      ],
+      "dtb": "rk3326-bsp-6.1.dtb"
+    },
+    {
+      "id": "rk3326-bsp-6.6",
+      "soc": "rk3326",
+      "channel": "bsp",
+      "revision": "develop-6.6",
+      "source": "https://github.com/rockchip-linux/kernel",
+      "includes": [
+        "rk3326.dtsi",
+        "rk3326-linux.dtsi"
+      ],
+      "dtb": "rk3326-bsp-6.6.dtb"
+    },
+    {
+      "id": "rk3326-bsp-6.12",
+      "soc": "rk3326",
+      "channel": "bsp",
+      "revision": "develop-6.12",
+      "source": "https://github.com/rockchip-linux/kernel",
+      "includes": [
+        "rk3326.dtsi",
+        "rk3326-linux.dtsi"
+      ],
+      "dtb": "rk3326-bsp-6.12.dtb"
+    }
+  ]
+}

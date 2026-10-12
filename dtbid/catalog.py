@@ -100,14 +100,21 @@ def _dtb_name_by_md5(user_dtbs_dir):
     return mapping
 
 
-def load_profiles(path=None):
-    """Load reviewed mainline profiles from YAML and verify their sources exist."""
+def load_profiles(path=None, soc=None):
+    """Load reviewed mainline profiles from YAML and verify their sources exist.
+
+    A missing profile file is not an error: a SoC may have no reviewed mainline
+    profiles yet, in which case it contributes no targets.
+    """
     import yaml
 
-    path = path or config.MAINLINE_PROFILES_FILE
-    with open(path, encoding="utf-8") as handle:
-        document = yaml.safe_load(handle) or {}
-    soc = document.get("soc")
+    path = path or config.profiles_file(soc)
+    try:
+        with open(path, encoding="utf-8") as handle:
+            document = yaml.safe_load(handle) or {}
+    except FileNotFoundError:
+        return soc, []
+    soc = document.get("soc") or soc
     profiles = []
     for entry in document.get("profiles", []) or []:
         source = entry.get("source")
@@ -129,6 +136,7 @@ def load_profiles(path=None):
 
 
 def build_catalog(
+    soc="rk3326",
     profiles_file=None,
     feedback_dir=None,
     user_dtbs_dir=None,
@@ -136,10 +144,12 @@ def build_catalog(
     manifest_file=None,
     labels_dir=None,
 ):
-    """Build the full catalog dict from repository inputs."""
+    """Build one SoC's catalog dict from repository inputs."""
     if mainline_dts_dir:
         config.MAINLINE_DTS_DIR = mainline_dts_dir
-    soc, profiles = load_profiles(profiles_file)
+    profiles_file = profiles_file or config.profiles_file(soc)
+    manifest_file = manifest_file or config.manifest_file(soc)
+    _, profiles = load_profiles(profiles_file, soc)
     families = load_manifest(manifest_file)
     validate_targets(families, [profile["id"] for profile in profiles])
     labels, feedback_stats = parse_feedback_labels(feedback_dir, labels_dir)
@@ -155,6 +165,7 @@ def build_catalog(
     targets = [
         {
             "id": profile["id"],
+            "soc": soc,
             "name": profile["name"],
             "source": profile["source"],
             "source_exists": profile["source_exists"],
@@ -182,14 +193,22 @@ def build_catalog(
 
 
 def save_catalog(catalog, path=None):
-    path = path or config.CATALOG_FILE
+    path = path or config.catalog_file(catalog["soc"])
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as handle:
         json.dump(catalog, handle, indent=2, sort_keys=True)
     return path
 
 
-def load_catalog(path=None):
-    path = path or config.CATALOG_FILE
+def load_catalog(path=None, soc=None):
+    path = path or config.catalog_file(soc)
     with open(path, encoding="utf-8") as handle:
         return json.load(handle)
+
+
+def build_all_catalogs(socs=None):
+    """Build every knowledge SoC's catalog and return ``{soc: catalog}``."""
+    from . import kb
+
+    socs = socs if socs is not None else kb.knowledge_socs()
+    return {soc: build_catalog(soc) for soc in socs}

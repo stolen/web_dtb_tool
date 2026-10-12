@@ -53,14 +53,14 @@
             <div class="bar"><span style="width: {{ (item.score * 100)|round(1) }}%"></span></div>
             <details class="evidence dts-diff-details"
                      data-diff="{{ url_for('result_diff', md5=entry.md5, name=current_filename) }}"
-                     data-family="{{ item.id }}"
-                     data-dtb="{{ url_for('family_dtb', family_id=item.id) }}"
-                     data-dts="{{ url_for('family_dts', family_id=item.id) }}">
+                     data-family="{{ item.key }}"
+                     data-dtb="{{ url_for('family_dtb', family_id=item.key) }}"
+                     data-dts="{{ url_for('family_dts', family_id=item.key) }}">
               <summary>DTS diff vs. this family</summary>
               {% if item.devices %}
               <div class="diff-controls">
-                <label class="small muted" for="diff-device-{{ item.id }}">Compare with</label>
-                <select class="diff-device" id="diff-device-{{ item.id }}">
+                <label class="small muted" for="diff-device-{{ item.key }}">Compare with</label>
+                <select class="diff-device" id="diff-device-{{ item.key }}">
                   {% set reference = item.devices[0] %}
                   <optgroup label="Reference">
                     <option value="{{ reference.key }}" selected>{{ reference.display_name }}{% if reference.source %} · {{ reference.source }}{% endif %}</option>
@@ -74,9 +74,9 @@
                   {% endif %}
                 </select>
                 <a class="download small diff-download" data-kind="dtb"
-                   href="{{ url_for('family_dtb', family_id=item.id) }}">Download reference .dtb</a>
+                   href="{{ url_for('family_dtb', family_id=item.key) }}">Download reference .dtb</a>
                 <a class="download small diff-download" data-kind="dts"
-                   href="{{ url_for('family_dts', family_id=item.id) }}">Download .dts</a>
+                   href="{{ url_for('family_dts', family_id=item.key) }}">Download .dts</a>
               </div>
               {% endif %}
               <div class="dts-diff" data-state="idle">

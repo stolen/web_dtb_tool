@@ -32,13 +32,28 @@ def test_row_id_encodes_channel_and_revision_keeps_branch():
 
 def test_branch_matrix_covers_rk356x_generations():
     ids = {row["id"] for row in build_bases.BRANCHES}
-    assert len(build_bases.BRANCHES) == 16
+    assert len(build_bases.BRANCHES) == 20
     for bsp in build_bases._RK356X_BRANCHES:
         version = bsp.replace("develop-", "")
         assert f"rk3566-bsp-{version}" in ids
         assert f"rk3568-bsp-{version}" in ids
     assert "rk3326-bsp-4.4" in ids
     assert "rk3566-bsp-4.4" not in ids
+
+
+def test_rk3562_branch_matrix_and_stubs():
+    rows = [row for row in build_bases.BRANCHES if row["soc"] == "rk3562"]
+    versions = sorted(row["revision"] for row in rows)
+    assert versions == [
+        "develop-5.10",
+        "develop-6.1",
+        "develop-6.12",
+        "develop-6.6",
+    ]
+    for row in rows:
+        assert row["stubs"] == []
+        assert row["includes"] == ["rk3562.dtsi", "rk3562-linux.dtsi"]
+        assert row["tree_default"].endswith(f"kernel/{row['revision']}")
 
 
 def test_all_rk356x_rows_stub_vdd_logic():

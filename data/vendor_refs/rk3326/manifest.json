@@ -10,7 +10,7 @@
           "source": "lcdyk"
         }
       ],
-      "reference": "data/vendor_refs/lcdyk/c802c41423b4809b67bdb3d2b3c13180__rk3326-d007-linux.dtb",
+      "reference": "data/vendor_refs/rk3326/lcdyk/c802c41423b4809b67bdb3d2b3c13180__rk3326-d007-linux.dtb",
       "variants": [
         {
           "aliases": [
@@ -18,7 +18,7 @@
           ],
           "md5": "c802c41423b4809b67bdb3d2b3c13180",
           "name": "D007",
-          "path": "data/vendor_refs/lcdyk/c802c41423b4809b67bdb3d2b3c13180__rk3326-d007-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/c802c41423b4809b67bdb3d2b3c13180__rk3326-d007-linux.dtb",
           "source": "lcdyk"
         }
       ]
@@ -37,7 +37,7 @@
           "source": "vik36"
         }
       ],
-      "reference": "data/vendor_refs/vik36/44a2d5ff435eadee4df36f1a4417ad45__rk3326-evb-lp3-v12-linux.dtb",
+      "reference": "data/vendor_refs/rk3326/vik36/44a2d5ff435eadee4df36f1a4417ad45__rk3326-evb-lp3-v12-linux.dtb",
       "variants": [
         {
           "aliases": [
@@ -48,7 +48,7 @@
           ],
           "md5": "04d57af3acefbad48505b005d0803c3e",
           "name": "MyMini",
-          "path": "data/vendor_refs/vik36/04d57af3acefbad48505b005d0803c3e__rf35mg3ka.dtb",
+          "path": "data/vendor_refs/rk3326/vik36/04d57af3acefbad48505b005d0803c3e__rf35mg3ka.dtb",
           "source": "vik36"
         },
         {
@@ -60,7 +60,7 @@
           ],
           "md5": "059c64824dbf92ed528880dec22a72ac",
           "name": "R36S EE-Clone",
-          "path": "data/vendor_refs/vik36/059c64824dbf92ed528880dec22a72ac__rf3536k3ka.dtb",
+          "path": "data/vendor_refs/rk3326/vik36/059c64824dbf92ed528880dec22a72ac__rf3536k3ka.dtb",
           "source": "vik36"
         },
         {
@@ -70,7 +70,7 @@
           ],
           "md5": "06674e5e8380f25da8162716333712e4",
           "name": "R36S EE-Clone",
-          "path": "data/vendor_refs/vik36/06674e5e8380f25da8162716333712e4__rk3326-evb-lp3-v12-linux.dtb",
+          "path": "data/vendor_refs/rk3326/vik36/06674e5e8380f25da8162716333712e4__rk3326-evb-lp3-v12-linux.dtb",
           "source": "vik36"
         },
         {
@@ -82,7 +82,7 @@
           ],
           "md5": "0b11a2bf3a862dbb0e16ae6cd8b8b228",
           "name": "RX6H",
-          "path": "data/vendor_refs/vik36/0b11a2bf3a862dbb0e16ae6cd8b8b228__rf3700kg3sa_boe.dtb",
+          "path": "data/vendor_refs/rk3326/vik36/0b11a2bf3a862dbb0e16ae6cd8b8b228__rf3700kg3sa_boe.dtb",
           "source": "vik36"
         },
         {
@@ -94,7 +94,7 @@
           ],
           "md5": "0bd2d5c14c10918598467cd5cbd259b7",
           "name": "MyMini",
-          "path": "data/vendor_refs/vik36/0bd2d5c14c10918598467cd5cbd259b7__rf35mg3ka.dtb",
+          "path": "data/vendor_refs/rk3326/vik36/0bd2d5c14c10918598467cd5cbd259b7__rf35mg3ka.dtb",
           "source": "vik36"
         },
         {
@@ -103,7 +103,7 @@
           ],
           "md5": "161fa5c8fe48caf309db410d7cd8094d",
           "name": "RF35H",
-          "path": "data/vendor_refs/lcdyk/161fa5c8fe48caf309db410d7cd8094d__rk3326-rf35h-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/161fa5c8fe48caf309db410d7cd8094d__rk3326-rf35h-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -113,7 +113,7 @@
           ],
           "md5": "1837a4e5ff70b6022cf2661d8c77477d",
           "name": "R36 Ultra",
-          "path": "data/vendor_refs/vik36/1837a4e5ff70b6022cf2661d8c77477d__rk3326-evb-lp3-v12-linux.dtb",
+          "path": "data/vendor_refs/rk3326/vik36/1837a4e5ff70b6022cf2661d8c77477d__rk3326-evb-lp3-v12-linux.dtb",
           "source": "vik36"
         },
         {
@@ -122,7 +122,7 @@
           ],
           "md5": "23197918877c9c6e84398b36681fa0dd",
           "name": "R36Max2",
-          "path": "data/vendor_refs/lcdyk/23197918877c9c6e84398b36681fa0dd__rk3326-r36max2-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/23197918877c9c6e84398b36681fa0dd__rk3326-r36max2-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -131,7 +131,7 @@
           ],
           "md5": "26c35fcadbeecae2a5136e20b2e98fcd",
           "name": "R36S Clone Type3 Panel2",
-          "path": "data/vendor_refs/lcdyk/26c35fcadbeecae2a5136e20b2e98fcd__rk3326-r36s-type3-panel2-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/26c35fcadbeecae2a5136e20b2e98fcd__rk3326-r36s-type3-panel2-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -143,7 +143,7 @@
           ],
           "md5": "2748ec226bcd9c06095bb94c4637493a",
           "name": "R36 Pro",
-          "path": "data/vendor_refs/vik36/2748ec226bcd9c06095bb94c4637493a__rf3536k3ka.dtb",
+          "path": "data/vendor_refs/rk3326/vik36/2748ec226bcd9c06095bb94c4637493a__rf3536k3ka.dtb",
           "source": "vik36"
         },
         {
@@ -152,7 +152,7 @@
           ],
           "md5": "2800948ec5f16f809dc6b3e674a8e72e",
           "name": "R36S Clone Type2",
-          "path": "data/vendor_refs/lcdyk/2800948ec5f16f809dc6b3e674a8e72e__rk3326-r36s-type2-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/2800948ec5f16f809dc6b3e674a8e72e__rk3326-r36s-type2-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -161,7 +161,7 @@
           ],
           "md5": "286417725568f3bb149f245330b41a07",
           "name": "R36S Clone Type3 Panel1",
-          "path": "data/vendor_refs/lcdyk/286417725568f3bb149f245330b41a07__rk3326-r36s-type3-panel1-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/286417725568f3bb149f245330b41a07__rk3326-r36s-type3-panel1-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -171,7 +171,7 @@
           ],
           "md5": "2d9d1bdf4f3719800abc04bc8f66158a",
           "name": "T16 Max - S600",
-          "path": "data/vendor_refs/vik36/2d9d1bdf4f3719800abc04bc8f66158a__rf3536k4ka.dtb",
+          "path": "data/vendor_refs/rk3326/vik36/2d9d1bdf4f3719800abc04bc8f66158a__rf3536k4ka.dtb",
           "source": "vik36"
         },
         {
@@ -181,7 +181,7 @@
           ],
           "md5": "3173d0f7326d03b021c729ed2d8ae5a1",
           "name": "K36",
-          "path": "data/vendor_refs/vik36/3173d0f7326d03b021c729ed2d8ae5a1__rk3326-evb-lp3-v12-linux.dtb",
+          "path": "data/vendor_refs/rk3326/vik36/3173d0f7326d03b021c729ed2d8ae5a1__rk3326-evb-lp3-v12-linux.dtb",
           "source": "vik36"
         },
         {
@@ -191,7 +191,7 @@
           ],
           "md5": "31f968d5a1d000a42c82207fb7c875b7",
           "name": "R36S EE-Clone",
-          "path": "data/vendor_refs/vik36/31f968d5a1d000a42c82207fb7c875b7__rf3536k3ka.dtb",
+          "path": "data/vendor_refs/rk3326/vik36/31f968d5a1d000a42c82207fb7c875b7__rf3536k3ka.dtb",
           "source": "vik36"
         },
         {
@@ -204,7 +204,7 @@
           ],
           "md5": "320555247f7e911cb5c8e1ef7899776e",
           "name": "K36S",
-          "path": "data/vendor_refs/vik36/320555247f7e911cb5c8e1ef7899776e__rf3500wg3ka.dtb",
+          "path": "data/vendor_refs/rk3326/vik36/320555247f7e911cb5c8e1ef7899776e__rf3500wg3ka.dtb",
           "source": "vik36"
         },
         {
@@ -216,7 +216,7 @@
           ],
           "md5": "38644ce69040902198adb12228554cd0",
           "name": "MyMini",
-          "path": "data/vendor_refs/vik36/38644ce69040902198adb12228554cd0__rf35mg3ka.dtb",
+          "path": "data/vendor_refs/rk3326/vik36/38644ce69040902198adb12228554cd0__rf35mg3ka.dtb",
           "source": "vik36"
         },
         {
@@ -226,7 +226,7 @@
           ],
           "md5": "3983905781ded3b84f6ca8034ec19980",
           "name": "T16 Max - S600",
-          "path": "data/vendor_refs/vik36/3983905781ded3b84f6ca8034ec19980__rf3536k4ka.dtb",
+          "path": "data/vendor_refs/rk3326/vik36/3983905781ded3b84f6ca8034ec19980__rf3536k4ka.dtb",
           "source": "vik36"
         },
         {
@@ -235,7 +235,7 @@
           ],
           "md5": "3992a2d3fb12656aeac2aaaf419342e8",
           "name": "DC45V",
-          "path": "data/vendor_refs/lcdyk/3992a2d3fb12656aeac2aaaf419342e8__rk3326-dc45v-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/3992a2d3fb12656aeac2aaaf419342e8__rk3326-dc45v-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -244,7 +244,7 @@
           ],
           "md5": "3c0101cf88a97847a449490c38c0c9ab",
           "name": "XGB36",
-          "path": "data/vendor_refs/lcdyk/3c0101cf88a97847a449490c38c0c9ab__rk3326-xgb36-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/3c0101cf88a97847a449490c38c0c9ab__rk3326-xgb36-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -256,7 +256,7 @@
           ],
           "md5": "3d7f16bbd611f88ee9b0eb10791eadfc",
           "name": "R36 Max",
-          "path": "data/vendor_refs/vik36/3d7f16bbd611f88ee9b0eb10791eadfc__rf3536k4ka.dtb",
+          "path": "data/vendor_refs/rk3326/vik36/3d7f16bbd611f88ee9b0eb10791eadfc__rf3536k4ka.dtb",
           "source": "vik36"
         },
         {
@@ -265,7 +265,7 @@
           ],
           "md5": "3edef2da94047153679329726238a10e",
           "name": "XF45V",
-          "path": "data/vendor_refs/lcdyk/3edef2da94047153679329726238a10e__rk3326-xf45v-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/3edef2da94047153679329726238a10e__rk3326-xf45v-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -274,7 +274,7 @@
           ],
           "md5": "4185cacc75ded048beec85d7e5d7db10",
           "name": "K36",
-          "path": "data/vendor_refs/lcdyk/4185cacc75ded048beec85d7e5d7db10__rk3326-k36-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/4185cacc75ded048beec85d7e5d7db10__rk3326-k36-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -283,7 +283,7 @@
           ],
           "md5": "437eb4d8301815ce2f5d4ad5b734eec6",
           "name": "XF35H",
-          "path": "data/vendor_refs/lcdyk/437eb4d8301815ce2f5d4ad5b734eec6__rk3326-xf35h-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/437eb4d8301815ce2f5d4ad5b734eec6__rk3326-xf35h-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -293,7 +293,7 @@
           ],
           "md5": "44a2d5ff435eadee4df36f1a4417ad45",
           "name": "K36",
-          "path": "data/vendor_refs/vik36/44a2d5ff435eadee4df36f1a4417ad45__rk3326-evb-lp3-v12-linux.dtb",
+          "path": "data/vendor_refs/rk3326/vik36/44a2d5ff435eadee4df36f1a4417ad45__rk3326-evb-lp3-v12-linux.dtb",
           "source": "vik36"
         },
         {
@@ -303,7 +303,7 @@
           ],
           "md5": "46d4451874ef5c8803fa053a875c9ef7",
           "name": "R36S EE-Clone",
-          "path": "data/vendor_refs/vik36/46d4451874ef5c8803fa053a875c9ef7__rf3536k3ka.dtb",
+          "path": "data/vendor_refs/rk3326/vik36/46d4451874ef5c8803fa053a875c9ef7__rf3536k3ka.dtb",
           "source": "vik36"
         },
         {
@@ -313,7 +313,7 @@
           ],
           "md5": "48d002f1a120b9d253ff5983d415faa9",
           "name": "T16 Max - S600",
-          "path": "data/vendor_refs/vik36/48d002f1a120b9d253ff5983d415faa9__rf3536k4ka.dtb",
+          "path": "data/vendor_refs/rk3326/vik36/48d002f1a120b9d253ff5983d415faa9__rf3536k4ka.dtb",
           "source": "vik36"
         },
         {
@@ -322,7 +322,7 @@
           ],
           "md5": "4a49824727ecbc23a1461cabe2fc589d",
           "name": "R36UltraX",
-          "path": "data/vendor_refs/lcdyk/4a49824727ecbc23a1461cabe2fc589d__rk3326-r36ultrax-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/4a49824727ecbc23a1461cabe2fc589d__rk3326-r36ultrax-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -331,7 +331,7 @@
           ],
           "md5": "4bd9e4659b97951832f27c53a5428152",
           "name": "Mini40",
-          "path": "data/vendor_refs/lcdyk/4bd9e4659b97951832f27c53a5428152__rk3326-mini40-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/4bd9e4659b97951832f27c53a5428152__rk3326-mini40-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -343,7 +343,7 @@
           ],
           "md5": "4cb770d59316b68d4f5314b4b11859a5",
           "name": "XGB36",
-          "path": "data/vendor_refs/vik36/4cb770d59316b68d4f5314b4b11859a5__rk3326-g80-1-lp3-v12-linux.dtb",
+          "path": "data/vendor_refs/rk3326/vik36/4cb770d59316b68d4f5314b4b11859a5__rk3326-g80-1-lp3-v12-linux.dtb",
           "source": "vik36"
         },
         {
@@ -353,7 +353,7 @@
           ],
           "md5": "4f87385acb7c1a00eb50bb90ac42dcb8",
           "name": "Project X Pro",
-          "path": "data/vendor_refs/vik36/4f87385acb7c1a00eb50bb90ac42dcb8__rf43hg4sa.dtb",
+          "path": "data/vendor_refs/rk3326/vik36/4f87385acb7c1a00eb50bb90ac42dcb8__rf43hg4sa.dtb",
           "source": "vik36"
         },
         {
@@ -362,7 +362,7 @@
           ],
           "md5": "53ee992ed041d883d43b58fb6abadbd3",
           "name": "MyMini",
-          "path": "data/vendor_refs/lcdyk/53ee992ed041d883d43b58fb6abadbd3__rk3326-mymini-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/53ee992ed041d883d43b58fb6abadbd3__rk3326-mymini-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -371,7 +371,7 @@
           ],
           "md5": "559c0c3e7c24acd885a603a5c271eaf1",
           "name": "R36Pro",
-          "path": "data/vendor_refs/lcdyk/559c0c3e7c24acd885a603a5c271eaf1__rk3326-r36pro-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/559c0c3e7c24acd885a603a5c271eaf1__rk3326-r36pro-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -381,7 +381,7 @@
           ],
           "md5": "5786486a43d4e757e37e6863b2924325",
           "name": "R36S EE-Clone",
-          "path": "data/vendor_refs/vik36/5786486a43d4e757e37e6863b2924325__rf3536k3ka.dtb",
+          "path": "data/vendor_refs/rk3326/vik36/5786486a43d4e757e37e6863b2924325__rf3536k3ka.dtb",
           "source": "vik36"
         },
         {
@@ -391,7 +391,7 @@
           ],
           "md5": "57ab952be0c0c6f13f9246ecf3a2aa5f",
           "name": "ANS13",
-          "path": "data/vendor_refs/vik36/57ab952be0c0c6f13f9246ecf3a2aa5f__rf3536k4ka.dtb",
+          "path": "data/vendor_refs/rk3326/vik36/57ab952be0c0c6f13f9246ecf3a2aa5f__rf3536k4ka.dtb",
           "source": "vik36"
         },
         {
@@ -401,7 +401,7 @@
           ],
           "md5": "5c295b222d0ec114a4fda02d40f3411b",
           "name": "R36S EE-Clone",
-          "path": "data/vendor_refs/vik36/5c295b222d0ec114a4fda02d40f3411b__rf3536k3ka.dtb",
+          "path": "data/vendor_refs/rk3326/vik36/5c295b222d0ec114a4fda02d40f3411b__rf3536k3ka.dtb",
           "source": "vik36"
         },
         {
@@ -413,7 +413,7 @@
           ],
           "md5": "5cb5429b5418aa71b730501786578d04",
           "name": "R36 Ultra",
-          "path": "data/vendor_refs/vik36/5cb5429b5418aa71b730501786578d04__rk3326-evb-lp3-v12-linux.dtb",
+          "path": "data/vendor_refs/rk3326/vik36/5cb5429b5418aa71b730501786578d04__rk3326-evb-lp3-v12-linux.dtb",
           "source": "vik36"
         },
         {
@@ -422,7 +422,7 @@
           ],
           "md5": "5fe3720bdcfe8f80c4cfdc4e60086993",
           "name": "XF40H",
-          "path": "data/vendor_refs/lcdyk/5fe3720bdcfe8f80c4cfdc4e60086993__rk3326-xf40h-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/5fe3720bdcfe8f80c4cfdc4e60086993__rk3326-xf40h-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -431,7 +431,7 @@
           ],
           "md5": "6338ae98210deb999e3e9bd7eff5ecf8",
           "name": "R36Ultra",
-          "path": "data/vendor_refs/lcdyk/6338ae98210deb999e3e9bd7eff5ecf8__rk3326-r36ultra-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/6338ae98210deb999e3e9bd7eff5ecf8__rk3326-r36ultra-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -441,7 +441,7 @@
           ],
           "md5": "6a075393d9ba7caf36cddff28cc6b051",
           "name": "U8",
-          "path": "data/vendor_refs/vik36/6a075393d9ba7caf36cddff28cc6b051__rfk38g3sa.dtb",
+          "path": "data/vendor_refs/rk3326/vik36/6a075393d9ba7caf36cddff28cc6b051__rfk38g3sa.dtb",
           "source": "vik36"
         },
         {
@@ -453,7 +453,7 @@
           ],
           "md5": "6de588c4eda969c2487402a4823ca60a",
           "name": "R36 Pro",
-          "path": "data/vendor_refs/vik36/6de588c4eda969c2487402a4823ca60a__rf3536k3ka.dtb",
+          "path": "data/vendor_refs/rk3326/vik36/6de588c4eda969c2487402a4823ca60a__rf3536k3ka.dtb",
           "source": "vik36"
         },
         {
@@ -463,7 +463,7 @@
           ],
           "md5": "71d96e48f8d6f1ae3e184c34023747b3",
           "name": "K36",
-          "path": "data/vendor_refs/vik36/71d96e48f8d6f1ae3e184c34023747b3__rk3326-evb-lp3-v12-linux.dtb",
+          "path": "data/vendor_refs/rk3326/vik36/71d96e48f8d6f1ae3e184c34023747b3__rk3326-evb-lp3-v12-linux.dtb",
           "source": "vik36"
         },
         {
@@ -473,7 +473,7 @@
           ],
           "md5": "72f69a1c7741066a31cfcdc85909c177",
           "name": "T16 Max - S600",
-          "path": "data/vendor_refs/vik36/72f69a1c7741066a31cfcdc85909c177__rf3536k4ka.dtb",
+          "path": "data/vendor_refs/rk3326/vik36/72f69a1c7741066a31cfcdc85909c177__rf3536k4ka.dtb",
           "source": "vik36"
         },
         {
@@ -483,7 +483,7 @@
           ],
           "md5": "774f784b4c02cbbd6a7a4aa243929d8a",
           "name": "D28S",
-          "path": "data/vendor_refs/vik36/774f784b4c02cbbd6a7a4aa243929d8a__rk3326-evb-lp3-v12-linux.dtb",
+          "path": "data/vendor_refs/rk3326/vik36/774f784b4c02cbbd6a7a4aa243929d8a__rk3326-evb-lp3-v12-linux.dtb",
           "source": "vik36"
         },
         {
@@ -492,7 +492,7 @@
           ],
           "md5": "7adcdce431dedc7f9665c2fff50decc2",
           "name": "U8",
-          "path": "data/vendor_refs/lcdyk/7adcdce431dedc7f9665c2fff50decc2__rk3326-u8-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/7adcdce431dedc7f9665c2fff50decc2__rk3326-u8-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -502,7 +502,7 @@
           ],
           "md5": "7fddf9a2c058c9e93aeb4253212cb4f7",
           "name": "R36S EE-Clone",
-          "path": "data/vendor_refs/vik36/7fddf9a2c058c9e93aeb4253212cb4f7__rk3326-evb-lp3-v12-linux.dtb",
+          "path": "data/vendor_refs/rk3326/vik36/7fddf9a2c058c9e93aeb4253212cb4f7__rk3326-evb-lp3-v12-linux.dtb",
           "source": "vik36"
         },
         {
@@ -511,7 +511,7 @@
           ],
           "md5": "805544a763f9c8879fd2b501538d3c90",
           "name": "R36S Clone Type2 (Amp)",
-          "path": "data/vendor_refs/lcdyk/805544a763f9c8879fd2b501538d3c90__rk3326-r36s-type2-with-amp-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/805544a763f9c8879fd2b501538d3c90__rk3326-r36s-type2-with-amp-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -520,7 +520,7 @@
           ],
           "md5": "81c41ac41f221f28b6285bde0bdf42a3",
           "name": "R36Max (No Amp)",
-          "path": "data/vendor_refs/lcdyk/81c41ac41f221f28b6285bde0bdf42a3__rk3326-r36max-without-amp-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/81c41ac41f221f28b6285bde0bdf42a3__rk3326-r36max-without-amp-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -532,7 +532,7 @@
           ],
           "md5": "82f93e50285b7dfbb7ab05a133c2812b",
           "name": "R36 Max",
-          "path": "data/vendor_refs/vik36/82f93e50285b7dfbb7ab05a133c2812b__rf3536k4ka.dtb",
+          "path": "data/vendor_refs/rk3326/vik36/82f93e50285b7dfbb7ab05a133c2812b__rf3536k4ka.dtb",
           "source": "vik36"
         },
         {
@@ -542,7 +542,7 @@
           ],
           "md5": "841d930dec80abc6a9d36ab0bd0ea0c5",
           "name": "R36S EE-Clone",
-          "path": "data/vendor_refs/vik36/841d930dec80abc6a9d36ab0bd0ea0c5__rk3326-evb-lp3-v12-linux.dtb",
+          "path": "data/vendor_refs/rk3326/vik36/841d930dec80abc6a9d36ab0bd0ea0c5__rk3326-evb-lp3-v12-linux.dtb",
           "source": "vik36"
         },
         {
@@ -551,7 +551,7 @@
           ],
           "md5": "84568a9f9b6101aee4bb6b8caef9a1c6",
           "name": "RF40H",
-          "path": "data/vendor_refs/lcdyk/84568a9f9b6101aee4bb6b8caef9a1c6__rk3326-rf40h-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/84568a9f9b6101aee4bb6b8caef9a1c6__rk3326-rf40h-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -560,7 +560,7 @@
           ],
           "md5": "84e3c64902ed30d40d60f784ac316e52",
           "name": "HG36",
-          "path": "data/vendor_refs/lcdyk/84e3c64902ed30d40d60f784ac316e52__rk3326-hg36-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/84e3c64902ed30d40d60f784ac316e52__rk3326-hg36-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -570,7 +570,7 @@
           ],
           "md5": "85b04dcfef99b097ce5de45c39a94778",
           "name": "RX6S [ArkOS]",
-          "path": "data/vendor_refs/vik36/85b04dcfef99b097ce5de45c39a94778__rf351g3ka.dtb",
+          "path": "data/vendor_refs/rk3326/vik36/85b04dcfef99b097ce5de45c39a94778__rf351g3ka.dtb",
           "source": "vik36"
         },
         {
@@ -579,7 +579,7 @@
           ],
           "md5": "871514be98b4210e77d00f22814d0bec",
           "name": "R36S Clone Type4",
-          "path": "data/vendor_refs/lcdyk/871514be98b4210e77d00f22814d0bec__rk3326-r36s-type4-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/871514be98b4210e77d00f22814d0bec__rk3326-r36s-type4-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -588,7 +588,7 @@
           ],
           "md5": "87bf1b91f3cf78536603544ab3abbd4d",
           "name": "RX6H",
-          "path": "data/vendor_refs/lcdyk/87bf1b91f3cf78536603544ab3abbd4d__rk3326-rx6h-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/87bf1b91f3cf78536603544ab3abbd4d__rk3326-rx6h-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -601,7 +601,7 @@
           ],
           "md5": "9782673a1f17f559a62ee210d4bbf206",
           "name": "K36S",
-          "path": "data/vendor_refs/vik36/9782673a1f17f559a62ee210d4bbf206__rf3500wg3ka.dtb",
+          "path": "data/vendor_refs/rk3326/vik36/9782673a1f17f559a62ee210d4bbf206__rf3500wg3ka.dtb",
           "source": "vik36"
         },
         {
@@ -613,7 +613,7 @@
           ],
           "md5": "97e25f0bb2fbdb2cc89b37bf3fb66ddf",
           "name": "XF35H",
-          "path": "data/vendor_refs/vik36/97e25f0bb2fbdb2cc89b37bf3fb66ddf__rf3640g3ka.dtb",
+          "path": "data/vendor_refs/rk3326/vik36/97e25f0bb2fbdb2cc89b37bf3fb66ddf__rf3640g3ka.dtb",
           "source": "vik36"
         },
         {
@@ -623,7 +623,7 @@
           ],
           "md5": "a09af682564e79fb49ab2d52dc96714e",
           "name": "D28S",
-          "path": "data/vendor_refs/vik36/a09af682564e79fb49ab2d52dc96714e__rk3326-evb-lp3-v12-linux.dtb",
+          "path": "data/vendor_refs/rk3326/vik36/a09af682564e79fb49ab2d52dc96714e__rk3326-evb-lp3-v12-linux.dtb",
           "source": "vik36"
         },
         {
@@ -633,7 +633,7 @@
           ],
           "md5": "a4c3d2881898f1c3ab976d8d049a4dfa",
           "name": "RX6S [ArkOS]",
-          "path": "data/vendor_refs/vik36/a4c3d2881898f1c3ab976d8d049a4dfa__rf351g3ka.dtb",
+          "path": "data/vendor_refs/rk3326/vik36/a4c3d2881898f1c3ab976d8d049a4dfa__rf351g3ka.dtb",
           "source": "vik36"
         },
         {
@@ -642,7 +642,7 @@
           ],
           "md5": "a4e8cf0b98618a0a81babfe92493069b",
           "name": "R36Max",
-          "path": "data/vendor_refs/lcdyk/a4e8cf0b98618a0a81babfe92493069b__rk3326-r36max-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/a4e8cf0b98618a0a81babfe92493069b__rk3326-r36max-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -651,7 +651,7 @@
           ],
           "md5": "a92ccae0d08058bbd5d0a11f8df37457",
           "name": "T16Max",
-          "path": "data/vendor_refs/lcdyk/a92ccae0d08058bbd5d0a11f8df37457__rk3326-t16max-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/a92ccae0d08058bbd5d0a11f8df37457__rk3326-t16max-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -660,7 +660,7 @@
           ],
           "md5": "adcdbe189143fa5ccd446656e5c88996",
           "name": "U8 V2",
-          "path": "data/vendor_refs/lcdyk/adcdbe189143fa5ccd446656e5c88996__rk3326-u8-v2-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/adcdbe189143fa5ccd446656e5c88996__rk3326-u8-v2-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -669,7 +669,7 @@
           ],
           "md5": "ae112f5e8d67916d8d33c6d5bb2652fc",
           "name": "R36TMax",
-          "path": "data/vendor_refs/lcdyk/ae112f5e8d67916d8d33c6d5bb2652fc__rk3326-r36tmax-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/ae112f5e8d67916d8d33c6d5bb2652fc__rk3326-r36tmax-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -683,7 +683,7 @@
           ],
           "md5": "bd2e29ab7c1fdf9a40066821b6f61549",
           "name": "ANS11",
-          "path": "data/vendor_refs/vik36/bd2e29ab7c1fdf9a40066821b6f61549__rf3536k3ka.dtb",
+          "path": "data/vendor_refs/rk3326/vik36/bd2e29ab7c1fdf9a40066821b6f61549__rf3536k3ka.dtb",
           "source": "vik36"
         },
         {
@@ -692,7 +692,7 @@
           ],
           "md5": "c1f6910985f4b94e06c395de2229d7ad",
           "name": "RF45V",
-          "path": "data/vendor_refs/lcdyk/c1f6910985f4b94e06c395de2229d7ad__rk3326-rf45v-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/c1f6910985f4b94e06c395de2229d7ad__rk3326-rf45v-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -702,7 +702,7 @@
           ],
           "md5": "c9eb94f10298a567efe0506ca07bbf66",
           "name": "R36S EE-Clone",
-          "path": "data/vendor_refs/vik36/c9eb94f10298a567efe0506ca07bbf66__rf3536k3ka.dtb",
+          "path": "data/vendor_refs/rk3326/vik36/c9eb94f10298a567efe0506ca07bbf66__rf3536k3ka.dtb",
           "source": "vik36"
         },
         {
@@ -715,7 +715,7 @@
           ],
           "md5": "ccc295fcb58c947bbc3026d153eae978",
           "name": "R36T",
-          "path": "data/vendor_refs/vik36/ccc295fcb58c947bbc3026d153eae978__rg32tw3ka.dtb",
+          "path": "data/vendor_refs/rk3326/vik36/ccc295fcb58c947bbc3026d153eae978__rg32tw3ka.dtb",
           "source": "vik36"
         },
         {
@@ -724,7 +724,7 @@
           ],
           "md5": "ce5e974efeb2c29119c483090013c93f",
           "name": "R36S Clone Type5",
-          "path": "data/vendor_refs/lcdyk/ce5e974efeb2c29119c483090013c93f__rk3326-r36s-type5-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/ce5e974efeb2c29119c483090013c93f__rk3326-r36s-type5-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -734,7 +734,7 @@
           ],
           "md5": "d4ecb28a21f685955a37fb7a87af887b",
           "name": "R39 Max",
-          "path": "data/vendor_refs/vik36/d4ecb28a21f685955a37fb7a87af887b__rf3536k4ka.dtb",
+          "path": "data/vendor_refs/rk3326/vik36/d4ecb28a21f685955a37fb7a87af887b__rf3536k4ka.dtb",
           "source": "vik36"
         },
         {
@@ -743,7 +743,7 @@
           ],
           "md5": "dc7cf1b55b63bab4c31fa3a6754368f4",
           "name": "K36S",
-          "path": "data/vendor_refs/lcdyk/dc7cf1b55b63bab4c31fa3a6754368f4__rk3326-k36s-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/dc7cf1b55b63bab4c31fa3a6754368f4__rk3326-k36s-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -757,7 +757,7 @@
           ],
           "md5": "dfc91f71485f11fa1d66ad6a456558d6",
           "name": "U8",
-          "path": "data/vendor_refs/vik36/dfc91f71485f11fa1d66ad6a456558d6__rfk38g3sa.dtb",
+          "path": "data/vendor_refs/rk3326/vik36/dfc91f71485f11fa1d66ad6a456558d6__rfk38g3sa.dtb",
           "source": "vik36"
         },
         {
@@ -767,7 +767,7 @@
           ],
           "md5": "ec92c33f55913a9681f1abc4210b8926",
           "name": "RX6H",
-          "path": "data/vendor_refs/vik36/ec92c33f55913a9681f1abc4210b8926__rf3700kg3sa_boe.dtb",
+          "path": "data/vendor_refs/rk3326/vik36/ec92c33f55913a9681f1abc4210b8926__rf3700kg3sa_boe.dtb",
           "source": "vik36"
         },
         {
@@ -776,7 +776,7 @@
           ],
           "md5": "ef0a6f9a38174eb3508dada9b44078cf",
           "name": "XF28",
-          "path": "data/vendor_refs/lcdyk/ef0a6f9a38174eb3508dada9b44078cf__rk3326-xf28-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/ef0a6f9a38174eb3508dada9b44078cf__rk3326-xf28-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -785,7 +785,7 @@
           ],
           "md5": "f40758f70793b711080c34ef1ec2d32b",
           "name": "DR28S",
-          "path": "data/vendor_refs/lcdyk/f40758f70793b711080c34ef1ec2d32b__rk3326-dr28s-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/f40758f70793b711080c34ef1ec2d32b__rk3326-dr28s-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -795,7 +795,7 @@
           ],
           "md5": "f4e351095d367b641054413e1c3c7a62",
           "name": "K36",
-          "path": "data/vendor_refs/vik36/f4e351095d367b641054413e1c3c7a62__rk3326-evb-lp3-v12-linux.dtb",
+          "path": "data/vendor_refs/rk3326/vik36/f4e351095d367b641054413e1c3c7a62__rk3326-evb-lp3-v12-linux.dtb",
           "source": "vik36"
         },
         {
@@ -804,7 +804,7 @@
           ],
           "md5": "f59b3879afed2ef8fa17d791051beab1",
           "name": "DC35V",
-          "path": "data/vendor_refs/lcdyk/f59b3879afed2ef8fa17d791051beab1__rk3326-dc35v-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/f59b3879afed2ef8fa17d791051beab1__rk3326-dc35v-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -816,7 +816,7 @@
           ],
           "md5": "f79ac4d535197064da5c2a50bae6f186",
           "name": "XF40H",
-          "path": "data/vendor_refs/vik36/f79ac4d535197064da5c2a50bae6f186__rf3640g4ka.dtb",
+          "path": "data/vendor_refs/rk3326/vik36/f79ac4d535197064da5c2a50bae6f186__rf3640g4ka.dtb",
           "source": "vik36"
         },
         {
@@ -826,7 +826,7 @@
           ],
           "md5": "f8f7f0cdc410543bfa6a43b7e369ff11",
           "name": "R36 Ultra",
-          "path": "data/vendor_refs/vik36/f8f7f0cdc410543bfa6a43b7e369ff11__rf3640g4ka.dtb",
+          "path": "data/vendor_refs/rk3326/vik36/f8f7f0cdc410543bfa6a43b7e369ff11__rf3640g4ka.dtb",
           "source": "vik36"
         },
         {
@@ -836,7 +836,7 @@
           ],
           "md5": "f99a088429410e3ac016019f336f6938",
           "name": "L35",
-          "path": "data/vendor_refs/vik36/f99a088429410e3ac016019f336f6938__rf3536k3ka.dtb",
+          "path": "data/vendor_refs/rk3326/vik36/f99a088429410e3ac016019f336f6938__rf3536k3ka.dtb",
           "source": "vik36"
         },
         {
@@ -845,7 +845,7 @@
           ],
           "md5": "fadd963a95ecc633483a23a99d39554a",
           "name": "DC40V",
-          "path": "data/vendor_refs/lcdyk/fadd963a95ecc633483a23a99d39554a__rk3326-dc40v-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/fadd963a95ecc633483a23a99d39554a__rk3326-dc40v-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -855,7 +855,7 @@
           ],
           "md5": "fae7b5ce300a4ce5122d09d292dbf1eb",
           "name": "RX6H",
-          "path": "data/vendor_refs/vik36/fae7b5ce300a4ce5122d09d292dbf1eb__rf3700kg3sa_boe.dtb",
+          "path": "data/vendor_refs/rk3326/vik36/fae7b5ce300a4ce5122d09d292dbf1eb__rf3700kg3sa_boe.dtb",
           "source": "vik36"
         },
         {
@@ -865,7 +865,7 @@
           ],
           "md5": "fdfd9918251599322d9c734629b52b5a",
           "name": "R36S EE-Clone",
-          "path": "data/vendor_refs/vik36/fdfd9918251599322d9c734629b52b5a__rk3326-evb-lp3-v12-linux.dtb",
+          "path": "data/vendor_refs/rk3326/vik36/fdfd9918251599322d9c734629b52b5a__rk3326-evb-lp3-v12-linux.dtb",
           "source": "vik36"
         },
         {
@@ -875,7 +875,7 @@
           ],
           "md5": "ff64f5eeb1cd66bc52714c2aae1213f7",
           "name": "T16 Max - S600",
-          "path": "data/vendor_refs/vik36/ff64f5eeb1cd66bc52714c2aae1213f7__rf3536k4ka.dtb",
+          "path": "data/vendor_refs/rk3326/vik36/ff64f5eeb1cd66bc52714c2aae1213f7__rf3536k4ka.dtb",
           "source": "vik36"
         }
       ]
@@ -890,7 +890,7 @@
           "source": "vik36"
         }
       ],
-      "reference": "data/vendor_refs/vik36/946fd1c5f55e60d6f9d02a2f79b75dbf__rk3326-evb-lp3-v12-linux.dtb",
+      "reference": "data/vendor_refs/rk3326/vik36/946fd1c5f55e60d6f9d02a2f79b75dbf__rk3326-evb-lp3-v12-linux.dtb",
       "variants": [
         {
           "aliases": [
@@ -899,7 +899,7 @@
           ],
           "md5": "946fd1c5f55e60d6f9d02a2f79b75dbf",
           "name": "G30",
-          "path": "data/vendor_refs/vik36/946fd1c5f55e60d6f9d02a2f79b75dbf__rk3326-evb-lp3-v12-linux.dtb",
+          "path": "data/vendor_refs/rk3326/vik36/946fd1c5f55e60d6f9d02a2f79b75dbf__rk3326-evb-lp3-v12-linux.dtb",
           "source": "vik36"
         }
       ]
@@ -918,7 +918,7 @@
           "source": "lcdyk"
         }
       ],
-      "reference": "data/vendor_refs/lcdyk/e80a231173e8a9a174ce56fb94116065__rk3326-r36s-panel1-linux.dtb",
+      "reference": "data/vendor_refs/rk3326/lcdyk/e80a231173e8a9a174ce56fb94116065__rk3326-r36s-panel1-linux.dtb",
       "variants": [
         {
           "aliases": [
@@ -926,7 +926,7 @@
           ],
           "md5": "011b74e949ccb953e2efc862ef2fc3f9",
           "name": "G350",
-          "path": "data/vendor_refs/lcdyk/011b74e949ccb953e2efc862ef2fc3f9__rk3326-g350-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/011b74e949ccb953e2efc862ef2fc3f9__rk3326-g350-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -935,7 +935,7 @@
           ],
           "md5": "01d21ea90b93ae5d60f717b07188cc05",
           "name": "R40S",
-          "path": "data/vendor_refs/lcdyk/01d21ea90b93ae5d60f717b07188cc05__rk3326-r40s-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/01d21ea90b93ae5d60f717b07188cc05__rk3326-r40s-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -944,7 +944,7 @@
           ],
           "md5": "01d92e7677788794bc26e28a0684a150",
           "name": "R36S Sauce Panel1",
-          "path": "data/vendor_refs/lcdyk/01d92e7677788794bc26e28a0684a150__rk3326-r36s-sauce-panel1-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/01d92e7677788794bc26e28a0684a150__rk3326-r36s-sauce-panel1-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -953,7 +953,7 @@
           ],
           "md5": "03930ff9db02bd22692f3391130bc66a",
           "name": "RG36",
-          "path": "data/vendor_refs/lcdyk/03930ff9db02bd22692f3391130bc66a__rk3326-rg36-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/03930ff9db02bd22692f3391130bc66a__rk3326-rg36-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -962,7 +962,7 @@
           ],
           "md5": "100d07cd77a7ca9a0c657aa2c1536f43",
           "name": "R36S Sauce Panel3",
-          "path": "data/vendor_refs/lcdyk/100d07cd77a7ca9a0c657aa2c1536f43__rk3326-r36s-sauce-panel3-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/100d07cd77a7ca9a0c657aa2c1536f43__rk3326-r36s-sauce-panel3-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -971,7 +971,7 @@
           ],
           "md5": "2550cc5810608aef03cb690286cc5b37",
           "name": "R40XX",
-          "path": "data/vendor_refs/lcdyk/2550cc5810608aef03cb690286cc5b37__rk3326-r40xx-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/2550cc5810608aef03cb690286cc5b37__rk3326-r40xx-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -980,7 +980,7 @@
           ],
           "md5": "2a79e4190f205868b14f6c3db836f23e",
           "name": "R36S Panel 6",
-          "path": "data/vendor_refs/aeolusux/2a79e4190f205868b14f6c3db836f23e__rk3326-r35s-linux.dtb",
+          "path": "data/vendor_refs/rk3326/aeolusux/2a79e4190f205868b14f6c3db836f23e__rk3326-r35s-linux.dtb",
           "source": "aeolusux"
         },
         {
@@ -989,7 +989,7 @@
           ],
           "md5": "3e0404a319493cecb3e632699027fab1",
           "name": "A10Mini V4",
-          "path": "data/vendor_refs/lcdyk/3e0404a319493cecb3e632699027fab1__rk3326-a10mini-v4-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/3e0404a319493cecb3e632699027fab1__rk3326-a10mini-v4-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -998,7 +998,7 @@
           ],
           "md5": "411e1cfba5d88022bc1fcd9911103f57",
           "name": "R36S Sauce Panel2",
-          "path": "data/vendor_refs/lcdyk/411e1cfba5d88022bc1fcd9911103f57__rk3326-r36s-sauce-panel2-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/411e1cfba5d88022bc1fcd9911103f57__rk3326-r36s-sauce-panel2-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -1009,7 +1009,7 @@
           ],
           "md5": "42a3021377abadd36375e62a7d5a2e40",
           "name": "R36S Panel 4",
-          "path": "data/vendor_refs/aeolusux/42a3021377abadd36375e62a7d5a2e40__rk3326-r35s-linux.dtb",
+          "path": "data/vendor_refs/rk3326/aeolusux/42a3021377abadd36375e62a7d5a2e40__rk3326-r35s-linux.dtb",
           "source": "aeolusux"
         },
         {
@@ -1018,7 +1018,7 @@
           ],
           "md5": "4c2b2e92efc4de69a37326a5b504107f",
           "name": "R46H",
-          "path": "data/vendor_refs/aeolusux/4c2b2e92efc4de69a37326a5b504107f__rk3326-r46h-linux.dtb",
+          "path": "data/vendor_refs/rk3326/aeolusux/4c2b2e92efc4de69a37326a5b504107f__rk3326-r46h-linux.dtb",
           "source": "aeolusux"
         },
         {
@@ -1027,7 +1027,7 @@
           ],
           "md5": "5a0c1d40d13d2c785e05b90161a004d0",
           "name": "RGB20S",
-          "path": "data/vendor_refs/aeolusux/5a0c1d40d13d2c785e05b90161a004d0__rk3326-rgb20s-linux.dtb",
+          "path": "data/vendor_refs/rk3326/aeolusux/5a0c1d40d13d2c785e05b90161a004d0__rk3326-rgb20s-linux.dtb",
           "source": "aeolusux"
         },
         {
@@ -1036,7 +1036,7 @@
           ],
           "md5": "5a3f95d9f3c992749b74a0fac8cec785",
           "name": "R36S Original V22",
-          "path": "data/vendor_refs/lcdyk/5a3f95d9f3c992749b74a0fac8cec785__rk3326-r36s-v22-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/5a3f95d9f3c992749b74a0fac8cec785__rk3326-r36s-v22-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -1045,7 +1045,7 @@
           ],
           "md5": "5a99a37eba2e62d8aa4894abf021c277",
           "name": "R36S Original V30",
-          "path": "data/vendor_refs/lcdyk/5a99a37eba2e62d8aa4894abf021c277__rk3326-r36s-v30-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/5a99a37eba2e62d8aa4894abf021c277__rk3326-r36s-v30-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -1054,7 +1054,7 @@
           ],
           "md5": "6a04156a047ba57c4a46da69f043dcdf",
           "name": "R36S Panel 4 - V22",
-          "path": "data/vendor_refs/aeolusux/6a04156a047ba57c4a46da69f043dcdf__rk3326-r35s-linux.dtb",
+          "path": "data/vendor_refs/rk3326/aeolusux/6a04156a047ba57c4a46da69f043dcdf__rk3326-r35s-linux.dtb",
           "source": "aeolusux"
         },
         {
@@ -1063,7 +1063,7 @@
           ],
           "md5": "6b7e61ba0a4feb6c275c0be8fbb2ca6f",
           "name": "R36S Original Panel2",
-          "path": "data/vendor_refs/lcdyk/6b7e61ba0a4feb6c275c0be8fbb2ca6f__rk3326-r36s-panel2-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/6b7e61ba0a4feb6c275c0be8fbb2ca6f__rk3326-r36s-panel2-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -1072,7 +1072,7 @@
           ],
           "md5": "6d8c5a9becfba1a8a50c247e2d5516ce",
           "name": "R33S",
-          "path": "data/vendor_refs/lcdyk/6d8c5a9becfba1a8a50c247e2d5516ce__rk3326-r33s-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/6d8c5a9becfba1a8a50c247e2d5516ce__rk3326-r33s-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -1081,7 +1081,7 @@
           ],
           "md5": "7adb2fac45c886d8ada9218d2d1602b7",
           "name": "R36S Sauce Panel4",
-          "path": "data/vendor_refs/lcdyk/7adb2fac45c886d8ada9218d2d1602b7__rk3326-r36s-sauce-panel4-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/7adb2fac45c886d8ada9218d2d1602b7__rk3326-r36s-sauce-panel4-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -1090,7 +1090,7 @@
           ],
           "md5": "7f5653593848211f7d10c5a8ac1d6b61",
           "name": "R36SPlus",
-          "path": "data/vendor_refs/lcdyk/7f5653593848211f7d10c5a8ac1d6b61__rk3326-r36splus-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/7f5653593848211f7d10c5a8ac1d6b61__rk3326-r36splus-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -1099,7 +1099,7 @@
           ],
           "md5": "861278f7ab7ade97ac1515aedbbdeff0",
           "name": "R36S Panel 5",
-          "path": "data/vendor_refs/aeolusux/861278f7ab7ade97ac1515aedbbdeff0__rk3326-r35s-linux.dtb",
+          "path": "data/vendor_refs/rk3326/aeolusux/861278f7ab7ade97ac1515aedbbdeff0__rk3326-r35s-linux.dtb",
           "source": "aeolusux"
         },
         {
@@ -1108,7 +1108,7 @@
           ],
           "md5": "87dea11ab0bc650b3c6370f1a2e60f46",
           "name": "RGB20S",
-          "path": "data/vendor_refs/lcdyk/87dea11ab0bc650b3c6370f1a2e60f46__rk3326-rgb20s-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/87dea11ab0bc650b3c6370f1a2e60f46__rk3326-rgb20s-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -1117,7 +1117,7 @@
           ],
           "md5": "928dabe53d82b4c79a8717adc01c51a9",
           "name": "R36S Original Panel3",
-          "path": "data/vendor_refs/lcdyk/928dabe53d82b4c79a8717adc01c51a9__rk3326-r36s-panel3-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/928dabe53d82b4c79a8717adc01c51a9__rk3326-r36s-panel3-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -1126,7 +1126,7 @@
           ],
           "md5": "99d0eaf79fd8df2d893cb00f0411cd93",
           "name": "A10Mini",
-          "path": "data/vendor_refs/lcdyk/99d0eaf79fd8df2d893cb00f0411cd93__rk3326-a10mini-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/99d0eaf79fd8df2d893cb00f0411cd93__rk3326-a10mini-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -1135,7 +1135,7 @@
           ],
           "md5": "9e344bdd0d8c3928fbdd5223393ab627",
           "name": "R36H",
-          "path": "data/vendor_refs/lcdyk/9e344bdd0d8c3928fbdd5223393ab627__rk3326-r36h-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/9e344bdd0d8c3928fbdd5223393ab627__rk3326-r36h-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -1146,7 +1146,7 @@
           ],
           "md5": "a3d55922b4ccce3e2b23c57cefdd9ba7",
           "name": "R36S Panel 1",
-          "path": "data/vendor_refs/aeolusux/a3d55922b4ccce3e2b23c57cefdd9ba7__rk3326-r35s-linux.dtb",
+          "path": "data/vendor_refs/rk3326/aeolusux/a3d55922b4ccce3e2b23c57cefdd9ba7__rk3326-r35s-linux.dtb",
           "source": "aeolusux"
         },
         {
@@ -1157,7 +1157,7 @@
           ],
           "md5": "a5d6f30491abac29423d0c1334ad88d3",
           "name": "R36S Panel 2",
-          "path": "data/vendor_refs/aeolusux/a5d6f30491abac29423d0c1334ad88d3__rk3326-r35s-linux.dtb",
+          "path": "data/vendor_refs/rk3326/aeolusux/a5d6f30491abac29423d0c1334ad88d3__rk3326-r35s-linux.dtb",
           "source": "aeolusux"
         },
         {
@@ -1166,7 +1166,7 @@
           ],
           "md5": "ab802aeaf8249908b1fd195bcbad1056",
           "name": "RGB10Max1",
-          "path": "data/vendor_refs/lcdyk/ab802aeaf8249908b1fd195bcbad1056__rk3326-rgb10max1-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/ab802aeaf8249908b1fd195bcbad1056__rk3326-rgb10max1-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -1177,7 +1177,7 @@
           ],
           "md5": "b3bf18765a4453b8eaeaf60362b79b3d",
           "name": "R36S Panel 3",
-          "path": "data/vendor_refs/aeolusux/b3bf18765a4453b8eaeaf60362b79b3d__rk3326-r35s-linux.dtb",
+          "path": "data/vendor_refs/rk3326/aeolusux/b3bf18765a4453b8eaeaf60362b79b3d__rk3326-r35s-linux.dtb",
           "source": "aeolusux"
         },
         {
@@ -1186,7 +1186,7 @@
           ],
           "md5": "b99e2c904d179edc8293373ed9ad59cc",
           "name": "R50S",
-          "path": "data/vendor_refs/lcdyk/b99e2c904d179edc8293373ed9ad59cc__rk3326-r50s-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/b99e2c904d179edc8293373ed9ad59cc__rk3326-r50s-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -1196,7 +1196,7 @@
           ],
           "md5": "bfc6068ef7d80575bef04b36ef881619",
           "name": "R36S Panel 0",
-          "path": "data/vendor_refs/aeolusux/bfc6068ef7d80575bef04b36ef881619__rk3326-r35s-linux.dtb",
+          "path": "data/vendor_refs/rk3326/aeolusux/bfc6068ef7d80575bef04b36ef881619__rk3326-r35s-linux.dtb",
           "source": "aeolusux"
         },
         {
@@ -1205,7 +1205,7 @@
           ],
           "md5": "c45e57c1cd6c4102703b2fe02969bc08",
           "name": "R36S Original Panel4",
-          "path": "data/vendor_refs/lcdyk/c45e57c1cd6c4102703b2fe02969bc08__rk3326-r36s-panel4-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/c45e57c1cd6c4102703b2fe02969bc08__rk3326-r36s-panel4-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -1214,7 +1214,7 @@
           ],
           "md5": "e4b45aeaac6f3023a8197ea1eacebeb3",
           "name": "R46H",
-          "path": "data/vendor_refs/lcdyk/e4b45aeaac6f3023a8197ea1eacebeb3__rk3326-r46h-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/e4b45aeaac6f3023a8197ea1eacebeb3__rk3326-r46h-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -1223,7 +1223,7 @@
           ],
           "md5": "e80a231173e8a9a174ce56fb94116065",
           "name": "R36S Original Panel1",
-          "path": "data/vendor_refs/lcdyk/e80a231173e8a9a174ce56fb94116065__rk3326-r36s-panel1-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/e80a231173e8a9a174ce56fb94116065__rk3326-r36s-panel1-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -1232,7 +1232,7 @@
           ],
           "md5": "f664622e07bb81f72c63c51efbca3b8d",
           "name": "RP1",
-          "path": "data/vendor_refs/lcdyk/f664622e07bb81f72c63c51efbca3b8d__rk3326-rp1-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/f664622e07bb81f72c63c51efbca3b8d__rk3326-rp1-linux.dtb",
           "source": "lcdyk"
         },
         {
@@ -1241,7 +1241,7 @@
           ],
           "md5": "f6b363bc0154958c9bfdaf4d873a4f83",
           "name": "R45H",
-          "path": "data/vendor_refs/lcdyk/f6b363bc0154958c9bfdaf4d873a4f83__rk3326-r45h-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/f6b363bc0154958c9bfdaf4d873a4f83__rk3326-r45h-linux.dtb",
           "source": "lcdyk"
         }
       ]
@@ -1257,7 +1257,7 @@
           "source": "lcdyk"
         }
       ],
-      "reference": "data/vendor_refs/lcdyk/c2cec669bcb14f15992b84045787e527__rk3326-xu10-linux.dtb",
+      "reference": "data/vendor_refs/rk3326/lcdyk/c2cec669bcb14f15992b84045787e527__rk3326-xu10-linux.dtb",
       "variants": [
         {
           "aliases": [
@@ -1265,13 +1265,58 @@
           ],
           "md5": "c2cec669bcb14f15992b84045787e527",
           "name": "XU10",
-          "path": "data/vendor_refs/lcdyk/c2cec669bcb14f15992b84045787e527__rk3326-xu10-linux.dtb",
+          "path": "data/vendor_refs/rk3326/lcdyk/c2cec669bcb14f15992b84045787e527__rk3326-xu10-linux.dtb",
           "source": "lcdyk"
+        }
+      ]
+    },
+    {
+      "id": "cb408",
+      "names": [
+        "CB-408"
+      ],
+      "provenance": [
+        {
+          "source": "local"
+        }
+      ],
+      "reference": "data/vendor_refs/rk3326/local/a1f6726bb59fcd0d1960e7f506520304__cb-408.dtb",
+      "variants": [
+        {
+          "aliases": [
+            "CB-408"
+          ],
+          "md5": "a1f6726bb59fcd0d1960e7f506520304",
+          "name": "CB-408",
+          "path": "data/vendor_refs/rk3326/local/a1f6726bb59fcd0d1960e7f506520304__cb-408.dtb",
+          "source": "local"
+        }
+      ]
+    },
+    {
+      "id": "rg503",
+      "names": [
+        "Anbernic RG503"
+      ],
+      "provenance": [
+        {
+          "source": "local"
+        }
+      ],
+      "reference": "data/vendor_refs/rk3326/local/e933d8d50b667bb7ef3355f7add42bca__rk3566-rg503-4.19.172.dtb",
+      "variants": [
+        {
+          "aliases": [
+            "Anbernic RG503"
+          ],
+          "md5": "e933d8d50b667bb7ef3355f7add42bca",
+          "name": "Anbernic RG503",
+          "path": "data/vendor_refs/rk3326/local/e933d8d50b667bb7ef3355f7add42bca__rk3566-rg503-4.19.172.dtb",
+          "source": "local"
         }
       ]
     }
   ],
-  "soc": "rk3326",
   "sources": {
     "aeolusux": {
       "branch": "main",
@@ -1284,6 +1329,12 @@
       "repo": "lcdyk0517/lcdyk0517.github.io",
       "subdir": "dtbTools/data/dtbs",
       "url": "https://github.com/lcdyk0517/lcdyk0517.github.io"
+    },
+    "local": {
+      "branch": "local",
+      "repo": "local",
+      "subdir": "user_dtbs",
+      "url": ""
     },
     "vik36": {
       "branch": "main",

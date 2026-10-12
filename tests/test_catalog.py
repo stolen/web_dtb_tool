@@ -54,6 +54,6 @@ def test_catalog_build_reproducible():
 
 
 def test_catalog_assets_exist():
-    assert config.MAINLINE_PROFILES_FILE
+    assert config.profiles_file("rk3326")
     assert config.MAINLINE_DTS_DIR
-    assert config.VENDOR_REFS_MANIFEST
+    assert config.manifest_file("rk3326")

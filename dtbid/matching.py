@@ -19,7 +19,6 @@ from .treecompare import (
     identity_similarity,
     identity_tokens,
 )
-from .vendorrefs import load_manifest
 
 _MISSING = object()
 _REFERENCE_FP_CACHE = {}
@@ -103,15 +102,23 @@ def _reference_fingerprint(path):
 
 
 def _target_index(catalog):
-    return {target["id"]: target for target in catalog.get("mainline_targets", [])}
+    index = {}
+    for target in catalog.get("mainline_targets", []):
+        soc = target.get("soc")
+        key = f"{soc}:{target['id']}" if soc else target["id"]
+        index[key] = target
+    return index
 
 
 def _confidence(selected, ranked):
     if selected is None:
         return {"level": "low", "score": 0.0, "margin": 0.0}
     top = selected["score"]
+    selected_key = selected["family"].get("key", selected["family"]["id"])
     others = [
-        item["score"] for item in ranked if item["family"]["id"] != selected["family"]["id"]
+        item["score"]
+        for item in ranked
+        if item["family"].get("key", item["family"]["id"]) != selected_key
     ]
     second = max(others) if others else 0.0
     margin = top - second
@@ -128,11 +135,15 @@ def _confidence(selected, ranked):
 
 def _family_result(item, catalog):
     family = item["family"]
+    soc = family.get("soc")
+    target_key = f"{soc}:{family['mainline_target']}" if soc else family["mainline_target"]
     return {
         "id": family["id"],
+        "key": family.get("key", family["id"]),
+        "soc": soc,
         "names": list(family["names"]),
         "mainline_target": family["mainline_target"],
-        "target": _target_index(catalog).get(family["mainline_target"]),
+        "target": _target_index(catalog).get(target_key),
         "score": round(item["score"], 4),
         "coverage": round(item["coverage"], 4),
         "evidence": item["evidence"],
@@ -173,6 +184,23 @@ def neighbors(query_features, catalog, corpus_features=None, corpus_index=None, 
     return result
 
 
+def _families_for(soc):
+    """Resolve the family list for a SoC, falling back to every SoC's families."""
+    from . import kb
+
+    if soc:
+        try:
+            families = kb.families(soc)
+        except (OSError, ValueError):
+            families = []
+        if families:
+            return families
+    try:
+        return kb.all_families()
+    except (OSError, ValueError):
+        return []
+
+
 def identify(
     query_tree,
     query_fingerprint,
@@ -184,7 +212,8 @@ def identify(
     candidate_limit=None,
 ):
     """Match a canonical query tree against vendor reference families."""
-    families = families if families is not None else load_manifest()
+    if families is None:
+        families = _families_for(catalog.get("soc"))
     candidate_limit = candidate_limit or config.DEVIATION_CANDIDATE_LIMIT
     query_features = canonical_tokens(query_tree)
     query_identity = identity_tokens(query_tree)
@@ -194,7 +223,7 @@ def identify(
         reference_fingerprint = _reference_fingerprint(family["reference"])
         score, _ = similarity(query_fingerprint, reference_fingerprint)
         prefiltered.append((score, family))
-    prefiltered.sort(key=lambda item: (-item[0], item[1]["id"]))
+    prefiltered.sort(key=lambda item: (-item[0], item[1].get("key", item[1]["id"])))
     size = max(config.FAMILY_PREFILTER_SIZE, len(families) if len(families) <= 10 else 0)
     shortlist = [family for _, family in prefiltered[:size]]
     if not shortlist:
@@ -203,7 +232,7 @@ def identify(
     signature_map = signatures.get_signatures(families)
     items = []
     for family in shortlist:
-        signature = signature_map.get(family["id"])
+        signature = signature_map.get(family.get("key", family["id"]))
         if signature is None:
             continue
         reference_features = signature["reference_features"]
@@ -258,7 +287,12 @@ def identify(
         )
 
     ranked = sorted(
-        items, key=lambda item: (-item["score"], -item["coverage"], item["family"]["id"])
+        items,
+        key=lambda item: (
+            -item["score"],
+            -item["coverage"],
+            item["family"].get("key", item["family"]["id"]),
+        ),
     )
     selected = ranked[0] if ranked else None
 

@@ -40,13 +40,8 @@ def _parse_base(entry, base_dir):
     }
 
 
-def load_registry(manifest_path=None):
-    """Load and validate the base manifest, returning a list of base dicts."""
-    if manifest_path is None:
-        from . import config
-
-        manifest_path = config.BASES_MANIFEST
-
+def load_registry(manifest_path):
+    """Load and validate the base manifest at ``manifest_path``."""
     with open(manifest_path, encoding="utf-8") as handle:
         data = json.load(handle)
 

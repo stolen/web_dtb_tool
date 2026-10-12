@@ -2,10 +2,16 @@ import json
 
 from conftest import FIXTURES, fixture_bytes, fixture_path
 
+from dtbid import config
 from dtbid.fingerprint import fingerprint_from_dtb_bytes
 from dtbid.matching import identify
 from dtbid.store import Store
 from dtbid.treecompare import parse_tree
+from dtbid.vendorrefs import load_manifest
+
+
+def _families():
+    return load_manifest(config.manifest_file("rk3326"))
 
 
 def _query(name):
@@ -21,9 +27,7 @@ def test_nearest_is_self(corpus_store, catalog):
 
 
 def test_k36_clone_family(corpus_store, catalog):
-    from dtbid.vendorrefs import load_manifest
-
-    family = next(f for f in load_manifest() if f["id"] == "eeclone")
+    family = next(f for f in _families() if f["id"] == "eeclone")
     with open(family["reference"], "rb") as handle:
         data = handle.read()
     result = identify(
@@ -85,13 +89,12 @@ def test_result_golden_equivalence(corpus_store, catalog):
 
 def test_identify_equivalent_across_signature_reload(corpus_store, catalog, tmp_path):
     from dtbid import signatures
-    from dtbid.vendorrefs import load_manifest
 
     features = corpus_store.all_feature_sets()
     tree, fp = _query("k36_st7703.dtb")
     first = identify(tree, fp, catalog, corpus_features=features)
 
-    families = load_manifest()
+    families = _families()
     path = str(tmp_path / "signatures.sqlite3")
     signatures.load_or_build(families, path=path)
     signatures.clear_cache()
@@ -134,6 +137,18 @@ def test_unknown_query_still_returns_families(catalog):
     result = identify(tree, fp, catalog)
     assert result["family"] is not None
     assert result["families"]
+
+
+def test_unknown_soc_union_ranking_matches_scoped(corpus_store, catalog):
+    from dtbid import kb
+
+    combined = kb.merge_catalogs({"rk3326": catalog})
+    features = corpus_store.all_feature_sets()
+    for name in FIXTURES:
+        tree, fp = _query(name)
+        scoped = identify(tree, fp, catalog, corpus_features=features)
+        union = identify(tree, fp, combined, corpus_features=features)
+        assert union["family"]["id"] == scoped["family"]["id"], name
 
 
 def test_render_readable_dts(tmp_path, monkeypatch):

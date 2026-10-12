@@ -26,10 +26,14 @@ def _write(tmp_path, families):
     return str(path)
 
 
+def _manifest():
+    return load_manifest(config.manifest_file("rk3326"))
+
+
 def test_committed_manifest_loads():
-    families = load_manifest()
+    families = _manifest()
     assert {family["id"] for family in families} >= {"eeclone", "r36s"}
-    _, profiles = load_profiles()
+    _, profiles = load_profiles(config.profiles_file("rk3326"))
     validate_targets(families, [profile["id"] for profile in profiles])
 
 
@@ -55,14 +59,14 @@ def test_empty_family_list_rejected(tmp_path):
 
 
 def test_unknown_target_rejected():
-    families = load_manifest()
+    families = _manifest()
     bad = [dict(families[0], mainline_target="does-not-exist")]
     with pytest.raises(VendorRefError):
         validate_targets(bad, {"r36s", "eeclone"})
 
 
 def test_loader_resolves_reference_and_variant_trees():
-    family = next(f for f in load_manifest() if f["id"] == "eeclone")
+    family = next(f for f in _manifest() if f["id"] == "eeclone")
     reference, variants = family_trees(family)
     assert reference is not None
     assert variants
@@ -70,7 +74,7 @@ def test_loader_resolves_reference_and_variant_trees():
 
 
 def test_family_devices_lead_with_reference_and_resolve_variants():
-    family = next(f for f in load_manifest() if f["id"] == "eeclone")
+    family = next(f for f in _manifest() if f["id"] == "eeclone")
     devices = family_devices(family)
     assert devices[0]["key"] == "reference"
     assert devices[0]["is_reference"] is True
@@ -85,7 +89,7 @@ def test_family_devices_lead_with_reference_and_resolve_variants():
 
 
 def test_family_devices_have_distinct_display_names():
-    for family in load_manifest():
+    for family in _manifest():
         devices = family_devices(family)
         labels = [device["display_name"] for device in devices]
         assert len(labels) == len(set(labels)), family["id"]
@@ -93,7 +97,7 @@ def test_family_devices_have_distinct_display_names():
 
 
 def test_eeclone_reference_is_k36_stock_panel1():
-    family = next(f for f in load_manifest() if f["id"] == "eeclone")
+    family = next(f for f in _manifest() if f["id"] == "eeclone")
     reference = family_devices(family)[0]
     assert reference["is_reference"] is True
     assert reference["display_name"] == "K36 Stock (Panel1)"
@@ -131,12 +135,12 @@ def _identify(rel_path):
 
 
 def _family_path(family_id):
-    family = next(f for f in load_manifest() if f["id"] == family_id)
+    family = next(f for f in _manifest() if f["id"] == family_id)
     return os.path.relpath(family["reference"], config.ROOT)
 
 
 def _path_of_md5(md5):
-    for family in load_manifest():
+    for family in _manifest():
         for variant in family["variants"]:
             if variant["md5"] == md5:
                 return os.path.relpath(variant["path"], config.ROOT)

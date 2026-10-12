@@ -1,10 +1,10 @@
 """Curated knowledge base of vendored external DTBs, families, and names.
 
-``data/vendor_refs/curated.json`` is the committed source of truth: it records,
-per family, the curated variant DTBs with their human names, the upstream source
-and repo-relative path, and the reference (medoid) variant.  This module vendors
-those DTBs under ``data/vendor_refs/<source>/`` and expands the crosswalk into
-the ``manifest.json`` the rest of the service consumes.
+Each SoC has its own committed ``data/vendor_refs/<soc>/curated.json`` recording,
+per DTB, the human name, the upstream source and source-relative path, and the
+curated family.  This module vendors those DTBs under
+``data/vendor_refs/<soc>/<source>/`` and expands the crosswalk into that SoC's
+``manifest.json``.
 
 Network access is only needed for ``fetch``; ``build`` is offline.
 """
@@ -32,8 +32,20 @@ __all__ = [
     "write_manifest",
 ]
 
-CURATED_FILE = os.path.join(config.VENDOR_REFS_DIR, "curated.json")
 _SAFE_RE = re.compile(r"[^A-Za-z0-9._-]+")
+
+
+def curated_socs():
+    """SoCs that have a committed curated inventory."""
+    try:
+        names = os.listdir(config.VENDOR_REFS_DIR)
+    except OSError:
+        return []
+    return sorted(
+        name
+        for name in names
+        if os.path.isfile(config.curated_file(name))
+    )
 
 
 def _iter_curated_dtbs(curated):
@@ -45,8 +57,8 @@ def _iter_curated_dtbs(curated):
         yield from family.get("variants", [])
 
 
-def load_curated(path=None):
-    path = path or CURATED_FILE
+def load_curated(soc, path=None):
+    path = path or config.curated_file(soc)
     with open(path, encoding="utf-8") as handle:
         return json.load(handle)
 
@@ -56,18 +68,18 @@ def _safe_segment(text):
     return cleaned or "dtb"
 
 
-def vendored_relpath(source, md5, source_path):
+def vendored_relpath(soc, source, md5, source_path):
     """Return the repo-relative path a curated DTB is vendored at."""
     base = _safe_segment(os.path.basename(source_path))
-    return os.path.join("data", "vendor_refs", source, f"{md5}__{base}")
+    return os.path.join("data", "vendor_refs", soc, source, f"{md5}__{base}")
 
 
 def vendored_abspath(rel_path):
     return os.path.join(config.ROOT, rel_path)
 
 
-def inventory_from_curated(curated):
-    """Flatten the crosswalk into a deduplicated DTB inventory.
+def inventory_from_curated(soc, curated):
+    """Flatten a SoC's crosswalk into a deduplicated DTB inventory.
 
     Each entry is ``{md5, name, source, path, aliases, family}``; ``path`` is
     absolute and ``family`` is the curated family id, kept as review metadata for
@@ -76,7 +88,7 @@ def inventory_from_curated(curated):
     entries = {}
 
     def add(md5, name, source, source_path, aliases, family):
-        rel = vendored_relpath(source, md5, source_path)
+        rel = vendored_relpath(soc, source, md5, source_path)
         entry = entries.get(md5)
         if entry is None:
             entries[md5] = {
@@ -134,8 +146,8 @@ def _read_bytes(url, cache_dir=None):
         return response.read()
 
 
-def fetch_curated(curated, dest_root=None, cache_dir=None, force=False):
-    """Download every curated DTB that is not already vendored.
+def fetch_curated(soc, curated, dest_root=None, cache_dir=None, force=False):
+    """Download every curated DTB of one SoC that is not already vendored.
 
     Returns the number of files written.  Requires network access.
     """
@@ -145,7 +157,7 @@ def fetch_curated(curated, dest_root=None, cache_dir=None, force=False):
     for variant in _iter_curated_dtbs(curated):
         source = variant["source"]
         descriptor = sources[source]
-        rel = vendored_relpath(source, variant["md5"], variant["source_path"])
+        rel = vendored_relpath(soc, source, variant["md5"], variant["source_path"])
         out = os.path.join(dest_root, rel)
         if os.path.exists(out) and not force:
             continue
@@ -157,45 +169,44 @@ def fetch_curated(curated, dest_root=None, cache_dir=None, force=False):
     return written
 
 
-def construct_manifest(curated=None, families=None):
-    """Seed-construct the manifest and return ``(manifest, report)``."""
-    curated = curated or load_curated()
-    seeds = families if families is not None else load_families()
-    inventory = inventory_from_curated(curated)
+def construct_manifest(soc, curated=None, families=None):
+    """Seed-construct one SoC's manifest and return ``(manifest, report)``."""
+    curated = curated or load_curated(soc)
+    seeds = families if families is not None else load_families(config.families_file(soc))
+    inventory = inventory_from_curated(soc, curated)
     manifest_families, report = construct(inventory, seeds)
     manifest = {
         "version": 2,
-        "soc": curated.get("soc", "rk3326"),
         "sources": curated.get("sources", {}),
         "families": manifest_families,
     }
     return manifest, report
 
 
-def build_manifest(curated=None, families=None):
-    """Construct the manifest the service consumes from inventory and seeds."""
-    return construct_manifest(curated, families)[0]
+def build_manifest(soc, curated=None, families=None):
+    """Construct the manifest the service consumes for one SoC."""
+    return construct_manifest(soc, curated, families)[0]
 
 
-def verify_vendored(curated, root=None):
+def verify_vendored(soc, curated, root=None):
     """Return the list of curated variants whose vendored DTB is missing."""
     root = root or config.ROOT
     missing = []
     for variant in _iter_curated_dtbs(curated):
-        rel = vendored_relpath(variant["source"], variant["md5"], variant["source_path"])
+        rel = vendored_relpath(soc, variant["source"], variant["md5"], variant["source_path"])
         if not os.path.exists(os.path.join(root, rel)):
             missing.append(rel)
     return missing
 
 
-def write_manifest(curated=None, families=None, path=None, report_path=None):
-    manifest, report = construct_manifest(curated, families)
-    path = path or config.VENDOR_REFS_MANIFEST
+def write_manifest(soc, curated=None, families=None, path=None, report_path=None):
+    manifest, report = construct_manifest(soc, curated, families)
+    path = path or config.manifest_file(soc)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as handle:
         json.dump(manifest, handle, indent=2, sort_keys=True)
         handle.write("\n")
-    report_path = report_path or config.VENDOR_REFS_REPORT
+    report_path = report_path or config.report_file(soc)
     with open(report_path, "w", encoding="utf-8") as handle:
         json.dump(report, handle, indent=2, sort_keys=True)
         handle.write("\n")
@@ -212,29 +223,44 @@ def main(argv=None):
     sub.add_parser("verify", help="check every curated DTB is vendored")
     args = parser.parse_args(argv)
 
-    curated = load_curated()
+    socs = curated_socs()
     if args.command == "fetch":
-        written = fetch_curated(curated, cache_dir=args.cache_dir, force=args.force)
+        written = 0
+        for soc in socs:
+            written += fetch_curated(
+                soc, load_curated(soc), cache_dir=args.cache_dir, force=args.force
+            )
         print(f"vendored {written} DTBs")
         return 0
     if args.command == "build":
-        try:
-            manifest, report = write_manifest(curated)
-        except FamilyYamlError as exc:
-            print(f"error: {exc}")
-            return 1
-        variants = sum(len(family["variants"]) for family in manifest["families"])
-        print(f"wrote {config.VENDOR_REFS_MANIFEST}")
-        print(f"  families: {len(manifest['families'])}, variants: {variants}")
-        print(f"  report: {config.VENDOR_REFS_REPORT}")
-        for family in report["families"]:
-            print(f"  [{family['size']:3d}] {family['name']} (reference {family['reference'][:8]})")
-        for family in report["new_families"]:
-            print(f"  NEW [{family['size']:3d}] {family['name']} (medoid {family['reference'][:8]})")
-        if report["moved"]:
-            print(f"  moved between families: {len(report['moved'])}")
+        total = 0
+        for soc in socs:
+            try:
+                manifest, report = write_manifest(soc)
+            except FamilyYamlError as exc:
+                print(f"error: {exc}")
+                return 1
+            variants = sum(len(family["variants"]) for family in manifest["families"])
+            total += variants
+            print(f"wrote {config.manifest_file(soc)}")
+            print(f"  families: {len(manifest['families'])}, variants: {variants}")
+            print(f"  report: {config.report_file(soc)}")
+            for family in report["families"]:
+                print(
+                    f"  [{family['size']:3d}] {family['name']} "
+                    f"(reference {family['reference'][:8]})"
+                )
+            for family in report["new_families"]:
+                print(
+                    f"  NEW [{family['size']:3d}] {family['name']} "
+                    f"(medoid {family['reference'][:8]})"
+                )
+            if report["moved"]:
+                print(f"  moved between families: {len(report['moved'])}")
         return 0
-    missing = verify_vendored(curated)
+    missing = []
+    for soc in socs:
+        missing.extend(verify_vendored(soc, load_curated(soc)))
     if missing:
         print(f"missing {len(missing)} curated DTBs:")
         for rel in missing[:20]:

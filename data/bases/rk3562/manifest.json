@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "bases": [
+    {
+      "id": "rk3562-bsp-5.10",
+      "soc": "rk3562",
+      "channel": "bsp",
+      "revision": "develop-5.10",
+      "source": "https://github.com/rockchip-linux/kernel",
+      "includes": [
+        "rk3562.dtsi",
+        "rk3562-linux.dtsi"
+      ],
+      "dtb": "rk3562-bsp-5.10.dtb"
+    },
+    {
+      "id": "rk3562-bsp-6.1",
+      "soc": "rk3562",
+      "channel": "bsp",
+      "revision": "develop-6.1",
+      "source": "https://github.com/rockchip-linux/kernel",
+      "includes": [
+        "rk3562.dtsi",
+        "rk3562-linux.dtsi"
+      ],
+      "dtb": "rk3562-bsp-6.1.dtb"
+    },
+    {
+      "id": "rk3562-bsp-6.6",
+      "soc": "rk3562",
+      "channel": "bsp",
+      "revision": "develop-6.6",
+      "source": "https://github.com/rockchip-linux/kernel",
+      "includes": [
+        "rk3562.dtsi",
+        "rk3562-linux.dtsi"
+      ],
+      "dtb": "rk3562-bsp-6.6.dtb"
+    },
+    {
+      "id": "rk3562-bsp-6.12",
+      "soc": "rk3562",
+      "channel": "bsp",
+      "revision": "develop-6.12",
+      "source": "https://github.com/rockchip-linux/kernel",
+      "includes": [
+        "rk3562.dtsi",
+        "rk3562-linux.dtsi"
+      ],
+      "dtb": "rk3562-bsp-6.12.dtb"
+    }
+  ]
+}

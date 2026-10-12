@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "bases": [
+    {
+      "id": "rk3566-bsp-4.19",
+      "soc": "rk3566",
+      "channel": "bsp",
+      "revision": "develop-4.19",
+      "source": "https://github.com/rockchip-linux/kernel",
+      "includes": [
+        "rk3566.dtsi",
+        "rk3568-linux.dtsi"
+      ],
+      "dtb": "rk3566-bsp-4.19.dtb"
+    },
+    {
+      "id": "rk3566-bsp-5.10",
+      "soc": "rk3566",
+      "channel": "bsp",
+      "revision": "develop-5.10",
+      "source": "https://github.com/rockchip-linux/kernel",
+      "includes": [
+        "rk3566.dtsi",
+        "rk3568-linux.dtsi"
+      ],
+      "dtb": "rk3566-bsp-5.10.dtb"
+    },
+    {
+      "id": "rk3566-bsp-6.1",
+      "soc": "rk3566",
+      "channel": "bsp",
+      "revision": "develop-6.1",
+      "source": "https://github.com/rockchip-linux/kernel",
+      "includes": [
+        "rk3566.dtsi",
+        "rk3568-linux.dtsi"
+      ],
+      "dtb": "rk3566-bsp-6.1.dtb"
+    },
+    {
+      "id": "rk3566-bsp-6.6",
+      "soc": "rk3566",
+      "channel": "bsp",
+      "revision": "develop-6.6",
+      "source": "https://github.com/rockchip-linux/kernel",
+      "includes": [
+        "rk3566.dtsi",
+        "rk3568-linux.dtsi"
+      ],
+      "dtb": "rk3566-bsp-6.6.dtb"
+    },
+    {
+      "id": "rk3566-bsp-6.12",
+      "soc": "rk3566",
+      "channel": "bsp",
+      "revision": "develop-6.12",
+      "source": "https://github.com/rockchip-linux/kernel",
+      "includes": [
+        "rk3566.dtsi",
+        "rk3568-linux.dtsi"
+      ],
+      "dtb": "rk3566-bsp-6.12.dtb"
+    }
+  ]
+}

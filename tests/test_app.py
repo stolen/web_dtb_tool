@@ -203,7 +203,7 @@ def test_readable_dts_json_reports_base(tmp_path, catalog):
 def test_diff_endpoint_returns_side_by_side_texts(tmp_path, catalog):
     client, store = make_client(tmp_path, catalog)
     md5 = store.md5_of(fixture_bytes("k36_st7703.dtb"))
-    response = client.get(f"/r/{md5}/diff.json?family=eeclone")
+    response = client.get(f"/r/{md5}/diff.json?family=rk3326:eeclone")
     assert response.status_code == 200
     payload = response.get_json()
     assert payload["left"]["path"]
@@ -216,7 +216,7 @@ def test_diff_endpoint_returns_side_by_side_texts(tmp_path, catalog):
 def test_diff_endpoint_uses_uploaded_name_from_query(tmp_path, catalog):
     client, store = make_client(tmp_path, catalog)
     md5 = store.md5_of(fixture_bytes("k36_st7703.dtb"))
-    response = client.get(f"/r/{md5}/diff.json?family=eeclone&name=my_device.dtb")
+    response = client.get(f"/r/{md5}/diff.json?family=rk3326:eeclone&name=my_device.dtb")
     assert response.status_code == 200
     assert response.get_json()["right"]["label"] == "my_device.dtb"
     store.close()
@@ -227,8 +227,8 @@ def test_result_page_offers_device_choice_and_reference_downloads(tmp_path, cata
     md5 = store.md5_of(fixture_bytes("k36_st7703.dtb"))
     body = client.get(f"/r/{md5}").get_data(as_text=True)
     assert 'class="diff-device"' in body
-    assert "/family/eeclone/dtb" in body
-    assert "/family/eeclone/dts" in body
+    assert "/family/rk3326:eeclone/dtb" in body
+    assert "/family/rk3326:eeclone/dts" in body
     store.close()
 
 
@@ -236,7 +236,7 @@ def test_diff_endpoint_honours_selected_device(tmp_path, catalog):
     client, store = make_client(tmp_path, catalog)
     md5 = store.md5_of(fixture_bytes("k36_st7703.dtb"))
     variant = "57ab952be0c0c6f13f9246ecf3a2aa5f"
-    response = client.get(f"/r/{md5}/diff.json?family=eeclone&device={variant}")
+    response = client.get(f"/r/{md5}/diff.json?family=rk3326:eeclone&device={variant}")
     assert response.status_code == 200
     payload = response.get_json()
     assert payload["left"]["path"] == f"{variant}__rf3536k4ka.dtb"
@@ -247,14 +247,14 @@ def test_diff_endpoint_honours_selected_device(tmp_path, catalog):
 def test_diff_endpoint_unknown_device_is_404(tmp_path, catalog):
     client, store = make_client(tmp_path, catalog)
     md5 = store.md5_of(fixture_bytes("k36_st7703.dtb"))
-    response = client.get(f"/r/{md5}/diff.json?family=eeclone&device=deadbeef")
+    response = client.get(f"/r/{md5}/diff.json?family=rk3326:eeclone&device=deadbeef")
     assert response.status_code == 404
     store.close()
 
 
 def test_family_reference_dtb_download(tmp_path, catalog):
     client, store = make_client(tmp_path, catalog)
-    response = client.get("/family/eeclone/dtb")
+    response = client.get("/family/rk3326:eeclone/dtb")
     assert response.status_code == 200
     assert "attachment" in response.headers.get("Content-Disposition", "")
     assert response.data[:4] == b"\xd0\x0d\xfe\xed"
@@ -263,7 +263,7 @@ def test_family_reference_dtb_download(tmp_path, catalog):
 
 def test_family_reference_dts_download(tmp_path, catalog):
     client, store = make_client(tmp_path, catalog)
-    response = client.get("/family/eeclone/dts")
+    response = client.get("/family/rk3326:eeclone/dts")
     assert response.status_code == 200
     assert "dts-v1" in response.get_data(as_text=True)
     assert "attachment" in response.headers.get("Content-Disposition", "")
@@ -273,7 +273,7 @@ def test_family_reference_dts_download(tmp_path, catalog):
 def test_family_download_unknown_family_and_device_are_404(tmp_path, catalog):
     client, store = make_client(tmp_path, catalog)
     assert client.get("/family/nope/dtb").status_code == 404
-    assert client.get("/family/eeclone/dtb?device=deadbeef").status_code == 404
+    assert client.get("/family/rk3326:eeclone/dtb?device=deadbeef").status_code == 404
     store.close()
 
 

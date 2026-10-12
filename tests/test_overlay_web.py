@@ -7,6 +7,7 @@ import re
 from conftest import FIXTURES, fixture_bytes
 
 import dtbid.app as app_module
+from dtbid import config
 from dtbid.app import create_app
 from dtbid.catalog import build_catalog
 from dtbid.store import Store
@@ -168,7 +169,9 @@ def test_label_route_requires_name(tmp_path, catalog):
 
 
 def _store_reference(store, family_id):
-    family = next(f for f in load_manifest() if f["id"] == family_id)
+    family = next(
+        f for f in load_manifest(config.manifest_file("rk3326")) if f["id"] == family_id
+    )
     with open(family["reference"], "rb") as handle:
         data = handle.read()
     store.store(data, f"{family_id}.dtb")

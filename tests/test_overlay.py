@@ -32,17 +32,17 @@ OVERLAY_DIR = os.path.join(FIXTURE_DIR, "overlay")
 PARITY_CASES = [
     (
         "eeclone_44a2d5ff",
-        "data/vendor_refs/vik36/44a2d5ff435eadee4df36f1a4417ad45__rk3326-evb-lp3-v12-linux.dtb",
+        "data/vendor_refs/rk3326/vik36/44a2d5ff435eadee4df36f1a4417ad45__rk3326-evb-lp3-v12-linux.dtb",
         {"base": [], "hpi": ["HPi"], "jpmm_lsi_rsi": ["JPmm", "LSi", "RSi"]},
     ),
     (
         "eeclone_5cb5429b",
-        "data/vendor_refs/vik36/5cb5429b5418aa71b730501786578d04__rk3326-evb-lp3-v12-linux.dtb",
+        "data/vendor_refs/rk3326/vik36/5cb5429b5418aa71b730501786578d04__rk3326-evb-lp3-v12-linux.dtb",
         {"base": [], "hpi": ["HPi"], "jpmm_lsi_rsi": ["JPmm", "LSi", "RSi"]},
     ),
     (
         "eeclone_7adcdce4",
-        "data/vendor_refs/lcdyk/7adcdce431dedc7f9665c2fff50decc2__rk3326-u8-linux.dtb",
+        "data/vendor_refs/rk3326/lcdyk/7adcdce431dedc7f9665c2fff50decc2__rk3326-u8-linux.dtb",
         {"base": [], "hpi": ["HPi"], "jpmm_lsi_rsi": ["JPmm", "LSi", "RSi"]},
     ),
 ]

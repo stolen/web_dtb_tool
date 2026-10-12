@@ -28,16 +28,16 @@ The system SHALL produce a readable DTS from a stored DTB that resolves device t
 - **THEN** the system reports that the readable tree is unavailable and does not fail the surrounding result
 
 ### Requirement: BSP generation classification
-The system SHALL classify each DTB against a registry of candidate reference
-bases, each identified by SoC and BSP generation. When the DTB's root SoC is
-identified, the system SHALL consider only candidate bases whose SoC matches,
-and SHALL select the highest-coverage candidate above a minimum threshold. When
-the SoC cannot be identified, the system SHALL consider all candidate bases.
-When no same-SoC candidate exists, the system SHALL fall back to considering all
-candidate bases. Every candidate base SHALL reflect the same source files a
-board of its BSP generation includes, so that content shared across a generation
-is accounted for consistently whether it lives in the SoC dtsi or in a shared
-SoC-linux dtsi.
+The system SHALL classify each DTB against reference bases organized per SoC
+under a per-SoC registry, each base identified by SoC and BSP generation. When
+the DTB's root SoC is identified, the system SHALL consider only bases in that
+SoC's registry, and SHALL select the highest-coverage candidate above a minimum
+threshold. When the SoC cannot be identified, the system SHALL consider the
+union of every SoC's bases. When no same-SoC candidate exists, the system SHALL
+fall back to considering all SoCs' bases. Every candidate base SHALL reflect the
+same source files a board of its BSP generation includes, so that content shared
+across a generation is accounted for consistently whether it lives in the SoC
+dtsi or in a shared SoC-linux dtsi.
 
 #### Scenario: Best candidate selected
 - **WHEN** a DTB matches a registered reference base above the threshold
@@ -61,7 +61,11 @@ SoC-linux dtsi.
 
 #### Scenario: Unknown SoC falls back to coverage
 - **WHEN** a DTB's root SoC cannot be identified
-- **THEN** the system selects the highest-coverage base across all SoCs
+- **THEN** the system selects the highest-coverage base across every SoC's registry
+
+#### Scenario: Base registry selected by SoC
+- **WHEN** a DTB's root SoC is identified
+- **THEN** the system loads only that SoC's base registry to select the base
 
 ### Requirement: Base selection evidence
 When a readable tree is produced against a selected base, the system SHALL record
@@ -106,3 +110,21 @@ registry so repeated requests produce identical output.
 #### Scenario: Repeat render is identical
 - **WHEN** the same stored DTB is rendered twice against an unchanged registry
 - **THEN** the two readable trees are byte-identical
+
+### Requirement: rk3562 base coverage
+The system SHALL register reference bases for the rk3562 BSP generations that
+ship rk3562 device trees, so that an rk3562 upload is classified against a base
+of its own SoC. A BSP branch that ships no rk3562 device trees SHALL have no
+rk3562 base registered.
+
+#### Scenario: rk3562 device base-stripped
+- **WHEN** an rk3562 DTB matches a registered rk3562 base above the threshold
+- **THEN** the readable tree is emitted with that base's `#include` directives
+
+#### Scenario: rk3562 generation selected
+- **WHEN** an rk3562 DTB is rendered
+- **THEN** the selected base is one of the registered rk3562 BSP generations
+
+#### Scenario: Branch without rk3562 trees has no base
+- **WHEN** a BSP branch ships no rk3562 device trees
+- **THEN** no rk3562 base is registered for that branch

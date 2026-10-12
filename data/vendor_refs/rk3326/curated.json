@@ -1,6 +1,5 @@
 {
   "version": 3,
-  "soc": "rk3326",
   "sources": {
     "lcdyk": {
       "repo": "lcdyk0517/lcdyk0517.github.io",
@@ -19,6 +18,12 @@
       "branch": "main",
       "url": "https://github.com/AeolusUX/R36S-DTB",
       "subdir": "."
+    },
+    "local": {
+      "repo": "local",
+      "branch": "local",
+      "url": "",
+      "subdir": "user_dtbs"
     }
   },
   "dtbs": [
@@ -71,7 +76,7 @@
         "MyMini",
         "MyMini Stock",
         "XiFan HandHelds -> XiFan MYMINI",
-        "稀范科技 -> 稀范科技 MYMINI"
+        "\u7a00\u8303\u79d1\u6280 -> \u7a00\u8303\u79d1\u6280 MYMINI"
       ],
       "family": "eeclone"
     },
@@ -84,7 +89,7 @@
         "R36S EE-Clone",
         "R36S EE-Clone Stock (P4) [E93995-2022] (2025)",
         "Clone R36s -> Clone Type 1 Panel 2",
-        "R36S克隆 -> R36S克隆 种类3屏幕1"
+        "R36S\u514b\u9686 -> R36S\u514b\u9686 \u79cd\u7c7b3\u5c4f\u5e551"
       ],
       "family": "eeclone"
     },
@@ -108,7 +113,7 @@
         "RX6H",
         "RX6H Stock V2",
         "Other -> GameConsole RX6H",
-        "其他 -> Game Console RX6H"
+        "\u5176\u4ed6 -> Game Console RX6H"
       ],
       "family": "eeclone"
     },
@@ -121,7 +126,7 @@
         "MyMini",
         "MyMini Stock",
         "XiFan HandHelds -> XiFan MYMINI",
-        "稀范科技 -> 稀范科技 MYMINI"
+        "\u7a00\u8303\u79d1\u6280 -> \u7a00\u8303\u79d1\u6280 MYMINI"
       ],
       "family": "eeclone"
     },
@@ -195,7 +200,7 @@
         "R36 Pro",
         "R36 Pro Stock",
         "XiFan HandHelds -> XiFan R36Pro",
-        "稀范科技 -> 稀范科技 R36Pro"
+        "\u7a00\u8303\u79d1\u6280 -> \u7a00\u8303\u79d1\u6280 R36Pro"
       ],
       "family": "eeclone"
     },
@@ -285,7 +290,7 @@
         "MyMini",
         "MyMini Gamely-Code Ver",
         "XiFan HandHelds -> XiFan MYMINI",
-        "稀范科技 -> 稀范科技 MYMINI"
+        "\u7a00\u8303\u79d1\u6280 -> \u7a00\u8303\u79d1\u6280 MYMINI"
       ],
       "family": "eeclone"
     },
@@ -329,7 +334,7 @@
         "R36 Max",
         "R36 Max Gamely-Code Ver",
         "XiFan HandHelds -> XiFan R36MAX Type1",
-        "稀范科技 -> 稀范科技 R36MAX"
+        "\u7a00\u8303\u79d1\u6280 -> \u7a00\u8303\u79d1\u6280 R36MAX"
       ],
       "family": "eeclone"
     },
@@ -467,7 +472,7 @@
         "XGB36",
         "XGB36 Stock",
         "Other -> GameConsole XGB36",
-        "其他 -> Game Console XGB36"
+        "\u5176\u4ed6 -> Game Console XGB36"
       ],
       "family": "xifan"
     },
@@ -574,7 +579,7 @@
         "R36 Ultra",
         "R36 Ultra Stock",
         "UDT -> UDT R36Ultra",
-        "其他 -> Game Console R36Ultra"
+        "\u5176\u4ed6 -> Game Console R36Ultra"
       ],
       "family": "r36ultra"
     },
@@ -648,7 +653,7 @@
         "R36 Pro",
         "R36 Pro Gamely-Code Ver",
         "XiFan HandHelds -> XiFan R36Pro",
-        "稀范科技 -> 稀范科技 R36Pro"
+        "\u7a00\u8303\u79d1\u6280 -> \u7a00\u8303\u79d1\u6280 R36Pro"
       ],
       "family": "eeclone"
     },
@@ -755,7 +760,7 @@
         "R36 Max",
         "R36 Max Stock",
         "XiFan HandHelds -> XiFan R36MAX Type1",
-        "稀范科技 -> 稀范科技 R36MAX"
+        "\u7a00\u8303\u79d1\u6280 -> \u7a00\u8303\u79d1\u6280 R36MAX"
       ],
       "family": "eeclone"
     },
@@ -885,7 +890,7 @@
         "XF35H",
         "XF35H Stock",
         "XiFan HandHelds -> XiFan XF35H",
-        "稀范科技 -> 稀范科技 XF35H"
+        "\u7a00\u8303\u79d1\u6280 -> \u7a00\u8303\u79d1\u6280 XF35H"
       ],
       "family": "xifan"
     },
@@ -919,6 +924,16 @@
         "D28S Refresh Rate Fix"
       ],
       "family": "eeclone"
+    },
+    {
+      "md5": "a1f6726bb59fcd0d1960e7f506520304",
+      "name": "CB-408",
+      "source": "local",
+      "source_path": "user_dtbs/cb-408.dtb",
+      "aliases": [
+        "CB-408"
+      ],
+      "family": "cb408"
     },
     {
       "md5": "a3d55922b4ccce3e2b23c57cefdd9ba7",
@@ -1038,7 +1053,7 @@
         "Other -> GameConsole HG36(HG3506)",
         "R36S EE-Clone",
         "R36S EE-Clone Stock (P1) [E93995] (2025)",
-        "其他 -> Game Console HG36(HG3506)"
+        "\u5176\u4ed6 -> Game Console HG36(HG3506)"
       ],
       "family": "eeclone"
     },
@@ -1159,8 +1174,8 @@
         "U8 Stock",
         "Other -> GameConsole U8 Panel 1",
         "Other -> GameConsole U8 Panel 2",
-        "其他 -> Game Console U8",
-        "其他 -> Game Console U8 V2"
+        "\u5176\u4ed6 -> Game Console U8",
+        "\u5176\u4ed6 -> Game Console U8 V2"
       ],
       "family": "xifan"
     },
@@ -1183,6 +1198,16 @@
         "R36S Original Panel1"
       ],
       "family": "r36s"
+    },
+    {
+      "md5": "e933d8d50b667bb7ef3355f7add42bca",
+      "name": "Anbernic RG503",
+      "source": "local",
+      "source_path": "user_dtbs/rk3566-rg503-4.19.172.dtb",
+      "aliases": [
+        "Anbernic RG503"
+      ],
+      "family": "rg503"
     },
     {
       "md5": "ec92c33f55913a9681f1abc4210b8926",
@@ -1265,7 +1290,7 @@
         "XF40H",
         "XF40H Stock",
         "XiFan HandHelds -> XiFan XF40H",
-        "稀范科技 -> 稀范科技 XF40H"
+        "\u7a00\u8303\u79d1\u6280 -> \u7a00\u8303\u79d1\u6280 XF40H"
       ],
       "family": "xifan"
     },

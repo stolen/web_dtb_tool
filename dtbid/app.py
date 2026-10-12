@@ -16,8 +16,8 @@ from flask import (
     url_for,
 )
 
-from . import config, knowledge, overlay, results
-from .catalog import build_catalog, load_catalog
+from . import config, kb, knowledge, overlay, results
+from .catalog import build_catalog
 from .dtsformat import highlight_dts
 from .fingerprint import InvalidDtb
 from .matching import identify, neighbors
@@ -25,23 +25,30 @@ from .pretty import read_dts, read_meta, render_dts
 from .signatures import cached_build_key
 from .store import Store, UploadTooLarge
 from .treecompare import canonical_tokens, parse_tree
-from .vendorrefs import VendorRefError, family_devices, load_manifest, resolve_device
+from .vendorrefs import VendorRefError, family_devices, resolve_device
 
 _SESSION_COOKIE = "dtbid_session"
 _SESSION_RE = re.compile(r"^[0-9a-f]{32}$")
 
 
-def _catalog():
+def _load_catalogs():
+    """Every SoC's generated catalog, falling back to a fresh rk3326 build."""
     try:
-        return load_catalog()
-    except (FileNotFoundError, ValueError):
-        return build_catalog()
+        catalogs = kb.all_catalogs()
+    except (OSError, ValueError):
+        catalogs = {}
+    if not catalogs:
+        try:
+            catalogs = {"rk3326": build_catalog("rk3326")}
+        except (OSError, ValueError):
+            catalogs = {}
+    return catalogs
 
 
 def _manifest_families():
     try:
-        return {family["id"]: family for family in load_manifest()}
-    except VendorRefError:
+        return {family["key"]: family for family in kb.all_families()}
+    except (OSError, ValueError, VendorRefError):
         return {}
 
 
@@ -77,7 +84,7 @@ def _relative_url(endpoint, **values):
     return _relative_to_page(target)
 
 
-def create_app(store=None, catalog=None, results_dir=None):
+def create_app(store=None, catalog=None, catalogs=None, results_dir=None):
     app = Flask(
         __name__,
         template_folder=os.path.join(config.ROOT, "templates"),
@@ -86,15 +93,35 @@ def create_app(store=None, catalog=None, results_dir=None):
     app.config["MAX_CONTENT_LENGTH"] = config.MAX_UPLOAD_BYTES
     app.add_template_global(_relative_url, "url_for")
     app.store = store or Store()
-    app.catalog = catalog or _catalog()
+    if catalogs is not None:
+        app.catalogs = dict(catalogs)
+    elif catalog is not None:
+        app.catalogs = {catalog.get("soc") or "rk3326": catalog}
+    else:
+        app.catalogs = _load_catalogs()
+    app.catalog = catalog if catalog is not None else kb.merge_catalogs(app.catalogs)
     app.results_dir = results_dir or config.RESULTS_DIR
     result_cache = results.ResultCache(app.results_dir)
 
-    def _live_neighbors(query_features):
+    def _query_soc(entry):
+        return ((entry.get("fingerprint") or {}).get("root") or {}).get("soc")
+
+    def _query_families(soc):
+        if soc and soc in app.catalogs:
+            try:
+                return kb.families(soc)
+            except (OSError, ValueError, VendorRefError):
+                return []
+        try:
+            return kb.all_families()
+        except (OSError, ValueError, VendorRefError):
+            return []
+
+    def _live_neighbors(query_features, catalog):
         """Recompute the store-dependent neighbor set and enrich stored names."""
         ranked = neighbors(
             query_features,
-            app.catalog,
+            catalog,
             corpus_index=app.store.feature_index(),
             top_n=5,
         )
@@ -111,11 +138,10 @@ def create_app(store=None, catalog=None, results_dir=None):
         data = app.store.load(md5)
         if data is None:
             return None
-        try:
-            families = load_manifest()
-        except VendorRefError:
-            families = []
-        key = results.result_key(md5, app.catalog, cached_build_key(families))
+        soc = _query_soc(entry)
+        catalog = app.catalogs.get(soc) or app.catalog
+        families = _query_families(soc)
+        key = results.result_key(md5, catalog, cached_build_key(families))
         store_revision = app.store.count()
 
         record = result_cache.load(md5, key)
@@ -123,7 +149,7 @@ def create_app(store=None, catalog=None, results_dir=None):
             result = record["result"]
             if record.get("store_revision") != store_revision:
                 result["neighbors"] = _live_neighbors(
-                    set(record.get("query_features") or [])
+                    set(record.get("query_features") or []), catalog
                 )
                 record["store_revision"] = store_revision
                 result_cache.save(md5, key, record)
@@ -133,17 +159,17 @@ def create_app(store=None, catalog=None, results_dir=None):
         result = identify(
             query_tree,
             entry["fingerprint"],
-            app.catalog,
+            catalog,
             families=families,
             top_n=5,
         )
         # Offer each ranked family's reference and variant DTBs for diffing.
-        family_map = {family["id"]: family for family in families}
+        family_map = {family["key"]: family for family in families}
         for item in result["families"]:
-            family = family_map.get(item["id"])
+            family = family_map.get(item.get("key"))
             item["devices"] = family_devices(family) if family else []
         query_features = canonical_tokens(query_tree)
-        result["neighbors"] = _live_neighbors(set(query_features))
+        result["neighbors"] = _live_neighbors(set(query_features), catalog)
         result_cache.save(
             md5,
             key,
@@ -162,7 +188,11 @@ def create_app(store=None, catalog=None, results_dir=None):
         return ((built[1].get("family") or {}).get("id")) or "-"
 
     def _known(md5):
-        return knowledge.is_known(md5, catalog=app.catalog)
+        try:
+            families = kb.all_families()
+        except (OSError, ValueError, VendorRefError):
+            families = []
+        return knowledge.is_known(md5, catalog=app.catalog, families=families)
 
     def _overlay_context(md5, result):
         family_id = (result.get("family") or {}).get("id")
@@ -441,7 +471,8 @@ def create_app(store=None, catalog=None, results_dir=None):
 def main():
     from . import signatures
 
-    signatures.load_or_build()
+    for soc in kb.knowledge_socs():
+        signatures.load_or_build(kb.families(soc))
     app = create_app()
     app.run(host="0.0.0.0", port=8000, debug=False)
 

@@ -9,7 +9,6 @@ import os
 import re
 
 from . import config
-from .bases import load_registry
 from .dtbtree import PHANDLE_PROPS, coverage, parse_tree
 
 _BASE_CACHE = {}
@@ -35,8 +34,14 @@ def query_soc(tree):
 
 
 def load_base_trees(registry=None):
-    """Return ``[(entry, tree), ...]``, parsing each base DTB at most once."""
-    registry = registry if registry is not None else load_registry()
+    """Return ``[(entry, tree), ...]``, parsing each base DTB at most once.
+
+    With no explicit registry, every SoC's bases are considered.
+    """
+    if registry is None:
+        from . import kb
+
+        registry = kb.all_base_registries()
     loaded = []
     for entry in registry:
         path = entry["dtb"]
@@ -58,7 +63,10 @@ def load_base_trees(registry=None):
 def registry_revision(registry=None):
     """A stable fingerprint of the registry contents, for cache keys."""
     try:
-        registry = registry if registry is not None else load_registry()
+        if registry is None:
+            from . import kb
+
+            registry = kb.all_base_registries()
     except (OSError, ValueError):
         return ""
     digest = hashlib.md5()
@@ -86,12 +94,22 @@ def select_base(query, registry=None, floor=None, soc=None):
     why the base was chosen.
     """
     floor = config.BASE_MATCH_FLOOR if floor is None else floor
+    if soc is None:
+        soc = query_soc(query)
+    if registry is None:
+        from . import kb
+
+        scoped = []
+        if soc is not None:
+            try:
+                scoped = kb.base_registry(soc)
+            except (OSError, ValueError):
+                scoped = []
+        registry = scoped or kb.all_base_registries()
     try:
         loaded = load_base_trees(registry)
     except (OSError, ValueError):
         return None
-    if soc is None:
-        soc = query_soc(query)
     candidates = [
         (entry, tree)
         for entry, tree in loaded

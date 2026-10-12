@@ -84,9 +84,8 @@ def _parse_family(entry, base_dir):
     }
 
 
-def load_manifest(path=None):
-    """Load and validate the vendor reference manifest."""
-    path = path or config.VENDOR_REFS_MANIFEST
+def load_manifest(path):
+    """Load and validate the vendor reference manifest at ``path``."""
     try:
         with open(path, encoding="utf-8") as handle:
             data = json.load(handle)

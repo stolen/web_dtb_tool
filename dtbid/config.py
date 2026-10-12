@@ -25,19 +25,60 @@ MAINLINE_DTS_DIR = _path(
     os.path.join(ROOT, "rocknix-devices", "RK3326", "linux", "dts", "rockchip"),
 )
 
-# Generated catalog and reference data.
+# Generated catalog and reference data, organized per SoC.
 DATA_DIR = _path("DTBID_DATA", os.path.join(ROOT, "data"))
-MAINLINE_PROFILES_FILE = os.path.join(DATA_DIR, "mainline_profiles.yaml")
-CATALOG_FILE = os.path.join(DATA_DIR, "catalog.json")
-BASES_DIR = _path("DTBID_BASES", os.path.join(DATA_DIR, "bases"))
-BASES_MANIFEST = os.path.join(BASES_DIR, "manifest.json")
 VENDOR_REFS_DIR = _path("DTBID_VENDOR_REFS", os.path.join(DATA_DIR, "vendor_refs"))
-VENDOR_REFS_MANIFEST = os.path.join(VENDOR_REFS_DIR, "manifest.json")
-FAMILIES_FILE = os.path.join(VENDOR_REFS_DIR, "families.yaml")
-VENDOR_REFS_REPORT = os.path.join(VENDOR_REFS_DIR, "construction_report.json")
+PROFILES_DIR = _path("DTBID_PROFILES", os.path.join(DATA_DIR, "profiles"))
+CATALOGS_DIR = _path("DTBID_CATALOGS", os.path.join(DATA_DIR, "catalogs"))
+BASES_DIR = _path("DTBID_BASES", os.path.join(DATA_DIR, "bases"))
 OVERLAY_DEFAULTS_FILE = _path(
     "DTBID_OVERLAY_DEFAULTS", os.path.join(DATA_DIR, "overlay_defaults.yaml")
 )
+
+
+def vendor_refs_dir(soc):
+    """Per-SoC curated knowledge directory."""
+    return os.path.join(VENDOR_REFS_DIR, soc)
+
+
+def curated_file(soc):
+    """Per-SoC curated inventory file."""
+    return os.path.join(vendor_refs_dir(soc), "curated.json")
+
+
+def families_file(soc):
+    """Per-SoC family seed file."""
+    return os.path.join(vendor_refs_dir(soc), "families.yaml")
+
+
+def manifest_file(soc):
+    """Per-SoC generated reference manifest."""
+    return os.path.join(vendor_refs_dir(soc), "manifest.json")
+
+
+def report_file(soc):
+    """Per-SoC construction report."""
+    return os.path.join(vendor_refs_dir(soc), "construction_report.json")
+
+
+def profiles_file(soc):
+    """Per-SoC mainline profile file."""
+    return os.path.join(PROFILES_DIR, f"{soc}.yaml")
+
+
+def catalog_file(soc):
+    """Per-SoC generated catalog."""
+    return os.path.join(CATALOGS_DIR, f"{soc}.json")
+
+
+def bases_dir(soc):
+    """Per-SoC reference-base directory."""
+    return os.path.join(BASES_DIR, soc)
+
+
+def bases_manifest(soc):
+    """Per-SoC reference-base manifest."""
+    return os.path.join(bases_dir(soc), "manifest.json")
 
 # Runtime storage (uploads, fingerprints, rendered dts, index).
 VAR_DIR = _path("DTBID_VAR", os.path.join(ROOT, "var"))
@@ -49,8 +90,13 @@ LABELS_DIR = _path("DTBID_LABELS", os.path.join(VAR_DIR, "labels"))
 # Generated overlay cache, keyed by md5 plus normalized options.
 OVERLAY_CACHE_DIR = _path("DTBID_OVERLAY_CACHE", os.path.join(VAR_DIR, "overlays"))
 # Persisted compact vendor-variant signatures (reference feature sets plus a
-# feature delta per variant), reused across restarts.
-SIGNATURES_FILE = _path("DTBID_SIGNATURES", os.path.join(VAR_DIR, "signatures.sqlite3"))
+# feature delta per variant), reused across restarts. One artifact per SoC.
+SIGNATURES_DIR = _path("DTBID_SIGNATURES", os.path.join(VAR_DIR, "signatures"))
+
+
+def signatures_file(soc):
+    """Per-SoC persisted signature artifact."""
+    return os.path.join(SIGNATURES_DIR, f"{soc}.sqlite3")
 
 # Bump when the canonical feature-set / identity / deviation logic changes, so a
 # persisted signature artifact built by older code is rebuilt.

@@ -18,7 +18,7 @@ from . import config
 from .fingerprint import InvalidDtb
 from .store import UploadTooLarge
 from .treecompare import canonical_tokens, feature_similarity
-from .vendorrefs import family_trees, load_manifest
+from .vendorrefs import family_trees
 
 __all__ = [
     "clean_filename",
@@ -137,74 +137,91 @@ def _suggested_names(members, labels, store):
 
 def suggest_families(
     store,
-    manifest=None,
-    catalog=None,
+    families_by_soc=None,
+    catalogs=None,
     coverage_floor=0.85,
     cluster_threshold=0.90,
     min_size=2,
     limit=600,
 ):
-    """Cluster community DTBs not covered by a curated family.
+    """Cluster community DTBs not covered by any curated family, per SoC.
 
-    Returns a report dict.  A DTB is *covered* when its feature set is at least
-    ``coverage_floor`` similar to some curated family reference.  Uncovered DTBs
-    are clustered at ``cluster_threshold``; clusters of at least ``min_size``
-    members are proposed as new families with suggested names.
+    ``families_by_soc`` maps each SoC to its curated families and ``catalogs``
+    maps each SoC to its catalog.  A stored DTB is matched against the families
+    of its own SoC; a DTB whose SoC has no families is matched against every
+    SoC's families.  A DTB is *covered* when its feature set is at least
+    ``coverage_floor`` similar to a family reference; uncovered DTBs are
+    clustered per SoC at ``cluster_threshold`` and clusters of at least
+    ``min_size`` members are proposed as new families with suggested names.
     """
-    families = manifest if manifest is not None else load_manifest()
-    labels = (catalog or {}).get("community_labels") or {}
-    reference_sets = _reference_token_sets(families)
-    fingerprints = store.all_fingerprints()
-    soc = (catalog or {}).get("soc", "rk3326")
+    families_by_soc = families_by_soc or {}
+    catalogs = catalogs or {}
+    all_families = [family for families in families_by_soc.values() for family in families]
+    labels_by_soc = {
+        soc: (catalog.get("community_labels") or {}) for soc, catalog in catalogs.items()
+    }
+    reference_cache = {}
 
+    def _references(soc):
+        if soc not in reference_cache:
+            families = families_by_soc.get(soc) if soc else all_families
+            reference_cache[soc] = _reference_token_sets(families)
+        return reference_cache[soc]
+
+    fingerprints = store.all_fingerprints()
     covered = 0
-    skipped_soc = 0
     uncovered = []
     for md5, features in store.all_feature_sets().items():
         stored_soc = ((fingerprints.get(md5) or {}).get("root") or {}).get("soc")
-        if stored_soc and stored_soc != soc:
-            skipped_soc += 1
-            continue
+        soc = stored_soc if stored_soc in families_by_soc else None
         best_score = 0.0
         best_id = None
-        for family, reference in reference_sets:
+        for family, reference in _references(soc):
             score = feature_similarity(features, reference)
             if score > best_score:
                 best_score, best_id = score, family["id"]
         if best_score >= coverage_floor:
             covered += 1
         else:
-            uncovered.append((md5, features, best_score, best_id))
+            uncovered.append((md5, features, best_score, best_id, soc))
     uncovered.sort(key=lambda item: (-item[2], item[0]))
     considered = uncovered[:limit]
 
-    clusters = _cluster([(md5, tokens) for md5, tokens, _, _ in considered], cluster_threshold)
+    grouped = defaultdict(list)
+    for item in considered:
+        grouped[item[4]].append(item)
+
     proposals = []
-    for members in clusters:
-        if len(members) < min_size:
-            continue
-        member_set = set(members)
-        labelled = Counter()
-        for md5, _, _, nearest in considered:
-            if md5 in member_set and nearest:
-                labelled[nearest] += 1
-        medoid = min(members)
-        proposals.append(
-            {
-                "size": len(members),
-                "medoid_md5": medoid,
-                "suggested_names": _suggested_names(members, labels, store),
-                "nearest_family": labelled.most_common(1)[0][0] if labelled else None,
-                "members": sorted(members),
-            }
+    for soc, items in grouped.items():
+        labels = labels_by_soc.get(soc) or {}
+        clusters = _cluster(
+            [(md5, tokens) for md5, tokens, _, _, _ in items], cluster_threshold
         )
+        for members in clusters:
+            if len(members) < min_size:
+                continue
+            member_set = set(members)
+            labelled = Counter()
+            for md5, _, _, nearest, _ in items:
+                if md5 in member_set and nearest:
+                    labelled[nearest] += 1
+            medoid = min(members)
+            proposals.append(
+                {
+                    "soc": soc,
+                    "size": len(members),
+                    "medoid_md5": medoid,
+                    "suggested_names": _suggested_names(members, labels, store),
+                    "nearest_family": labelled.most_common(1)[0][0] if labelled else None,
+                    "members": sorted(members),
+                }
+            )
     proposals.sort(key=lambda p: (-p["size"], p["medoid_md5"]))
     return {
         "coverage_floor": coverage_floor,
         "cluster_threshold": cluster_threshold,
-        "soc": soc,
+        "socs": sorted(families_by_soc),
         "stored": store.count(),
-        "skipped_soc": skipped_soc,
         "covered": covered,
         "uncovered": len(uncovered),
         "considered": len(considered),
@@ -234,7 +251,7 @@ def main(argv=None):
     sug.add_argument("--limit", type=int, default=600)
     args = parser.parse_args(argv)
 
-    from .catalog import load_catalog
+    from . import kb
     from .store import Store
 
     store = Store()
@@ -248,13 +265,13 @@ def main(argv=None):
             print(f"  - {filename}: {reason}")
         return 0
 
-    try:
-        catalog = load_catalog()
-    except (FileNotFoundError, ValueError):
-        catalog = None
+    socs = kb.knowledge_socs()
+    families_by_soc = {soc: kb.families(soc) for soc in socs}
+    catalogs = {soc: kb.catalog(soc) for soc in socs}
     report = suggest_families(
         store,
-        catalog=catalog,
+        families_by_soc=families_by_soc,
+        catalogs=catalogs,
         coverage_floor=args.coverage_floor,
         cluster_threshold=args.cluster_threshold,
         min_size=args.min_size,

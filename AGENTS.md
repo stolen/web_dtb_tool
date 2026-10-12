@@ -71,8 +71,8 @@ checks. Tests that need the bootstrapped corpus (`tests/test_e2e.py`) skip when
   `__symbols__` / `__fixups__` / `__local_fixups__` node form. A base DTB
   round-trips byte-identically; a dtc-compiled overlay DTB round-trips through
   `to_dts`/`to_dtb` and recompiles with `dtc -@`.
-- Reference bases live in `data/bases/` (`manifest.json` + a compiled `.dtb`
-  per BSP generation). They are committed; regenerate with
+- Reference bases live per SoC in `data/bases/<soc>/` (`manifest.json` + a
+  compiled `.dtb` per BSP generation). They are committed; regenerate with
   `python -m dtbid.build_bases` only when the bases need to change.
 - rockchip-linux BSP kernel sources are checked out under the gitignored
   `kernel/` directory as shallow single-branch clones, one tree per BSP branch
@@ -87,9 +87,17 @@ checks. Tests that need the bootstrapped corpus (`tests/test_e2e.py`) skip when
   4.19/5.10 and `rk356x.dtsi` on 6.x), so every rk3566/rk3568 row declares a
   `vdd_logic` stub label. `develop-4.19`'s `rk3568-linux.dtsi` is board-coupled
   (board labels plus dt-bindings macros), so its rk356x base includes only the
-  SoC dtsi; the other branches also include `rk3568-linux.dtsi`.
-- Runtime storage (`var/`) and `.venv/` are gitignored. `data/catalog.json` is
-  generated (by bootstrap) and is not ignored.
+  SoC dtsi; the other branches also include `rk3568-linux.dtsi`. rk3562 ships in
+  `develop-5.10`/`6.1`/`6.6`/`6.12` (absent from `4.19`/`4.4`); its SoC dtsi is
+  self-contained (`rk3562.dtsi` + `rk3562-linux.dtsi`, no stub labels).
+- Runtime storage (`var/`) and `.venv/` are gitignored. `data/catalogs/<soc>.json`
+  is generated (by bootstrap) and is not ignored.
+- Knowledge is organized per SoC: `data/vendor_refs/<soc>/` (curated inventory,
+  family seeds, generated manifest), `data/profiles/<soc>.yaml`, and
+  `data/catalogs/<soc>.json`, alongside `data/bases/<soc>/`. `dtbid/kb.py`
+  resolves a SoC to its artifacts and exposes the union across SoCs for an
+  unknown-SoC query. Family identity is namespaced `<soc>:<family-id>`; the
+  SoC set is discovered per concern (rk3566/rk3568 have bases but no families).
 
 ## Layout
 
@@ -104,8 +112,9 @@ dtbid/            service package
   vendorrefs.py   manifest loader (families, named variants, targets)
   treecompare.py  canonical feature/deviation sets + similarity kernel
   vendor_cluster.py  offline clustering that proposes families
-  catalog.py      curated manifest + mainline profiles + labels -> catalog.json
-  signatures.py   compact per-variant signatures + var/signatures.sqlite3 artifact
+  catalog.py      per-SoC curated manifest + profiles + labels -> catalog
+  signatures.py   compact per-variant signatures + var/signatures/<soc>.sqlite3
+  kb.py           SoC -> knowledge/profiles/catalog/bases resolution + cache
   matching.py     family -> deviation -> precise similarity, evidence, confidence
   results.py      persistent, restart-proof identification result cache
   overlay.py      Rocknix .dtbo overlay generation (ported from overlay_server)
@@ -120,9 +129,9 @@ dtbid/            service package
   pretty.py       readable DTS (base-stripped or flat)
   app.py          Flask app (create_app factory)
   bootstrap.py    corpus import + catalog build + new-family report
-data/             vendor_refs/ (curated.json + manifest + vendored DTBs),
-                  mainline_profiles.yaml, overlay_defaults.yaml, catalog.json,
-                  bases/
+data/             vendor_refs/<soc>/ (curated.json + families.yaml + manifest +
+                  vendored DTBs), profiles/<soc>.yaml, catalogs/<soc>.json,
+                  overlay_defaults.yaml, bases/<soc>/
 templates/ static/ web UI
 tests/            pytest suite + DTB fixtures
 var/              runtime storage (gitignored)
@@ -142,8 +151,9 @@ var/              runtime storage (gitignored)
   joypad topology, and audio.
 - Reference bases are per `(SoC, BSP branch)`; the registry covers rk3326
   (`develop-4.4` with `/amba`, `hevc_service`; `4.19`; `5.10` with `/bus`;
-  `6.1`; `6.6`; `6.12`) and rk3566/rk3568 (`4.19`, `5.10`, `6.1`, `6.6`,
-  `6.12`). Selection is by canonical node/property coverage, restricted to
+  `6.1`; `6.6`; `6.12`), rk3566/rk3568 (`4.19`, `5.10`, `6.1`, `6.6`, `6.12`),
+  and rk3562 (`5.10`, `6.1`, `6.6`, `6.12`). Selection is by canonical
+  node/property coverage, restricted to
   bases whose `soc` matches the query's root SoC (falling back to the whole
   registry when the SoC is unknown or no same-SoC base exists); below
   `config.BASE_MATCH_FLOOR` the DTS renders flat without an `#include`. Base ids
@@ -162,16 +172,23 @@ var/              runtime storage (gitignored)
 - Panel controller and joypad driver names differ between vendor BSP trees and
   mainline. `fingerprint.py` normalizes joypad driver names into families
   (`singleadc`, `odroidgo2`, `xu10`, `legacy-rocknix`, `play-joystick`).
-- The curated knowledge base has two committed inputs: `data/vendor_refs/families.yaml`
-  (source of truth for family names and references — each entry names a family
-  and lists one or more reference DTB md5s, the first being canonical) and
-  `data/vendor_refs/curated.json` (flat inventory of the vendored DTBs built from
-  `AeolusUX/R36S-DTB`, `Vi-K36/EE-Clones-DTB`, and `lcdyk0517/lcdyk0517.github.io`).
-  DTBs are vendored under `data/vendor_refs/<source>/`. `dtbid.curated build`
+- The curated knowledge base is organized per SoC under `data/vendor_refs/<soc>/`
+  with two committed inputs: `families.yaml` (source of truth for family names
+  and references — each entry names a family and lists one or more reference DTB
+  md5s, the first being canonical) and `curated.json` (flat inventory of the
+  vendored DTBs built from `AeolusUX/R36S-DTB`, `Vi-K36/EE-Clones-DTB`, and
+  `lcdyk0517/lcdyk0517.github.io`, plus a `local` source for hand-curated DTBs
+  with no upstream). DTBs are vendored under
+  `data/vendor_refs/<soc>/<source>/`. `dtbid.curated build`
   (via `dtbid/families.py`) assigns each inventory DTB to the declared family
   whose nearest reference it is and clusters the rest into new families, writing
-  `manifest.json` plus `construction_report.json`. `user_dtbs/` only seeds the
-  community store, never the family catalog.
+  the SoC's `manifest.json` plus `construction_report.json`. `user_dtbs/` only
+  seeds the community store, never the family catalog; a family may be seeded
+  from a tray DTB only after it is vendored under
+  `data/vendor_refs/<soc>/local/` and recorded in that SoC's `curated.json`.
+  The rk3562 catalog seeds one such locally sourced family, `rg52mini`
+  ("RG52 mini"), from two vendored RG52 Mini corpus DTBs (the rotated sibling is
+  a variant); it declares no `mainline_target`.
 - Families are board-level: panel, audio, and battery features are ignored;
   regulator presence is ignored and only bucketed voltage values survive;
   button/joystick, storage, and wireless features are down-weighted
@@ -189,11 +206,12 @@ var/              runtime storage (gitignored)
   `feature_set ^ reference` delta and an `identity ^ reference_identity` delta
   per variant. A variant's identity, deviation, and evidence are reconstructed as
   `reference ^ delta`, so no parsed vendor tree is retained and identity is not
-  re-derived per request. Signatures persist in `var/signatures.sqlite3` and are
-  reused across restarts. Invalidation is all-or-nothing: the build key is
-  `SIGNATURES_VERSION` + md5 of `manifest.json`, `rk.yaml`, and every referenced
-  DTB. Bump `SIGNATURES_VERSION` when the feature-set/identity/deviation logic
-  changes.
+  re-derived per request. Signatures persist per SoC in
+  `var/signatures/<soc>.sqlite3` and are reused across restarts, so one SoC can
+  rebuild without touching another. Invalidation is all-or-nothing per SoC: the
+  build key is `SIGNATURES_VERSION` + md5 of that SoC's `manifest.json`,
+  `rk.yaml`, and every referenced DTB. Bump `SIGNATURES_VERSION` when the
+  feature-set/identity/deviation logic changes.
 - Identification results are persisted per content identity under `var/results/`
   (`dtbid/results.py`), so a repeated view is a file read and survives restarts
   and deploys. The store-invariant identity (family, ranking, evidence,
@@ -220,12 +238,12 @@ var/              runtime storage (gitignored)
   is named by the user (`POST /r/<md5>/label`), which writes a feedback-format
   report under `var/labels/` (`config.LABELS_DIR`).
   Every generation leaves a structured `dtbo session=... md5=... opts=...` log line.
-- Community DTBs whose identity similarity to every family reference is below
-  the suggestion floor are clustered into a new-family report
-  (`var/community_suggestions.json`); see `dtbid/community.py`.
-- `data/mainline_profiles.yaml` profiles are intentionally partial and remain
-  the actionable-target vocabulary; only `mainline_target`s that exist there are
-  valid in the manifest.
+- Community DTBs whose identity similarity to every family reference of their
+  SoC is below the suggestion floor are clustered per SoC into a new-family
+  report (`var/community_suggestions.json`); see `dtbid/community.py`.
+- `data/profiles/<soc>.yaml` profiles are intentionally partial and remain the
+  actionable-target vocabulary; only `mainline_target`s that exist there are
+  valid in the manifest. A SoC without a profile file contributes no targets.
 - `dtb_feedback` names are attached to community DTBs and blended with cleaned
   filenames when proposing new-family names.
 

@@ -20,7 +20,6 @@ import sqlite3
 from . import config
 from .dtbtree import feature_set, parse_tree
 from .treecompare import identity_tokens_from_features
-from .vendorrefs import load_manifest
 
 __all__ = [
     "build_key",
@@ -47,10 +46,28 @@ def _file_md5(path):
         return None
 
 
-def _manifest_key():
+def _soc_of(families):
+    for family in families:
+        soc = family.get("soc")
+        if soc:
+            return soc
+    return None
+
+
+def _manifest_path(families):
+    soc = _soc_of(families)
+    return config.manifest_file(soc) if soc else None
+
+
+def _manifest_key(families):
     """Cheap in-process cache key: stat of the manifest and rules files."""
+    paths = []
+    manifest = _manifest_path(families)
+    if manifest:
+        paths.append(manifest)
+    paths.append(config.RULES_FILE)
     parts = []
-    for path in (config.VENDOR_REFS_MANIFEST, config.RULES_FILE):
+    for path in paths:
         try:
             stat = os.stat(path)
         except OSError:
@@ -64,10 +81,11 @@ def build_key(families):
     """Content hash of every input that determines the signatures."""
     digest = hashlib.md5()
     digest.update(f"v{config.SIGNATURES_VERSION}".encode())
-    for path in (config.VENDOR_REFS_MANIFEST, config.RULES_FILE):
+    manifest = _manifest_path(families)
+    for path in ([manifest] if manifest else []) + [config.RULES_FILE]:
         digest.update((_file_md5(path) or "").encode())
-    for family in sorted(families, key=lambda item: item["id"]):
-        digest.update(family["id"].encode())
+    for family in sorted(families, key=lambda item: item.get("key", item["id"])):
+        digest.update(family.get("key", family["id"]).encode())
         digest.update((_file_md5(family["reference"]) or "").encode())
         for variant in sorted(family["variants"], key=lambda item: item["path"]):
             digest.update(variant["path"].encode())
@@ -75,14 +93,13 @@ def build_key(families):
     return digest.hexdigest()
 
 
-def cached_build_key(families=None):
+def cached_build_key(families):
     """Return :func:`build_key` memoized on the cheap manifest/rules signature.
 
     ``build_key`` reads and hashes every referenced DTB, so it is too expensive
     to recompute on every result view.  The memo is keyed like the in-process
     signature cache and is dropped by :func:`clear_cache` or on restart.
     """
-    families = families if families is not None else load_manifest()
     inputs = _cache_key(families)
     if _BUILD_KEY_CACHE["inputs"] == inputs:
         return _BUILD_KEY_CACHE["key"]
@@ -120,7 +137,7 @@ def build_signatures(families):
             )
             del variant_tree
         del reference_tree
-        signatures[family["id"]] = {
+        signatures[family.get("key", family["id"])] = {
             "reference": family["reference"],
             "reference_features": frozenset(reference_features),
             "reference_identity": frozenset(reference_identity),
@@ -285,9 +302,9 @@ def clear_cache():
 def _cache_key(families):
     """Identify a signature set by its inputs, not just the manifest file."""
     return (
-        _manifest_key(),
+        _manifest_key(families),
         tuple(
-            (family["id"], family["reference"], len(family["variants"]))
+            (family.get("key", family["id"]), family["reference"], len(family["variants"]))
             for family in families
         ),
     )
@@ -298,9 +315,8 @@ def _publish(families, signatures):
     _CACHE["signatures"] = signatures
 
 
-def get_signatures(families=None):
+def get_signatures(families):
     """Return cached signatures, building them in memory on first use."""
-    families = families if families is not None else load_manifest()
     key = _cache_key(families)
     if _CACHE["signatures"] is not None and _CACHE["key"] == key:
         return _CACHE["signatures"]
@@ -309,10 +325,13 @@ def get_signatures(families=None):
     return signatures
 
 
-def load_or_build(families=None, path=None):
+def load_or_build(families, path=None):
     """Load persisted signatures when valid, otherwise rebuild and persist."""
-    families = families if families is not None else load_manifest()
-    path = path or config.SIGNATURES_FILE
+    if path is None:
+        soc = _soc_of(families)
+        if soc is None:
+            raise ValueError("signatures require a SoC or an explicit path")
+        path = config.signatures_file(soc)
     key = build_key(families)
     signatures = read_artifact(path, key)
     if signatures is None:

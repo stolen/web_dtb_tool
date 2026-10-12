@@ -1,0 +1,33 @@
+{
+  "version": 3,
+  "sources": {
+    "local": {
+      "repo": "local",
+      "branch": "local",
+      "url": "",
+      "subdir": "user_dtbs"
+    }
+  },
+  "dtbs": [
+    {
+      "md5": "3ac1997245a2697f9cedf93000689fa4",
+      "name": "RG52 Mini",
+      "source": "local",
+      "source_path": "user_dtbs/rk3562-rg52mini.dtb",
+      "aliases": [
+        "RG52 Mini"
+      ],
+      "family": "rg52mini"
+    },
+    {
+      "md5": "2cc3cda39805483d2c213573e98a35fb",
+      "name": "RG52 Mini (rotated)",
+      "source": "local",
+      "source_path": "user_dtbs/rk3562-rg52mini-rot.dtb",
+      "aliases": [
+        "RG52 Mini"
+      ],
+      "family": "rg52mini"
+    }
+  ]
+}

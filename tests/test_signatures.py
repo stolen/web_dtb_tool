@@ -2,7 +2,7 @@ import os
 
 from conftest import fixture_path
 
-from dtbid import signatures
+from dtbid import config, signatures
 from dtbid.dtbtree import feature_set, parse_tree
 from dtbid.treecompare import (
     attribute_diff,
@@ -121,30 +121,69 @@ def test_load_or_build_reuses_persisted_artifact(tmp_path, monkeypatch):
     )
 
 
+def _tagged_family():
+    return {"id": "x", "soc": "rk3326", "reference": "missing.dtb", "variants": []}
+
+
 def test_build_key_tracks_inputs(tmp_path, monkeypatch):
-    manifest = tmp_path / "manifest.json"
+    manifest = tmp_path / "vendor_refs" / "rk3326" / "manifest.json"
+    manifest.parent.mkdir(parents=True, exist_ok=True)
     rules = tmp_path / "rk.yaml"
     manifest.write_text("a")
     rules.write_text("b")
-    monkeypatch.setattr(signatures.config, "VENDOR_REFS_MANIFEST", str(manifest))
+    monkeypatch.setattr(signatures.config, "VENDOR_REFS_DIR", str(tmp_path / "vendor_refs"))
     monkeypatch.setattr(signatures.config, "RULES_FILE", str(rules))
 
-    first = signatures.build_key([])
-    assert first == signatures.build_key([])
+    family = _tagged_family()
+    first = signatures.build_key([family])
+    assert first == signatures.build_key([family])
     manifest.write_text("changed")
-    assert signatures.build_key([]) != first
+    assert signatures.build_key([family]) != first
 
 
 def test_cached_build_key_tracks_inputs(tmp_path, monkeypatch):
-    manifest = tmp_path / "manifest.json"
+    manifest = tmp_path / "vendor_refs" / "rk3326" / "manifest.json"
+    manifest.parent.mkdir(parents=True, exist_ok=True)
     rules = tmp_path / "rk.yaml"
     manifest.write_text("a")
     rules.write_text("b")
-    monkeypatch.setattr(signatures.config, "VENDOR_REFS_MANIFEST", str(manifest))
+    monkeypatch.setattr(signatures.config, "VENDOR_REFS_DIR", str(tmp_path / "vendor_refs"))
     monkeypatch.setattr(signatures.config, "RULES_FILE", str(rules))
     signatures.clear_cache()
 
-    first = signatures.cached_build_key([])
-    assert first == signatures.cached_build_key([])
+    family = _tagged_family()
+    first = signatures.cached_build_key([family])
+    assert first == signatures.cached_build_key([family])
     manifest.write_text("changed")
-    assert signatures.cached_build_key([]) != first
+    assert signatures.cached_build_key([family]) != first
+
+
+def _soc_family(soc, reference):
+    return {
+        "id": "fam",
+        "soc": soc,
+        "key": f"{soc}:fam",
+        "reference": reference,
+        "variants": [],
+    }
+
+
+def test_build_key_is_isolated_per_soc(tmp_path, monkeypatch):
+    monkeypatch.setattr(signatures.config, "VENDOR_REFS_DIR", str(tmp_path / "vendor_refs"))
+    for soc in ("rk3326", "rk3562"):
+        manifest = tmp_path / "vendor_refs" / soc / "manifest.json"
+        manifest.parent.mkdir(parents=True, exist_ok=True)
+        manifest.write_text("a")
+
+    reference = fixture_path("r36s_elida.dtb")
+    family_a = _soc_family("rk3326", reference)
+    family_b = _soc_family("rk3562", reference)
+
+    key_a = signatures.build_key([family_a])
+    key_b = signatures.build_key([family_b])
+    assert key_a != key_b
+    assert config.signatures_file("rk3326") != config.signatures_file("rk3562")
+
+    (tmp_path / "vendor_refs" / "rk3326" / "manifest.json").write_text("changed")
+    assert signatures.build_key([family_a]) != key_a
+    assert signatures.build_key([family_b]) == key_b

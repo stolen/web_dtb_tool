@@ -1,0 +1,12 @@
+# Curated family seeds for rk3562.
+#
+# Each entry declares a family name and one or more reference DTB md5s. The
+# FIRST reference is canonical: it is used for the tree diff by default and
+# labelled "Reference" in the UI. Further references are additional anchors that
+# claim their boards for the same family.
+families:
+  - id: rg52mini
+    name: RG52 mini
+    references:
+      - 3ac1997245a2697f9cedf93000689fa4   # AISLPC RG52 Mini, canonical
+      - 2cc3cda39805483d2c213573e98a35fb   # RG52 Mini (rotated sibling)

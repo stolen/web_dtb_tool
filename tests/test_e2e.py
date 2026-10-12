@@ -26,7 +26,7 @@ CASES = [
 
 def test_feedback_dtb_is_identified_and_labelled():
     store = Store()
-    catalog = load_catalog()
+    catalog = load_catalog(soc="rk3326")
     try:
         features = store.all_feature_sets()
         for md5, expected in CASES:

@@ -1,0 +1,45 @@
+{
+  "families": [
+    {
+      "id": "rg52mini",
+      "names": [
+        "RG52 mini"
+      ],
+      "provenance": [
+        {
+          "source": "local"
+        }
+      ],
+      "reference": "data/vendor_refs/rk3562/local/3ac1997245a2697f9cedf93000689fa4__rk3562-rg52mini.dtb",
+      "variants": [
+        {
+          "aliases": [
+            "RG52 Mini"
+          ],
+          "md5": "2cc3cda39805483d2c213573e98a35fb",
+          "name": "RG52 Mini (rotated)",
+          "path": "data/vendor_refs/rk3562/local/2cc3cda39805483d2c213573e98a35fb__rk3562-rg52mini-rot.dtb",
+          "source": "local"
+        },
+        {
+          "aliases": [
+            "RG52 Mini"
+          ],
+          "md5": "3ac1997245a2697f9cedf93000689fa4",
+          "name": "RG52 Mini",
+          "path": "data/vendor_refs/rk3562/local/3ac1997245a2697f9cedf93000689fa4__rk3562-rg52mini.dtb",
+          "source": "local"
+        }
+      ]
+    }
+  ],
+  "sources": {
+    "local": {
+      "branch": "local",
+      "repo": "local",
+      "subdir": "user_dtbs",
+      "url": ""
+    }
+  },
+  "version": 2
+}

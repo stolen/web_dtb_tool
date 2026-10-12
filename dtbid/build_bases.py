@@ -79,6 +79,13 @@ _RK356X_BRANCHES = (
     "develop-6.6",
     "develop-6.12",
 )
+# rk3562 exists only from develop-5.10 onward.
+_RK3562_BRANCHES = (
+    "develop-5.10",
+    "develop-6.1",
+    "develop-6.6",
+    "develop-6.12",
+)
 # Board labels a SoC dtsi references but does not define; a stub node lets the
 # synthetic SoC-only base compile.  Every rk356x branch's rkvdec references
 # vdd_logic (rk3568.dtsi on 4.19/5.10, rk356x.dtsi on 6.x).
@@ -124,6 +131,11 @@ BRANCHES += [
     )
     for soc in ("rk3566", "rk3568")
     for bsp in _RK356X_BRANCHES
+]
+# rk3562's SoC dtsi is self-contained, so no stub labels are needed.
+BRANCHES += [
+    _row("rk3562", bsp, ["rk3562.dtsi", "rk3562-linux.dtsi"])
+    for bsp in _RK3562_BRANCHES
 ]
 
 DTS_SUBDIR = os.path.join("arch", "arm64", "boot", "dts", "rockchip")
@@ -227,8 +239,7 @@ def _compile_base(fields, tree, out_dtb):
 def build(out_dir=None, tree_overrides=None, only=None):
     out_dir = out_dir or config.BASES_DIR
     tree_overrides = tree_overrides or {}
-    os.makedirs(out_dir, exist_ok=True)
-    entries = []
+    by_soc = {}
 
     for fields in BRANCHES:
         if only and fields["id"] != only:
@@ -242,9 +253,11 @@ def build(out_dir=None, tree_overrides=None, only=None):
             raise BuildError(
                 f"no source tree for {fields['id']}; set {fields['tree_env']} or pass --tree"
             )
-        out_dtb = os.path.join(out_dir, fields["id"] + ".dtb")
+        soc_dir = os.path.join(out_dir, fields["soc"])
+        os.makedirs(soc_dir, exist_ok=True)
+        out_dtb = os.path.join(soc_dir, fields["id"] + ".dtb")
         _compile_base(fields, tree, out_dtb)
-        entries.append(
+        by_soc.setdefault(fields["soc"], []).append(
             {
                 "id": fields["id"],
                 "soc": fields["soc"],
@@ -256,12 +269,15 @@ def build(out_dir=None, tree_overrides=None, only=None):
             }
         )
 
-    manifest = {"version": 1, "bases": entries}
-    manifest_path = os.path.join(out_dir, "manifest.json")
-    with open(manifest_path, "w", encoding="utf-8") as handle:
-        json.dump(manifest, handle, indent=2)
-        handle.write("\n")
-    return manifest_path, entries
+    written = []
+    for soc, entries in sorted(by_soc.items()):
+        manifest = {"version": 1, "bases": entries}
+        manifest_path = os.path.join(out_dir, soc, "manifest.json")
+        with open(manifest_path, "w", encoding="utf-8") as handle:
+            json.dump(manifest, handle, indent=2)
+            handle.write("\n")
+        written.append((manifest_path, entries))
+    return written
 
 
 def main(argv=None):
@@ -279,14 +295,18 @@ def main(argv=None):
         overrides[key] = value
 
     try:
-        manifest_path, entries = build(args.out, overrides, args.only)
+        written = build(args.out, overrides, args.only)
     except BuildError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
 
-    print(f"wrote {manifest_path} ({len(entries)} bases)")
-    for entry in entries:
-        print(f"  - {entry['id']} ({', '.join(entry['includes'])})")
+    total = 0
+    for manifest_path, entries in written:
+        total += len(entries)
+        print(f"wrote {manifest_path} ({len(entries)} bases)")
+        for entry in entries:
+            print(f"  - {entry['id']} ({', '.join(entry['includes'])})")
+    print(f"total {total} bases")
     return 0
 
 

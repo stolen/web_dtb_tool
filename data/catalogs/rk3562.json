@@ -1,0 +1,410 @@
+{
+  "community_labels": {
+    "0276a922c6206a81a67945b53c042c66": {
+      "dtb": "mipi-panel.dtb",
+      "names": {
+        "Game console R36S": 1
+      }
+    },
+    "0b11a2bf3a862dbb0e16ae6cd8b8b228": {
+      "dtb": "RX6H_V2_-_rf3700kg3sa_boe.dtb",
+      "names": {
+        "RX6H (Modern)": 1
+      }
+    },
+    "13e39a99cb17f8e8bd74a63138c7c06d": {
+      "dtb": "rf3536k3ka.dtb",
+      "names": {
+        "R36S": 2
+      }
+    },
+    "1837a4e5ff70b6022cf2661d8c77477d": {
+      "dtb": "rk3326-evb-lp3-v12-linux.dtb",
+      "names": {
+        "R36 Ultra": 1,
+        "r36 ultra": 3
+      }
+    },
+    "1b03c149f9fc66699a558c79e877b5a5": {
+      "dtb": "rk3326-U8-linux.dtb",
+      "names": {
+        "D-R28S": 1
+      }
+    },
+    "2a79e4190f205868b14f6c3db836f23e": {
+      "dtb": "panel6_rk3326-r35s-linux.dtb",
+      "names": {
+        "R26S": 1,
+        "R36S Variant": 1
+      }
+    },
+    "2be6f8864414af729c0666089ac3af88": {
+      "dtb": "rf3536k4ka.dtb",
+      "names": {
+        "k36s": 1
+      }
+    },
+    "2cc8f4054fe0b5db5aac45d36c46779c": {
+      "dtb": "rf3536k4ka.dtb",
+      "names": {
+        "g80ca-mb 1.2 20250422": 1,
+        "r36s": 1
+      }
+    },
+    "2f3640d40030eeb2bc9643d78b963b96": {
+      "dtb": "rf3536k3ka.dtb",
+      "names": {
+        "R36S (clone)": 1,
+        "R36s (clone)": 1
+      }
+    },
+    "320555247f7e911cb5c8e1ef7899776e": {
+      "dtb": "K36s_-_rf3500wg3ka.dtb",
+      "names": {
+        "K36S": 5,
+        "K36s": 1
+      }
+    },
+    "38644ce69040902198adb12228554cd0": {
+      "dtb": "MyMini.dtb",
+      "names": {
+        "MyMini": 7,
+        "my mini": 1
+      }
+    },
+    "44a2d5ff435eadee4df36f1a4417ad45": {
+      "dtb": "rk3326-evb-lp3-v12-linux.dtb",
+      "names": {
+        "K36": 5,
+        "K36 (Older Panel)": 2,
+        "Kinhank K36": 1,
+        "k36 (Kinhank)": 1,
+        "kinhank k36 emmc": 1
+      }
+    },
+    "46d4451874ef5c8803fa053a875c9ef7": {
+      "dtb": "rf3536k3ka.dtb",
+      "names": {
+        "R36S EE-Clone": 2,
+        "r36s": 1,
+        "r36s clone": 4,
+        "r36s clone rk3326": 3
+      }
+    },
+    "4cb770d59316b68d4f5314b4b11859a5": {
+      "dtb": "rk3326-g80-1-lp3-v12-linux.dtb",
+      "names": {
+        "XGB36": 1
+      }
+    },
+    "4d66116859c69cff4a8cfca6c5b8dd48": {
+      "dtb": "rk3326-r36ultra-linux.dtb",
+      "names": {
+        "R36 Ultra": 1
+      }
+    },
+    "4f87385acb7c1a00eb50bb90ac42dcb8": {
+      "dtb": "rf43hg4sa.dtb",
+      "names": {
+        "Project X Pro": 1
+      }
+    },
+    "5786486a43d4e757e37e6863b2924325": {
+      "dtb": "clonegood.dtb",
+      "names": {
+        "r36s": 4
+      }
+    },
+    "58d8d25265f48e659a82b4ce9b13f3f8": {
+      "dtb": "rf3536k4ka.dtb",
+      "names": {
+        "R36Max": 2,
+        "R36max": 1
+      }
+    },
+    "59be2f816b36ebd295baa7aa7047607b": {
+      "dtb": "rk3326-k36-linux.dtb",
+      "names": {
+        "Kinhank K36": 1
+      }
+    },
+    "5b1199d03e65f39ecb132dc5d96e5af9": {
+      "dtb": "rk3326-r36s-vendor.dtb",
+      "names": {
+        "R36S-V12 2023-08-18": 1
+      }
+    },
+    "5c295b222d0ec114a4fda02d40f3411b": {
+      "dtb": "Documento_de_R36s",
+      "names": {
+        "2GB RAM model R36S with \"G80CA 1.2\" revision motherboard (2GB RAM was requested from the factory)": 1,
+        "k36s": 1
+      }
+    },
+    "5cb5429b5418aa71b730501786578d04": {
+      "dtb": "rk3326-evb-lp3-v12-linux.dtb",
+      "names": {
+        "R36 Ultra": 2
+      }
+    },
+    "63d19a8913200170661981f02e475e09": {
+      "dtb": "rk3326-odroidgo2-linux.dtb",
+      "names": {
+        "Shitty R39S": 1
+      }
+    },
+    "65f3a8cf4364f57498f955d54040cef0": {
+      "dtb": "rf3536k3ka.dtb",
+      "names": {
+        "r36s": 1
+      }
+    },
+    "68904642730bf3ea9bccc94ef42854be": {
+      "dtb": "rk3326-evb-lp3-v12-linux.dtb",
+      "names": {
+        "r36s ee clone": 1
+      }
+    },
+    "6de588c4eda969c2487402a4823ca60a": {
+      "dtb": "R36_Pro_from_gamely-code_-_rf3536k3ka.dtb",
+      "names": {
+        "R36 Pro": 1
+      }
+    },
+    "6fc556f2b6c69d359ad5b716e83e66cb": {
+      "dtb": "backuprk3326-r36s-type5-linux.dtb",
+      "names": {
+        "R36s, PCB silk-screen shows V12_2023_08_18 but label on the other side says G80CA 1.3 20251209": 1
+      }
+    },
+    "71d96e48f8d6f1ae3e184c34023747b3": {
+      "dtb": "K36_New__RX6S_-_rk3326-evb-lp3-v12-linux.dtb",
+      "names": {
+        "K36 (March)": 1,
+        "K36 (New) / RX6S": 1,
+        "K36 (Panel4) / RX6S": 1,
+        "K36-2025 / RX6S": 1,
+        "RX6S (and New K36)": 1,
+        "RX6S / New-K36": 1
+      }
+    },
+    "72f69a1c7741066a31cfcdc85909c177": {
+      "dtb": "lemonzest-s600.dtb",
+      "names": {
+        "S600 (same as t16max, but with different dtb)": 1
+      }
+    },
+    "73d5b15c51d9859269a0428958f911fe": {
+      "dtb": "rk3326-r35s-linux.dtb",
+      "names": {
+        "R36S Clone: Y3506_V03": 1
+      }
+    },
+    "774f784b4c02cbbd6a7a4aa243929d8a": {
+      "dtb": "rk3326-evb-lp3-v12-linux.dtb",
+      "names": {
+        "D28S": 1
+      }
+    },
+    "79b4adc843a369b312dde804ef6d1f01": {
+      "dtb": "rk3326-r36max2-linux.dtb",
+      "names": {
+        "GameConsole R36MAX 2": 1
+      }
+    },
+    "7b76c4e4333887fd0ccc0afddd2f41ce": {
+      "dtb": "rk3326-r35s-linux.dtb",
+      "names": {
+        "R36S": 1
+      }
+    },
+    "7fddf9a2c058c9e93aeb4253212cb4f7": {
+      "dtb": "rk3326-evb-lp3-v12-linux.dtb",
+      "names": {
+        "K36": 1
+      }
+    },
+    "817c46f2eb368ace200578c00f841d88": {
+      "dtb": "rk3326-evb-lp3-v12-linux.dtb",
+      "names": {
+        "k36": 1
+      }
+    },
+    "82f93e50285b7dfbb7ab05a133c2812b": {
+      "dtb": "rf3536k4ka.dtb",
+      "names": {
+        "R36MAX": 1
+      }
+    },
+    "85a6f808b362c2e79ae9860b81ae6f66": {
+      "dtb": "rf3536k4ka-6.dtb",
+      "names": {
+        "Temu r36s clone": 1
+      }
+    },
+    "88f853daa7524244ca4ce7a7da3bedbc": {
+      "dtb": "rf3536k3ka.dtb",
+      "names": {
+        "r36s emmc": 1,
+        "r36s temu clone": 1
+      }
+    },
+    "8f4ac177c4733ad4400409cae8c51be5": {
+      "dtb": "rk3326-r36s-linux.dtb",
+      "names": {
+        "r36 Y3506_V03_20241210": 1
+      }
+    },
+    "9e466134cedba6210a25c7959c665224": {
+      "dtb": "rf3536k4ka.dtb",
+      "names": {
+        "R36MAX": 1
+      }
+    },
+    "a09af682564e79fb49ab2d52dc96714e": {
+      "dtb": "rk3326-evb-lp3-v12-linux.dtb",
+      "names": {
+        "D28s": 2
+      }
+    },
+    "a4c3d2881898f1c3ab976d8d049a4dfa": {
+      "dtb": "RX6S_arkos_-_rf351g3ka.dtb",
+      "names": {
+        "RX6S (Stock ArkOS Dtb)": 1,
+        "RX6S (arkos dtb)": 1
+      }
+    },
+    "a7b1d182703b293ad7637d91d048df51": {
+      "dtb": "rf3536k3ka.dtb",
+      "names": {
+        "R36S-V20 2025-05-18  hls 2549": 1,
+        "rf3536k4ka": 1
+      }
+    },
+    "afd2bfd0e99b1ab259b8f6511cea1c1d": {
+      "dtb": "rk3326-k36s-linux.dtb",
+      "names": {
+        "K36s/R36T": 1
+      }
+    },
+    "b6a5316fca609eaf2179152ed38499b5": {
+      "dtb": "rk3326-r36s-linux.dtb",
+      "names": {
+        "R36S Soy sauce 2551": 1
+      }
+    },
+    "bc50826903adc3f44422fff9a9071353": {
+      "dtb": "D28s.dtb",
+      "names": {
+        "D28S": 1,
+        "D28s (Arkos edit dtb)": 1
+      }
+    },
+    "bd1a9f3182d6d681e4e83eb3a85b91eb": {
+      "dtb": "korrop11-r36s.dtb",
+      "names": {
+        "R36s->K36 clone": 1
+      }
+    },
+    "c71c1d9ea223f81c522b877752c7e670": {
+      "dtb": "rk3326-xf40h-linux.dtb",
+      "names": {
+        "Xifan XF40H": 2
+      }
+    },
+    "c9eb94f10298a567efe0506ca07bbf66": {
+      "dtb": "rf3536k3ka.dtb",
+      "names": {
+        "Clone R36S like K36": 1,
+        "R36S Clon": 1,
+        "R36S Clone (G80CA-MB V1.2-20250423)": 1,
+        "R36S Clone (Shipped with ArkOS)": 1,
+        "clone from Aliexpress store \"SUPER FUN GAME Store": 1,
+        "r36s (clone)": 1
+      }
+    },
+    "ca3aaa6634703a701e2490dbae420f8d": {
+      "dtb": "rk3326-k36-linux.dtb",
+      "names": {
+        "R36S V12 2023-08-18": 1
+      }
+    },
+    "cc44c944da65c28e5fbdfc8116f7435b": {
+      "dtb": "rk3562-magicx-linux.dtb",
+      "names": {
+        "MagicX XU Mini M": 1
+      }
+    },
+    "ccc295fcb58c947bbc3026d153eae978": {
+      "dtb": "rg32tw3ka.dtb",
+      "names": {
+        "R36T": 1
+      }
+    },
+    "d537aac0ea2a890b4355f8956f63c522": {
+      "dtb": "rf35mg3ka.dtb",
+      "names": {
+        "mymini": 1
+      }
+    },
+    "df50e4c1847859cc94f7e6d3e4951e15": {
+      "dtb": "rf3536k4ka.dtb",
+      "names": {
+        "K36 Panel 1": 1,
+        "Kinhank K36": 1,
+        "r36 clone": 1,
+        "r36s clone": 5,
+        "r36s panel 1 clone": 1
+      }
+    },
+    "dfc91f71485f11fa1d66ad6a456558d6": {
+      "dtb": "U8_-_rfk38g3sa.dtb",
+      "names": {
+        "U8": 4
+      }
+    },
+    "eab688b816330726a02d6da902281d9c": {
+      "dtb": "rk3326-evb-lp3-v12-linux.dtb",
+      "names": {
+        "R36 Ultra X GRC802": 1
+      }
+    },
+    "ec92c33f55913a9681f1abc4210b8926": {
+      "dtb": "RX6H_-_rf3700kg3sa_boe.dtb",
+      "names": {
+        "RX6H": 5
+      }
+    },
+    "f85c9c1b11dc0b6217bdaec751be88b9": {
+      "dtb": "rf3536k4ka.dtb",
+      "names": {
+        "Game Console My Mini": 1
+      }
+    },
+    "fe29a1bbcbcaf8ec78b54b11fe8491b6": {
+      "dtb": "rk3326-hg36-linux.dtb",
+      "names": {
+        "r36s": 1
+      }
+    }
+  },
+  "family_ids": [
+    "rg52mini"
+  ],
+  "mainline_targets": [],
+  "soc": "rk3562",
+  "stats": {
+    "distinct_community_names": 92,
+    "families": 1,
+    "labeled_dtbs": 59,
+    "labeled_reports": 134,
+    "mainline_sources_found": 0,
+    "mainline_targets": 0,
+    "reference_dtbs": 1,
+    "reports": 143,
+    "skipped_junk": 6,
+    "skipped_reports": 3,
+    "variant_dtbs": 2
+  },
+  "version": 2
+}

@@ -39,7 +39,13 @@ def test_import_corpus_cleans_names_and_dedups(tmp_path):
 
 
 def test_suggest_families_reports_known_curated(corpus_store, catalog):
-    report = suggest_families(corpus_store, catalog=catalog)
+    from dtbid import kb
+
+    report = suggest_families(
+        corpus_store,
+        families_by_soc={"rk3326": kb.families("rk3326")},
+        catalogs={"rk3326": catalog},
+    )
     assert set(report) >= {"stored", "covered", "uncovered", "proposals"}
     assert report["stored"] == len(corpus_store.all_feature_sets())
     assert isinstance(report["proposals"], list)

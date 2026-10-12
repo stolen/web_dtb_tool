@@ -393,102 +393,120 @@
     "eeclone",
     "g30",
     "r36s",
-    "xu10"
+    "xu10",
+    "cb408",
+    "rg503"
   ],
   "mainline_targets": [
     {
       "id": "r36s",
       "name": "Game Console R36S",
+      "soc": "rk3326",
       "source": "rk3326-gameconsole-r36s.dts",
       "source_exists": true
     },
     {
       "id": "r33s",
       "name": "Game Console R33S",
+      "soc": "rk3326",
       "source": "rk3326-gameconsole-r33s.dts",
       "source_exists": true
     },
     {
       "id": "eeclone",
       "name": "Generic EE clone",
+      "soc": "rk3326",
       "source": "rk3326-gameconsole-eeclone.dts",
       "source_exists": true
     },
     {
       "id": "odroid_go2",
       "name": "ODROID-GO Advance",
+      "soc": "rk3326",
       "source": "rk3326-odroid-go2.dts",
       "source_exists": true
     },
     {
       "id": "odroid_go2_v11",
       "name": "ODROID-GO Advance Black Edition",
+      "soc": "rk3326",
       "source": "rk3326-odroid-go2-v11.dts",
       "source_exists": true
     },
     {
       "id": "odroid_go3",
       "name": "ODROID-GO Super",
+      "soc": "rk3326",
       "source": "rk3326-odroid-go3.dts",
       "source_exists": true
     },
     {
       "id": "xu10",
       "name": "MagicX XU10",
+      "soc": "rk3326",
       "source": "rk3326-magicx-xu10.dts",
       "source_exists": true
     },
     {
       "id": "xu_mini_m",
       "name": "MagicX XU Mini M",
+      "soc": "rk3326",
       "source": "rk3326-magicx-xu-mini-m.dts",
       "source_exists": true
     },
     {
       "id": "rgb10",
       "name": "Powkiddy RGB10",
+      "soc": "rk3326",
       "source": "rk3326-powkiddy-rgb10.dts",
       "source_exists": true
     },
     {
       "id": "rgb10x",
       "name": "Powkiddy RGB10X",
+      "soc": "rk3326",
       "source": "rk3326-powkiddy-rgb10x.dts",
       "source_exists": true
     },
     {
       "id": "rgb20s",
       "name": "Powkiddy RGB20S",
+      "soc": "rk3326",
       "source": "rk3326-powkiddy-rgb20s.dts",
       "source_exists": true
     },
     {
       "id": "g350",
       "name": "BatleXP G350",
+      "soc": "rk3326",
       "source": "rk3326-batlexp-g350.dts",
       "source_exists": true
     },
     {
       "id": "rg351m",
       "name": "Anbernic RG351M",
+      "soc": "rk3326",
       "source": "rk3326-anbernic-rg351m.dts",
       "source_exists": true
     },
     {
       "id": "rg351v",
       "name": "Anbernic RG351V",
+      "soc": "rk3326",
       "source": "rk3326-anbernic-rg351v.dts",
       "source_exists": true
     },
     {
       "id": "gameforce_chi",
       "name": "GameForce Chi",
+      "soc": "rk3326",
       "source": "rk3326-gameforce-chi.dts",
       "source_exists": true
     },
     {
       "id": "gkd_pixel2",
       "name": "GameKiddy GKD Pixel2",
+      "soc": "rk3326",
       "source": "rk3326s-gkd-pixel2.dts",
       "source_exists": true
     }
@@ -496,16 +514,16 @@
   "soc": "rk3326",
   "stats": {
     "distinct_community_names": 92,
-    "families": 5,
+    "families": 7,
     "labeled_dtbs": 59,
     "labeled_reports": 134,
     "mainline_sources_found": 16,
     "mainline_targets": 16,
-    "reference_dtbs": 5,
+    "reference_dtbs": 7,
     "reports": 143,
     "skipped_junk": 6,
     "skipped_reports": 3,
-    "variant_dtbs": 121
+    "variant_dtbs": 123
   },
   "version": 2
 }

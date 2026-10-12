@@ -104,6 +104,15 @@ def test_selects_rk3566_base_for_rk3566_device():
     assert selected["score"] >= config.BASE_MATCH_FLOOR
 
 
+def test_selects_rk3562_base_for_rg52mini():
+    tree = parse_tree(fixture_bytes("rk3562_rg52mini.dtb"))
+    selected = select_base(tree)
+    assert selected is not None
+    assert selected["entry"]["soc"] == "rk3562"
+    assert selected["entry"]["id"].startswith("rk3562-bsp-")
+    assert selected["score"] >= config.BASE_MATCH_FLOOR
+
+
 def test_select_base_reports_ranked_candidates():
     tree = parse_tree(fixture_bytes("rk3566_evb.dtb"))
     selected = select_base(tree)
