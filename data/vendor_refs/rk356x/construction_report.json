@@ -1,0 +1,28 @@
+{
+  "assign_floor": 0.85,
+  "cluster_floor": 0.9,
+  "families": [
+    {
+      "id": "cb408",
+      "name": "CB-408",
+      "reference": "a1f6726bb59fcd0d1960e7f506520304",
+      "size": 1
+    },
+    {
+      "id": "rg503",
+      "name": "Anbernic RG503",
+      "reference": "e933d8d50b667bb7ef3355f7add42bca",
+      "size": 1
+    },
+    {
+      "id": "rgds",
+      "name": "Anbernic RG DS",
+      "reference": "44be16a2686c865d931a1a8fc4db5ff2",
+      "size": 1
+    }
+  ],
+  "far": [],
+  "inventory": 3,
+  "moved": [],
+  "new_families": []
+}

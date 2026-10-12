@@ -34,6 +34,15 @@ BASES_DIR = _path("DTBID_BASES", os.path.join(DATA_DIR, "bases"))
 OVERLAY_DEFAULTS_FILE = _path(
     "DTBID_OVERLAY_DEFAULTS", os.path.join(DATA_DIR, "overlay_defaults.yaml")
 )
+# Committed SoC-group membership (sibling SoCs sharing one knowledge unit).
+SOC_GROUPS_FILE = _path(
+    "DTBID_SOC_GROUPS", os.path.join(DATA_DIR, "soc_groups.yaml")
+)
+
+
+def soc_groups_file():
+    """Committed SoC-group membership file."""
+    return SOC_GROUPS_FILE
 
 
 def vendor_refs_dir(soc):
@@ -156,6 +165,10 @@ DEVIATION_CANDIDATE_LIMIT = int(os.environ.get("DTBID_DEVIATION_CANDIDATE_LIMIT"
 # Minimum canonical node/property coverage for a reference base to be selected.
 # Below this the DTS is rendered flat, without an #include.
 BASE_MATCH_FLOOR = float(os.environ.get("DTBID_BASE_MATCH_FLOOR", "0.5"))
+# Within one SoC group, a base whose member SoC matches the query's detected SoC
+# wins over a higher-coverage sibling whenever the leader's margin is below this;
+# a wider margin lets a mislabeled board select its true SoC's base.
+BASE_GROUP_SOC_MARGIN = float(os.environ.get("DTBID_BASE_GROUP_SOC_MARGIN", "0.01"))
 
 # Identity metric (see design.md).  Features that describe a configuration
 # variant rather than the board itself are down-weighted or ignored so that

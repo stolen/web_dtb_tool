@@ -184,13 +184,13 @@ def neighbors(query_features, catalog, corpus_features=None, corpus_index=None, 
     return result
 
 
-def _families_for(soc):
-    """Resolve the family list for a SoC, falling back to every SoC's families."""
+def _families_for(unit):
+    """Resolve the family list for a group, falling back to every group's families."""
     from . import kb
 
-    if soc:
+    if unit:
         try:
-            families = kb.families(soc)
+            families = kb.families(unit)
         except (OSError, ValueError):
             families = []
         if families:

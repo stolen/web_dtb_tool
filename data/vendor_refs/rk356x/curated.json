@@ -1,0 +1,43 @@
+{
+  "version": 3,
+  "sources": {
+    "local": {
+      "repo": "local",
+      "branch": "local",
+      "url": "",
+      "subdir": "user_dtbs"
+    }
+  },
+  "dtbs": [
+    {
+      "md5": "44be16a2686c865d931a1a8fc4db5ff2",
+      "name": "Anbernic RG DS",
+      "source": "local",
+      "source_path": "user_dtbs/rk3568-rg-ds.dtb",
+      "aliases": [
+        "Anbernic RG DS"
+      ],
+      "family": "rgds"
+    },
+    {
+      "md5": "a1f6726bb59fcd0d1960e7f506520304",
+      "name": "CB-408",
+      "source": "local",
+      "source_path": "user_dtbs/cb-408.dtb",
+      "aliases": [
+        "CB-408"
+      ],
+      "family": "cb408"
+    },
+    {
+      "md5": "e933d8d50b667bb7ef3355f7add42bca",
+      "name": "Anbernic RG503",
+      "source": "local",
+      "source_path": "user_dtbs/rk3566-rg503-4.19.172.dtb",
+      "aliases": [
+        "Anbernic RG503"
+      ],
+      "family": "rg503"
+    }
+  ]
+}

@@ -3,10 +3,12 @@ import json
 from dtbid import config
 from dtbid.curated import (
     build_manifest,
+    inventory_from_curated,
     load_curated,
     vendored_relpath,
     verify_vendored,
 )
+from dtbid.fingerprint import fingerprint_from_dtb_bytes
 
 SOC = "rk3326"
 
@@ -33,6 +35,14 @@ def test_build_manifest_constructs_families_from_seeds():
         assert family["names"]
         assert family["variants"]
         assert any(v["path"] == family["reference"] for v in family["variants"])
+
+
+def test_committed_rk3326_inventory_holds_only_rk3326():
+    curated = load_curated(SOC)
+    for entry in inventory_from_curated(SOC, curated):
+        with open(entry["path"], "rb") as handle:
+            soc = fingerprint_from_dtb_bytes(handle.read())["root"]["soc"]
+        assert soc == SOC, f"{entry['md5']} is {soc}"
 
 
 def test_committed_manifest_families_carry_variant_names():

@@ -926,16 +926,6 @@
       "family": "eeclone"
     },
     {
-      "md5": "a1f6726bb59fcd0d1960e7f506520304",
-      "name": "CB-408",
-      "source": "local",
-      "source_path": "user_dtbs/cb-408.dtb",
-      "aliases": [
-        "CB-408"
-      ],
-      "family": "cb408"
-    },
-    {
       "md5": "a3d55922b4ccce3e2b23c57cefdd9ba7",
       "name": "R36S Panel 1",
       "source": "aeolusux",
@@ -1198,16 +1188,6 @@
         "R36S Original Panel1"
       ],
       "family": "r36s"
-    },
-    {
-      "md5": "e933d8d50b667bb7ef3355f7add42bca",
-      "name": "Anbernic RG503",
-      "source": "local",
-      "source_path": "user_dtbs/rk3566-rg503-4.19.172.dtb",
-      "aliases": [
-        "Anbernic RG503"
-      ],
-      "family": "rg503"
     },
     {
       "md5": "ec92c33f55913a9681f1abc4210b8926",

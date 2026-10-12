@@ -174,7 +174,7 @@ def construct_manifest(soc, curated=None, families=None):
     curated = curated or load_curated(soc)
     seeds = families if families is not None else load_families(config.families_file(soc))
     inventory = inventory_from_curated(soc, curated)
-    manifest_families, report = construct(inventory, seeds)
+    manifest_families, report = construct(inventory, seeds, group=soc)
     manifest = {
         "version": 2,
         "sources": curated.get("sources", {}),

@@ -97,7 +97,7 @@ def main(argv=None):
     if store is not None and not args.skip_suggest:
         from . import kb
 
-        socs = kb.knowledge_socs()
+        socs = kb.groups()
         families_by_soc = {soc: kb.families(soc) for soc in socs}
         report = suggest_families(
             store, families_by_soc=families_by_soc, catalogs=catalogs

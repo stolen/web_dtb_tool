@@ -1,0 +1,7 @@
+# SoC groups share one knowledge unit: reference bases, curated families, and
+# the generated catalog are addressed by the group rather than by a single SoC.
+# A SoC that is not listed under any group is its own singleton group.
+groups:
+  rk356x:
+    - rk3566
+    - rk3568

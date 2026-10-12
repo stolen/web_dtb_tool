@@ -45,7 +45,7 @@ def test_families_are_tagged_with_soc_and_key(tmp_path, monkeypatch):
     assert [family["id"] for family in families] == ["r36s"]
     assert families[0]["soc"] == "rk3326"
     assert families[0]["key"] == "rk3326:r36s"
-    assert kb.knowledge_socs() == ["rk3326"]
+    assert kb.groups() == ["rk3326"]
 
 
 def test_all_families_union_across_socs(tmp_path, monkeypatch):

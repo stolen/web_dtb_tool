@@ -393,9 +393,7 @@
     "eeclone",
     "g30",
     "r36s",
-    "xu10",
-    "cb408",
-    "rg503"
+    "xu10"
   ],
   "mainline_targets": [
     {
@@ -514,16 +512,16 @@
   "soc": "rk3326",
   "stats": {
     "distinct_community_names": 92,
-    "families": 7,
+    "families": 5,
     "labeled_dtbs": 59,
     "labeled_reports": 134,
     "mainline_sources_found": 16,
     "mainline_targets": 16,
-    "reference_dtbs": 7,
+    "reference_dtbs": 5,
     "reports": 143,
     "skipped_junk": 6,
     "skipped_reports": 3,
-    "variant_dtbs": 123
+    "variant_dtbs": 121
   },
   "version": 2
 }

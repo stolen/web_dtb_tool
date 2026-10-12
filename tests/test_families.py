@@ -132,6 +132,20 @@ def test_construct_rejects_unknown_reference():
         construct(inventory, families)
 
 
+def test_construct_rejects_device_outside_group():
+    inventory = _inventory("k36_st7703.dtb", "rk3566_evb.dtb")
+    families = _families(("k36", "K36", [_md5("k36_st7703.dtb")]))
+    with pytest.raises(FamilyYamlError):
+        construct(inventory, families, group="rk3326")
+
+
+def test_construct_accepts_group_member():
+    inventory = _inventory("rk3566_evb.dtb")
+    families = _families(("evb", "EVB", [_md5("rk3566_evb.dtb")]))
+    manifest, _ = construct(inventory, families, group="rk356x")
+    assert [family["id"] for family in manifest] == ["evb"]
+
+
 def test_construct_is_deterministic():
     inventory = _inventory("k36_st7703.dtb", "mymini.dtb", "odroidgo2.dtb")
     families = _families(

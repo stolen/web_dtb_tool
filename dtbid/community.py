@@ -14,7 +14,7 @@ import re
 import sys
 from collections import Counter, defaultdict
 
-from . import config
+from . import config, socgroups
 from .fingerprint import InvalidDtb
 from .store import UploadTooLarge
 from .treecompare import canonical_tokens, feature_similarity
@@ -173,7 +173,8 @@ def suggest_families(
     uncovered = []
     for md5, features in store.all_feature_sets().items():
         stored_soc = ((fingerprints.get(md5) or {}).get("root") or {}).get("soc")
-        soc = stored_soc if stored_soc in families_by_soc else None
+        unit = socgroups.group(stored_soc)
+        soc = unit if unit in families_by_soc else None
         best_score = 0.0
         best_id = None
         for family, reference in _references(soc):
@@ -265,7 +266,7 @@ def main(argv=None):
             print(f"  - {filename}: {reason}")
         return 0
 
-    socs = kb.knowledge_socs()
+    socs = kb.groups()
     families_by_soc = {soc: kb.families(soc) for soc in socs}
     catalogs = {soc: kb.catalog(soc) for soc in socs}
     report = suggest_families(

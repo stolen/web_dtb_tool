@@ -11,8 +11,10 @@ it each worker loads the persisted artifact independently (still correct, just
 repeated work).
 """
 
-from dtbid import signatures
+from dtbid import kb, signatures
 from dtbid.app import create_app
 
-signatures.load_or_build()
+for _unit in kb.groups():
+    signatures.load_or_build(kb.families(_unit))
+
 application = create_app()

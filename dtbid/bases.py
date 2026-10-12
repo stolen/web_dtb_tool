@@ -32,6 +32,7 @@ def _parse_base(entry, base_dir):
     return {
         "id": entry["id"],
         "soc": entry["soc"],
+        "group": entry.get("group") or entry["soc"],
         "channel": entry["channel"],
         "source": entry.get("source"),
         "revision": entry.get("revision") or entry["channel"],

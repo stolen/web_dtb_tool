@@ -1,0 +1,21 @@
+# Curated family seeds for rk356x (rk3566 + rk3568).
+#
+# Each entry declares a family name and one or more reference DTB md5s. The
+# FIRST reference is canonical: it is used for the tree diff by default and
+# labelled "Reference" in the UI. Further references are additional anchors that
+# claim their boards for the same family.
+families:
+  - id: cb408
+    name: CB-408
+    references:
+      - a1f6726bb59fcd0d1960e7f506520304
+
+  - id: rg503
+    name: Anbernic RG503
+    references:
+      - e933d8d50b667bb7ef3355f7add42bca
+
+  - id: rgds
+    name: Anbernic RG DS
+    references:
+      - 44be16a2686c865d931a1a8fc4db5ff2

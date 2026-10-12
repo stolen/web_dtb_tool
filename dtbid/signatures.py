@@ -7,9 +7,10 @@ full feature set, identity set, deviation set, and evidence are all reconstructe
 exactly from that delta, so no parsed vendor tree needs to stay resident.
 
 Signatures are deterministic in the committed reference inputs, so they are
-cached in ``var/signatures.sqlite3`` and rebuilt only when the reference
-manifest, the canonicalization rules, or any referenced DTB changes (or when
-:data:`config.SIGNATURES_VERSION` is bumped).  Invalidation is all-or-nothing.
+cached per group in ``var/signatures/<group>.sqlite3`` and rebuilt only when the
+reference manifest, the canonicalization rules, or any referenced DTB changes
+(or when :data:`config.SIGNATURES_VERSION` is bumped).  Invalidation is
+all-or-nothing within a group, so one group can rebuild without touching another.
 """
 
 import hashlib
@@ -330,7 +331,7 @@ def load_or_build(families, path=None):
     if path is None:
         soc = _soc_of(families)
         if soc is None:
-            raise ValueError("signatures require a SoC or an explicit path")
+            raise ValueError("signatures require a group or an explicit path")
         path = config.signatures_file(soc)
     key = build_key(families)
     signatures = read_artifact(path, key)

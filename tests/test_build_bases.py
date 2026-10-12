@@ -64,6 +64,17 @@ def test_all_rk356x_rows_stub_vdd_logic():
             assert row["stubs"] == []
 
 
+def test_rk356x_rows_share_one_group():
+    rows = [row for row in build_bases.BRANCHES if row["group"] == "rk356x"]
+    assert len(rows) == 10
+    assert {row["soc"] for row in rows} == {"rk3566", "rk3568"}
+    for row in build_bases.BRANCHES:
+        if row["soc"] in ("rk3566", "rk3568"):
+            continue
+        assert row["group"] == row["soc"]
+        assert row["stubs"] == []
+
+
 def test_rk356x_419_includes_shared_linux_dtsi():
     rows = [
         row

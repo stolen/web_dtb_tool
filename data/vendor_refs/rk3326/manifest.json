@@ -1269,52 +1269,6 @@
           "source": "lcdyk"
         }
       ]
-    },
-    {
-      "id": "cb408",
-      "names": [
-        "CB-408"
-      ],
-      "provenance": [
-        {
-          "source": "local"
-        }
-      ],
-      "reference": "data/vendor_refs/rk3326/local/a1f6726bb59fcd0d1960e7f506520304__cb-408.dtb",
-      "variants": [
-        {
-          "aliases": [
-            "CB-408"
-          ],
-          "md5": "a1f6726bb59fcd0d1960e7f506520304",
-          "name": "CB-408",
-          "path": "data/vendor_refs/rk3326/local/a1f6726bb59fcd0d1960e7f506520304__cb-408.dtb",
-          "source": "local"
-        }
-      ]
-    },
-    {
-      "id": "rg503",
-      "names": [
-        "Anbernic RG503"
-      ],
-      "provenance": [
-        {
-          "source": "local"
-        }
-      ],
-      "reference": "data/vendor_refs/rk3326/local/e933d8d50b667bb7ef3355f7add42bca__rk3566-rg503-4.19.172.dtb",
-      "variants": [
-        {
-          "aliases": [
-            "Anbernic RG503"
-          ],
-          "md5": "e933d8d50b667bb7ef3355f7add42bca",
-          "name": "Anbernic RG503",
-          "path": "data/vendor_refs/rk3326/local/e933d8d50b667bb7ef3355f7add42bca__rk3566-rg503-4.19.172.dtb",
-          "source": "local"
-        }
-      ]
     }
   ],
   "sources": {

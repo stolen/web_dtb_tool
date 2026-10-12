@@ -13,7 +13,8 @@ from collections import Counter, defaultdict
 
 import yaml
 
-from . import config
+from . import config, socgroups
+from .dtsdelta import query_soc
 from .treecompare import (
     canonical_tokens,
     feature_similarity,
@@ -205,12 +206,14 @@ def _manifest_family(family, canonical, member_md5s, by_md5):
     return result
 
 
-def construct(inventory, families, assign_floor=None, cluster_floor=None):
+def construct(inventory, families, assign_floor=None, cluster_floor=None, group=None):
     """Build manifest families and a review report from seeds and inventory.
 
     ``inventory`` is a list of ``{md5, name, source, path, aliases, family}``
     where ``path`` is absolute and ``family`` is the curated family (review
-    metadata).  Returns ``(manifest_families, report)``.
+    metadata).  When ``group`` is given, every curated DTB whose detected root
+    SoC resolves outside that group is rejected, so a group's inventory cannot
+    hold another group's devices.  Returns ``(manifest_families, report)``.
     """
     assign_floor = config.FAMILY_ASSIGN_FLOOR if assign_floor is None else assign_floor
     cluster_floor = config.FAMILY_CLUSTER_FLOOR if cluster_floor is None else cluster_floor
@@ -225,6 +228,12 @@ def construct(inventory, families, assign_floor=None, cluster_floor=None):
     identity, features = {}, {}
     for md5, dtb in by_md5.items():
         tree = _tree(dtb["path"])
+        if group is not None:
+            soc = query_soc(tree)
+            if soc is not None and socgroups.group(soc) != group:
+                raise FamilyYamlError(
+                    f"device {md5} is {soc}, not a member of group {group!r}"
+                )
         identity[md5] = identity_tokens(tree)
         features[md5] = canonical_tokens(tree)
 

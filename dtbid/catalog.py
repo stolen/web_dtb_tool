@@ -210,5 +210,5 @@ def build_all_catalogs(socs=None):
     """Build every knowledge SoC's catalog and return ``{soc: catalog}``."""
     from . import kb
 
-    socs = socs if socs is not None else kb.knowledge_socs()
+    socs = socs if socs is not None else kb.groups()
     return {soc: build_catalog(soc) for soc in socs}

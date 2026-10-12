@@ -20,7 +20,7 @@ import subprocess
 import sys
 import tempfile
 
-from . import config
+from . import config, socgroups
 
 
 def _tree_env(soc, bsp):
@@ -48,6 +48,7 @@ def _row(soc, bsp, includes, stubs=(), channel="bsp", header_includes=(), stub_b
     row = {
         "id": f"{soc}-{channel}-{version}",
         "soc": soc,
+        "group": socgroups.group(soc),
         "channel": channel,
         "revision": bsp,
         "source": "https://github.com/rockchip-linux/kernel",
@@ -239,7 +240,7 @@ def _compile_base(fields, tree, out_dtb):
 def build(out_dir=None, tree_overrides=None, only=None):
     out_dir = out_dir or config.BASES_DIR
     tree_overrides = tree_overrides or {}
-    by_soc = {}
+    by_group = {}
 
     for fields in BRANCHES:
         if only and fields["id"] != only:
@@ -253,14 +254,16 @@ def build(out_dir=None, tree_overrides=None, only=None):
             raise BuildError(
                 f"no source tree for {fields['id']}; set {fields['tree_env']} or pass --tree"
             )
-        soc_dir = os.path.join(out_dir, fields["soc"])
-        os.makedirs(soc_dir, exist_ok=True)
-        out_dtb = os.path.join(soc_dir, fields["id"] + ".dtb")
+        group = fields["group"]
+        group_dir = os.path.join(out_dir, group)
+        os.makedirs(group_dir, exist_ok=True)
+        out_dtb = os.path.join(group_dir, fields["id"] + ".dtb")
         _compile_base(fields, tree, out_dtb)
-        by_soc.setdefault(fields["soc"], []).append(
+        by_group.setdefault(group, []).append(
             {
                 "id": fields["id"],
                 "soc": fields["soc"],
+                "group": group,
                 "channel": fields["channel"],
                 "revision": fields["revision"],
                 "source": fields["source"],
@@ -270,9 +273,9 @@ def build(out_dir=None, tree_overrides=None, only=None):
         )
 
     written = []
-    for soc, entries in sorted(by_soc.items()):
+    for group, entries in sorted(by_group.items()):
         manifest = {"version": 1, "bases": entries}
-        manifest_path = os.path.join(out_dir, soc, "manifest.json")
+        manifest_path = os.path.join(out_dir, group, "manifest.json")
         with open(manifest_path, "w", encoding="utf-8") as handle:
             json.dump(manifest, handle, indent=2)
             handle.write("\n")

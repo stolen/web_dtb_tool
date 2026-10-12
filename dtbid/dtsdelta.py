@@ -8,7 +8,7 @@ import hashlib
 import os
 import re
 
-from . import config
+from . import config, socgroups
 from .dtbtree import PHANDLE_PROPS, coverage, parse_tree
 
 _BASE_CACHE = {}
@@ -81,28 +81,32 @@ def registry_revision(registry=None):
     return digest.hexdigest()[:12]
 
 
-def select_base(query, registry=None, floor=None, soc=None):
+def select_base(query, registry=None, floor=None, soc=None, margin=None):
     """Return the best-matching base above the coverage floor, or None.
 
-    When the query's root SoC is known (or passed via ``soc``), only bases for
-    that SoC are considered; this keeps sibling SoCs (rk3566 vs rk3568) from
-    cross-selecting on near-equal coverage.  Unknown SoC or no same-SoC base
-    falls back to the full registry.
+    When the query's root SoC is known (or passed via ``soc``), the bases of
+    that SoC's group are considered, so sibling members (rk3566 vs rk3568) pool
+    their bases.  The highest-coverage base wins unless the query's detected SoC
+    has a base within ``margin`` of the leader, in which case the matching-SoC
+    base is preferred; a sibling that leads by more than ``margin`` still wins,
+    so a mislabeled board renders against its true SoC's base.  Unknown SoC or
+    no same-group base falls back to the full registry.
 
     The result carries a ``candidates`` list of every considered base in
-    descending coverage order (the selected base first), so callers can report
-    why the base was chosen.
+    descending coverage order, so callers can report why the base was chosen.
     """
     floor = config.BASE_MATCH_FLOOR if floor is None else floor
+    margin = config.BASE_GROUP_SOC_MARGIN if margin is None else margin
     if soc is None:
         soc = query_soc(query)
+    unit = socgroups.group(soc)
     if registry is None:
         from . import kb
 
         scoped = []
-        if soc is not None:
+        if unit is not None:
             try:
-                scoped = kb.base_registry(soc)
+                scoped = kb.base_registry(unit)
             except (OSError, ValueError):
                 scoped = []
         registry = scoped or kb.all_base_registries()
@@ -113,7 +117,7 @@ def select_base(query, registry=None, floor=None, soc=None):
     candidates = [
         (entry, tree)
         for entry, tree in loaded
-        if soc is None or entry.get("soc") == soc
+        if unit is None or entry.get("group", entry.get("soc")) == unit
     ]
     if not candidates:
         candidates = loaded
@@ -123,7 +127,13 @@ def select_base(query, registry=None, floor=None, soc=None):
     ]
     ranked = sorted(scored, key=lambda item: item["score"], reverse=True)
     best = ranked[0] if ranked else None
-    if best is not None and best["score"] >= floor:
+    if best is None:
+        return None
+    if soc is not None and best["entry"].get("soc") != soc:
+        same_soc = [item for item in ranked if item["entry"].get("soc") == soc]
+        if same_soc and best["score"] - same_soc[0]["score"] <= margin:
+            best = same_soc[0]
+    if best["score"] >= floor:
         best["candidates"] = ranked
         return best
     return None
@@ -194,11 +204,12 @@ def _diff_props(query, base_tree, path):
     return added, changed, removed
 
 
-def _evidence_lines(candidates):
+def _evidence_lines(candidates, selected_id=None):
     """Render the ranked base-selection evidence as comment lines."""
     if not candidates:
         return []
-    selected_id = candidates[0]["entry"]["id"]
+    if selected_id is None:
+        selected_id = candidates[0]["entry"]["id"]
     width = max(len(item["entry"]["id"]) for item in candidates)
     lines = [
         "/*",
@@ -254,7 +265,7 @@ def render_delta(query, entry, base_tree, candidates=None):
     ]
     lines += [f'#include "{name}"' for name in entry["includes"]]
     lines += [f"#include {name}" for name in query.includes]
-    evidence = _evidence_lines(candidates)
+    evidence = _evidence_lines(candidates, entry["id"])
     if evidence:
         lines.append("")
         lines += evidence

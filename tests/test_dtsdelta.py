@@ -154,6 +154,35 @@ def test_soc_scope_keeps_sibling_socs_apart():
     assert forced["entry"]["soc"] == "rk3568"
 
 
+def test_rk356x_group_pools_sibling_bases():
+    tree = parse_tree(fixture_bytes("rk3566_evb.dtb"))
+    selected = select_base(tree)
+    assert selected["entry"]["id"] == "rk3566-bsp-4.19"
+    ids = {item["entry"]["id"] for item in selected["candidates"]}
+    assert {"rk3566-bsp-4.19", "rk3568-bsp-4.19"} <= ids
+
+
+def test_thin_margin_keeps_detected_soc_base():
+    tree = parse_tree(fixture_bytes("rk3566_evb.dtb"))
+    selected = select_base(tree)
+    assert selected["entry"]["soc"] == "rk3566"
+    leader = selected["candidates"][0]
+    sibling = min(
+        (c for c in selected["candidates"] if c["entry"]["soc"] == "rk3568"),
+        key=lambda c: -c["score"],
+    )
+    assert leader["score"] - sibling["score"] <= config.BASE_GROUP_SOC_MARGIN
+
+
+def test_mislabeled_rk3568_board_selects_rk3568_base():
+    # The RG DS declares rk3566 but carries the rk3568 peripheral set, so its
+    # rk3568 base wins by more than the tie-break margin.
+    tree = parse_tree(fixture_bytes("rk3568_rg_ds.dtb"))
+    selected = select_base(tree)
+    assert selected["entry"]["soc"] == "rk3568"
+    assert selected["entry"]["id"].startswith("rk3568-bsp-")
+
+
 def test_unknown_soc_falls_back_to_coverage():
     tree = parse_tree(fixture_bytes("rk3566_evb.dtb"))
     tree.nodes["/"]["props"].pop("compatible", None)

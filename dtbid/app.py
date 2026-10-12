@@ -106,10 +106,13 @@ def create_app(store=None, catalog=None, catalogs=None, results_dir=None):
     def _query_soc(entry):
         return ((entry.get("fingerprint") or {}).get("root") or {}).get("soc")
 
-    def _query_families(soc):
-        if soc and soc in app.catalogs:
+    def _query_group(entry):
+        return kb.group(_query_soc(entry))
+
+    def _query_families(unit):
+        if unit and unit in app.catalogs:
             try:
-                return kb.families(soc)
+                return kb.families(unit)
             except (OSError, ValueError, VendorRefError):
                 return []
         try:
@@ -138,9 +141,9 @@ def create_app(store=None, catalog=None, catalogs=None, results_dir=None):
         data = app.store.load(md5)
         if data is None:
             return None
-        soc = _query_soc(entry)
-        catalog = app.catalogs.get(soc) or app.catalog
-        families = _query_families(soc)
+        unit = _query_group(entry)
+        catalog = app.catalogs.get(unit) or app.catalog
+        families = _query_families(unit)
         key = results.result_key(md5, catalog, cached_build_key(families))
         store_revision = app.store.count()
 
@@ -471,8 +474,8 @@ def create_app(store=None, catalog=None, catalogs=None, results_dir=None):
 def main():
     from . import signatures
 
-    for soc in kb.knowledge_socs():
-        signatures.load_or_build(kb.families(soc))
+    for unit in kb.groups():
+        signatures.load_or_build(kb.families(unit))
     app = create_app()
     app.run(host="0.0.0.0", port=8000, debug=False)
 
