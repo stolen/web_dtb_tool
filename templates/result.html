@@ -93,8 +93,76 @@
   <section class="card" id="overlay-card"
            data-overlay-url="{{ url_for('result_overlay', md5=entry.md5) }}"
            data-label-url="{{ url_for('result_label', md5=entry.md5) }}">
-    <h2>Generate compatibility overlay</h2>
+    <div class="overlay-head">
+      <h2>Generate compatibility overlay</h2>
+      {% if overlay_known %}
+      <button type="button" id="install-guide-toggle" class="guide-toggle"
+              aria-expanded="false" aria-controls="install-guide">How to install</button>
+      {% endif %}
+    </div>
     {% if overlay_known %}
+    <div id="install-guide" class="install-guide" hidden>
+      <p class="small">
+        Put the downloaded <code>mipi-panel.dtbo</code> on your handheld:
+      </p>
+      <ol class="install-steps">
+        <li>Turn the handheld completely off.</li>
+        <li>Take out the SD card and plug it into your computer.</li>
+        <li>Open the drive called <code>ROCKNIX</code>.</li>
+        <li>Open the folder <code>overlays</code> (create it if it is missing).</li>
+        <li>Put <code>mipi-panel.dtbo</code> inside that folder.</li>
+        <li>Eject the card, put it back, and turn the device on.</li>
+      </ol>
+      <pre class="install-tree">ROCKNIX/                # the drive you open
+  overlays/             # create it if missing
+    mipi-panel.dtbo     # the file you downloaded</pre>
+      <p class="small muted">
+        The bootloader loads only <code>overlays/mipi-panel.dtbo</code>, so keep
+        that exact name. These steps are the same on Windows, macOS, and Linux.
+        See the <a href="{{ overlay_wiki_url }}">device install guide</a>.
+      </p>
+      <details class="install-method">
+        <summary>My computer can't read the card / has no SD slot</summary>
+        <p class="small">
+          With the device off, connect it to your computer with a USB cable (use
+          the OTG port on RK3326, otherwise the charge/DC port) and hold
+          <code>Vol-</code> while turning it on. The storage appears as USB
+          drives; copy the file into <code>overlays</code> on the
+          <code>ROCKNIX</code> drive, then eject and boot.
+        </p>
+      </details>
+      <details class="install-method">
+        <summary>Advanced: USB Ethernet + SSH</summary>
+        <p class="small">
+          Plug a USB-to-Ethernet adapter into the data/OTG port, SSH into the
+          device (user <code>root</code>, password <code>rocknix</code>), and
+          place the overlay from the shell:
+        </p>
+        <pre class="install-code">mount -o remount,rw /flash
+mkdir -p /flash/overlays
+cp mipi-panel.dtbo /flash/overlays/mipi-panel.dtbo
+sync
+mount -o remount,ro /flash</pre>
+        <p class="small muted">
+          The bootloader reads <code>overlays/mipi-panel.dtbo</code> from the
+          boot partition.
+        </p>
+      </details>
+      <details class="install-method">
+        <summary>Still not working?</summary>
+        <ul class="small clean">
+          <li>Downloaded twice? Your browser may have renamed it to
+            <code>mipi-panel (1).dtbo</code> &mdash; rename it back to
+            <code>mipi-panel.dtbo</code>.</li>
+          <li>Make sure <code>overlays</code> sits at the root of the
+            <code>ROCKNIX</code> drive, not inside another folder.</li>
+          <li>The file must go on the <code>ROCKNIX</code> boot drive, not the
+            games partition.</li>
+          <li>Eject the card before removing it so the copy finishes.</li>
+          <li>Wrong rotation? Generate again with a different rotation option.</li>
+        </ul>
+      </details>
+    </div>
     <div id="overlay-panel">
       <p class="small">
         Build a <code>mipi-panel.dtbo</code> for Rocknix. Pick the features this
@@ -298,6 +366,16 @@
               })
               .then(function () { window.location.reload(); })
               .catch(function () { showError("Could not save the device name."); });
+          });
+        }
+
+        var guideToggle = document.getElementById("install-guide-toggle");
+        var guide = document.getElementById("install-guide");
+        if (guideToggle && guide) {
+          guideToggle.addEventListener("click", function () {
+            var open = guide.hidden;
+            guide.hidden = !open;
+            guideToggle.setAttribute("aria-expanded", open ? "true" : "false");
           });
         }
 

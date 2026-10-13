@@ -275,3 +275,39 @@ a.download { font-size: 13px; }
 }
 .page-loading[hidden] { display: none; }
 .page-loading .spinner { width: 40px; height: 40px; border-width: 4px; }
+
+.overlay-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; flex-wrap: wrap;
+}
+.overlay-head h2 { margin: 0; }
+.guide-toggle {
+  background: var(--mid); color: #2a2200;
+  border: 0; border-radius: 10px;
+  padding: 6px 14px; font-size: 13px; font-weight: 700;
+  cursor: pointer;
+}
+.guide-toggle:hover { filter: brightness(1.06); }
+
+.install-guide {
+  margin: 14px 0 18px; padding: 14px 16px;
+  border: 1px solid var(--border); border-radius: 12px;
+  background: var(--bg);
+}
+.install-guide[hidden] { display: none; }
+.install-guide code {
+  font-family: var(--mono); font-size: 13px;
+  background: var(--panel-2); border: 1px solid var(--border);
+  border-radius: 6px; padding: 0 4px;
+}
+.install-steps { margin: 8px 0; padding-left: 22px; }
+.install-steps li { margin: 4px 0; }
+.install-tree, .install-code {
+  font-family: var(--mono); font-size: 13px; line-height: 1.5;
+  background: var(--panel-2); border: 1px solid var(--border);
+  border-radius: 10px; padding: 12px; margin: 10px 0;
+  overflow-x: auto; white-space: pre;
+}
+.install-method { margin: 8px 0; }
+.install-method > summary { cursor: pointer; color: var(--accent); font-size: 13px; }
+.install-method ul.clean li:last-child { border-bottom: 0; }

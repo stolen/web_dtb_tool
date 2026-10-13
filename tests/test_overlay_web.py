@@ -276,3 +276,75 @@ def test_generate_control_is_below_symptom_list(tmp_path, catalog):
     body = client.get(f"/r/{md5}").get_data(as_text=True)
     assert body.index('id="overlay-symptom-list"') < body.index('id="overlay-generate"')
     assert body.index('id="overlay-issues"') < body.index('id="overlay-generate"')
+
+
+def test_install_guide_present_and_collapsed_on_known_result(tmp_path, catalog):
+    client, store = make_client(tmp_path, catalog, load_corpus=False)
+    md5 = _store_reference(store, "eeclone")
+    body = client.get(f"/r/{md5}").get_data(as_text=True)
+    assert 'id="install-guide-toggle"' in body
+    assert 'id="install-guide"' in body
+    assert re.search(r'id="install-guide"[^>]*\bhidden\b', body)
+    assert 'aria-expanded="false"' in body
+    store.close()
+
+
+def test_install_guide_absent_without_overlay_panel(tmp_path, catalog):
+    client, store = make_client(tmp_path, catalog, load_corpus=False)
+    store.store(fixture_bytes(UNKNOWN), UNKNOWN)
+    md5 = store.md5_of(fixture_bytes(UNKNOWN))
+    body = client.get(f"/r/{md5}").get_data(as_text=True)
+    assert 'id="overlay-prompt"' in body
+    assert 'id="install-guide"' not in body
+    assert 'id="install-guide-toggle"' not in body
+    store.close()
+
+
+def test_install_guide_discloses_methods_and_ssh_credentials(tmp_path, catalog):
+    client, store = make_client(tmp_path, catalog, load_corpus=False)
+    md5 = _store_reference(store, "eeclone")
+    body = client.get(f"/r/{md5}").get_data(as_text=True)
+    assert "My computer can't read the card / has no SD slot" in body
+    assert "Advanced: USB Ethernet + SSH" in body
+    assert "Still not working?" in body
+    assert "mount -o remount,rw /flash" in body
+    assert "user <code>root</code>, password <code>rocknix</code>" in body
+    store.close()
+
+
+def test_install_guide_toggle_bound_outside_symptom_handler(tmp_path, catalog):
+    client, store = make_client(tmp_path, catalog, load_corpus=False)
+    md5 = _store_reference(store, "eeclone")
+    body = client.get(f"/r/{md5}").get_data(as_text=True)
+    bind = body.index('var guideToggle = document.getElementById("install-guide-toggle")')
+    symptom_wiring = body.index("featureBoxes().forEach(function (box) {")
+    assert bind > symptom_wiring
+    store.close()
+
+
+def test_install_guide_states_exact_destination_and_tree(tmp_path, catalog):
+    client, store = make_client(tmp_path, catalog, load_corpus=False)
+    md5 = _store_reference(store, "eeclone")
+    body = client.get(f"/r/{md5}").get_data(as_text=True)
+    assert "overlays/mipi-panel.dtbo" in body
+    assert "loads only" in body
+    assert "ROCKNIX/" in body
+    assert "the drive you open" in body
+    assert "create it if missing" in body
+    assert "the file you downloaded" in body
+    store.close()
+
+
+def test_install_guide_wiki_link_by_family(tmp_path, catalog):
+    client, store = make_client(tmp_path, catalog, load_corpus=False)
+    r36s_md5 = _store_reference(store, "r36s")
+    ee_md5 = _store_reference(store, "eeclone")
+    xu10_md5 = _store_reference(store, "xu10")
+    r36s_body = client.get(f"/r/{r36s_md5}").get_data(as_text=True)
+    ee_body = client.get(f"/r/{ee_md5}").get_data(as_text=True)
+    xu10_body = client.get(f"/r/{xu10_md5}").get_data(as_text=True)
+    assert "game-console-r35s-r36s" in r36s_body
+    assert "EE-clones" in ee_body
+    assert "game-console-r35s-r36s" not in ee_body
+    assert "https://rocknix.org/play/install/" in xu10_body
+    store.close()

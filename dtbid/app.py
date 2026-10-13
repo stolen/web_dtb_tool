@@ -30,6 +30,19 @@ from .vendorrefs import VendorRefError, family_devices, resolve_device
 _SESSION_COOKIE = "dtbid_session"
 _SESSION_RE = re.compile(r"^[0-9a-f]{32}$")
 
+# Wiki pages that document installing a `mipi-panel.dtbo`; families without an
+# entry fall back to the generic install page.
+_OVERLAY_WIKI_URLS = {
+    "r36s": "https://rocknix.org/devices/unbranded/game-console-r35s-r36s/",
+    "eeclone": "https://rocknix.org/devices/unbranded/EE-clones/",
+}
+_OVERLAY_WIKI_FALLBACK = "https://rocknix.org/play/install/"
+
+
+def _overlay_wiki_url(family_id):
+    """Wiki install page for the matched family, or the generic install page."""
+    return _OVERLAY_WIKI_URLS.get(family_id, _OVERLAY_WIKI_FALLBACK)
+
 
 def _load_catalogs():
     """Every SoC's generated catalog, falling back to a fresh rk3326 build."""
@@ -205,6 +218,7 @@ def create_app(store=None, catalog=None, catalogs=None, results_dir=None):
             "overlay_features": list(overlay.FEATURES),
             "overlay_defaults": sorted(defaults),
             "overlay_symptoms": overlay.SYMPTOMS,
+            "overlay_wiki_url": _overlay_wiki_url(family_id),
         }
 
     @app.get("/")
