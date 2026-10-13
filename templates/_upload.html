@@ -10,11 +10,17 @@
     var form = document.getElementById("upload-form");
     var input = document.getElementById("dtb-input");
     var filename = document.getElementById("upload-filename");
+    var overlay = document.getElementById("page-loading");
     if (!form || !input || !filename) { return; }
+    function showLoading() { if (overlay) { overlay.hidden = false; } }
+    window.addEventListener("pageshow", function () {
+      if (overlay) { overlay.hidden = true; }
+    });
     input.addEventListener("change", function () {
       if (!input.files || !input.files.length) { return; }
       var target = filename.firstElementChild || filename;
       target.textContent = input.files[0].name;
+      showLoading();
       if (form.requestSubmit) { form.requestSubmit(); } else { form.submit(); }
     });
   })();

@@ -21,7 +21,7 @@ from .catalog import build_catalog
 from .dtsformat import highlight_dts
 from .fingerprint import InvalidDtb
 from .matching import identify, neighbors
-from .pretty import read_dts, read_meta, render_dts
+from .pretty import base_report, read_dts, read_meta, render_dts
 from .signatures import cached_build_key
 from .store import Store, UploadTooLarge
 from .treecompare import canonical_tokens, parse_tree
@@ -279,14 +279,35 @@ def create_app(store=None, catalog=None, catalogs=None, results_dir=None):
             **_overlay_context(md5, result),
         )
 
+    def _dtb_path(md5):
+        return os.path.join(app.store.dtb_dir, md5 + ".dtb")
+
+    def _reject_unknown_base(md5, base_id):
+        if base_id is None:
+            return
+        report = base_report(_dtb_path(md5))
+        known = {candidate["id"] for candidate in report["candidates"]} if report else set()
+        if base_id not in known:
+            abort(404)
+
+    @app.get("/r/<md5>/bases.json")
+    def result_bases(md5):
+        if app.store.get(md5) is None:
+            abort(404)
+        report = base_report(_dtb_path(md5))
+        if report is None:
+            return jsonify({"candidates": [], "selected": None, "flat": True})
+        return jsonify(report)
+
     @app.get("/r/<md5>/dts")
     def result_dts(md5):
         entry = app.store.get(md5)
         if entry is None:
             abort(404)
-        dtb_path = os.path.join(app.store.dtb_dir, md5 + ".dtb")
-        render_dts(md5, dtb_path)
-        text = read_dts(md5)
+        base_id = request.args.get("base") or None
+        _reject_unknown_base(md5, base_id)
+        render_dts(md5, _dtb_path(md5), base_id=base_id)
+        text = read_dts(md5, base_id=base_id)
         if text is None:
             return ("Readable DTS is not available for this file.", 503, {"content-type": "text/plain"})
         return (text, 200, {"content-type": "text/plain; charset=utf-8"})
@@ -296,11 +317,18 @@ def create_app(store=None, catalog=None, catalogs=None, results_dir=None):
         entry = app.store.get(md5)
         if entry is None:
             abort(404)
-        dtb_path = os.path.join(app.store.dtb_dir, md5 + ".dtb")
-        if render_dts(md5, dtb_path) is None:
+        base_id = request.args.get("base") or None
+        _reject_unknown_base(md5, base_id)
+        if render_dts(md5, _dtb_path(md5), base_id=base_id) is None:
             return jsonify({"error": "unavailable"}), 503
-        text = read_dts(md5)
-        return jsonify({"text": text, "html": highlight_dts(text), "meta": read_meta(md5)})
+        text = read_dts(md5, base_id=base_id)
+        return jsonify(
+            {
+                "text": text,
+                "html": highlight_dts(text),
+                "meta": read_meta(md5, base_id=base_id),
+            }
+        )
 
     def _family_device(family_id):
         family = _manifest_families().get(family_id)

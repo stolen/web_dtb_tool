@@ -412,26 +412,57 @@
   </section>
 
   <section class="card">
-    <h2>Explore the technology</h2>
+    <h2>Device tree</h2>
     <p class="small">
       Fingerprinted as <span class="mono">{{ entry.md5 }}</span>
       ({{ entry.filename }}, {{ entry.size }} bytes).
     </p>
     <p class="dts-meta muted small" id="dts-meta"></p>
     <p class="dts-toolbar">
+      <label class="dts-base-label muted small" for="dts-base">Base</label>
+      <select id="dts-base" class="dts-base" disabled
+              data-bases="{{ url_for('result_bases', md5=entry.md5) }}">
+        <option value="">Auto</option>
+      </select>
       <button type="button" class="secondary" id="dts-toggle"
               data-json="{{ url_for('result_dts_json', md5=entry.md5) }}">
         Show decoded DTS
       </button>
-      <a class="download" href="{{ url_for('result_dts', md5=entry.md5) }}" download>Download .dts</a>
+      <a class="icon-button" id="dts-download"
+         href="{{ url_for('result_dts', md5=entry.md5) }}"
+         data-dts="{{ url_for('result_dts', md5=entry.md5) }}" download
+         aria-label="Download .dts" title="Download .dts">
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+          <path fill="currentColor" d="M8 1.5a.75.75 0 0 1 .75.75v6.69l2.22-2.22a.75.75 0 1 1 1.06 1.06l-3.5 3.5a.75.75 0 0 1-1.06 0l-3.5-3.5a.75.75 0 1 1 1.06-1.06l2.22 2.22V2.25A.75.75 0 0 1 8 1.5Z"/>
+          <path fill="currentColor" d="M2.5 12a.75.75 0 0 1 .75.75v.75h9.5v-.75a.75.75 0 0 1 1.5 0v1a1.5 1.5 0 0 1-1.5 1.5H3.25a1.5 1.5 0 0 1-1.5-1.5v-1A.75.75 0 0 1 2.5 12Z"/>
+        </svg>
+      </a>
     </p>
+    <div class="dts-loading" id="dts-loading" hidden><span class="spinner"></span></div>
     <pre class="dts" id="dts-view" hidden></pre>
+    <p class="dts-stats muted small" id="dts-stats" hidden></p>
     <script>
       (function () {
         var button = document.getElementById("dts-toggle");
         var view = document.getElementById("dts-view");
         var meta = document.getElementById("dts-meta");
-        var loaded = false;
+        var base = document.getElementById("dts-base");
+        var loading = document.getElementById("dts-loading");
+        var download = document.getElementById("dts-download");
+        var stats = document.getElementById("dts-stats");
+        var renderedBase = null;
+        var busy = false;
+
+        function currentBase() { return base ? base.value : ""; }
+        function treeUrl(value) {
+          return button.dataset.json + (value ? "?base=" + encodeURIComponent(value) : "");
+        }
+        function downloadUrl(value) {
+          return download.dataset.dts + (value ? "?base=" + encodeURIComponent(value) : "");
+        }
+        function syncDownload() {
+          if (download) { download.setAttribute("href", downloadUrl(currentBase())); }
+        }
         function showMeta(info) {
           if (!info) { return; }
           if (info.flat) {
@@ -442,32 +473,104 @@
           meta.textContent = "Common SoC content replaced by the " + info.soc + " " + info.channel +
             " base (" + info.branch + ", coverage " + Math.round(info.score * 100) + "%): " + parts.join(" ");
         }
-        button.addEventListener("click", async function () {
-          if (!view.hidden) {
-            view.hidden = true;
-            button.textContent = "Show decoded DTS";
-            return;
+        function showStats(info) {
+          if (!stats) { return; }
+          var data = info && info.stats;
+          if (!data) { stats.hidden = true; return; }
+          var parts = [data.lines + " lines"];
+          if (info.flat) {
+            parts.push("no reference base");
+          } else {
+            parts.push("nodes +" + data.nodes_added + " / -" + data.nodes_removed);
+            parts.push("props +" + data.props_added + " / -" + data.props_removed);
           }
-          view.hidden = false;
-          button.textContent = "Hide decoded DTS";
-          if (loaded) { return; }
-          button.disabled = true;
+          stats.textContent = parts.join("  \u00b7  ");
+          stats.hidden = false;
+        }
+        function setLoading(on) {
+          if (!loading) { return; }
+          loading.hidden = !on;
+          if (on) {
+            view.hidden = true;
+            if (stats) { stats.hidden = true; }
+          }
+        }
+        async function loadTree(value) {
+          if (busy) { return; }
+          busy = true;
+          renderedBase = value;
+          setLoading(true);
+          meta.textContent = "";
           try {
-            var response = await fetch(button.dataset.json);
+            var response = await fetch(treeUrl(value));
             if (!response.ok) { throw new Error("unavailable"); }
             var payload = await response.json();
             view.innerHTML = payload.html || "";
             if (!payload.html) { view.textContent = payload.text; }
             showMeta(payload.meta);
-            loaded = true;
+            setLoading(false);
+            view.hidden = false;
+            showStats(payload.meta);
+            button.textContent = "Hide decoded DTS";
           } catch (error) {
+            renderedBase = null;
+            setLoading(false);
             view.hidden = true;
+            if (stats) { stats.hidden = true; }
             button.textContent = "Show decoded DTS";
             meta.textContent = "Decoded device tree is not available for this file.";
           } finally {
-            button.disabled = false;
+            busy = false;
           }
+        }
+        function populateBases() {
+          if (!base) { return; }
+          fetch(base.dataset.bases)
+            .then(function (response) {
+              if (!response.ok) { throw new Error("unavailable"); }
+              return response.json();
+            })
+            .then(function (payload) {
+              var auto = base.options[0];
+              if (payload.flat || !payload.selected) {
+                auto.textContent = "Auto (full tree)";
+              } else {
+                auto.textContent = "Auto (" + payload.selected + ")";
+              }
+              (payload.candidates || []).forEach(function (candidate) {
+                var option = document.createElement("option");
+                option.value = candidate.id;
+                option.textContent = candidate.id + " \u00b7 " + Math.round(candidate.coverage * 100) + "%";
+                base.appendChild(option);
+              });
+              base.disabled = !(payload.candidates && payload.candidates.length);
+            })
+            .catch(function () {});
+        }
+        button.addEventListener("click", function () {
+          if (busy) { return; }
+          if (!view.hidden) {
+            view.hidden = true;
+            if (stats && stats.textContent) { stats.hidden = true; }
+            button.textContent = "Show decoded DTS";
+            return;
+          }
+          if (renderedBase === currentBase()) {
+            view.hidden = false;
+            if (stats && stats.textContent) { stats.hidden = false; }
+            button.textContent = "Hide decoded DTS";
+            return;
+          }
+          loadTree(currentBase());
         });
+        if (base) {
+          base.addEventListener("change", function () {
+            syncDownload();
+            if (!view.hidden) { loadTree(currentBase()); }
+          });
+        }
+        syncDownload();
+        populateBases();
       })();
     </script>
   </section>

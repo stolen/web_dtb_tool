@@ -2,7 +2,14 @@ from conftest import fixture_bytes, fixture_path
 
 from dtbid import config, pretty
 from dtbid.dtbtree import feature_set, parse_tree, tree_from_dts
-from dtbid.dtsdelta import query_soc, render_delta, select_base
+from dtbid.dtsdelta import (
+    candidate_report,
+    delta_stats,
+    query_soc,
+    rank_candidates,
+    render_delta,
+    select_base,
+)
 
 
 def _dts(phandle):
@@ -111,6 +118,26 @@ def test_selects_rk3562_base_for_rg52mini():
     assert selected["entry"]["soc"] == "rk3562"
     assert selected["entry"]["id"].startswith("rk3562-bsp-")
     assert selected["score"] >= config.BASE_MATCH_FLOOR
+
+
+def test_candidate_report_exposes_ranking_below_the_floor(monkeypatch):
+    monkeypatch.setattr(config, "BASE_MATCH_FLOOR", 2.0)
+    tree = parse_tree(fixture_bytes("k36_st7703.dtb"))
+    assert select_base(tree) is None
+    report = candidate_report(tree)
+    assert report["selected"] is None
+    assert report["flat"] is True
+    assert report["candidates"], "below-floor candidates are still exposed"
+    scores = [item["score"] for item in report["candidates"]]
+    assert scores == sorted(scores, reverse=True)
+    assert any(item["entry"]["id"] == "rk3326-bsp-5.10" for item in report["candidates"])
+
+
+def test_rank_candidates_is_not_floor_gated(monkeypatch):
+    monkeypatch.setattr(config, "BASE_MATCH_FLOOR", 2.0)
+    ranked, _ = rank_candidates(parse_tree(fixture_bytes("k36_st7703.dtb")))
+    assert ranked
+    assert ranked[0]["entry"]["id"] == "rk3326-bsp-5.10"
 
 
 def test_select_base_reports_ranked_candidates():
@@ -241,6 +268,112 @@ def test_render_is_deterministic_and_cached(tmp_path, monkeypatch):
     meta = pretty.read_meta("sample")
     assert meta["base_id"] == "rk3326-bsp-5.10"
     assert meta["flat"] is False
+
+
+def test_forced_base_renders_below_floor(tmp_path, monkeypatch):
+    monkeypatch.setattr(pretty.config, "DTS_DIR", str(tmp_path / "dts"))
+    monkeypatch.setattr(pretty.config, "BASE_MATCH_FLOOR", 2.0)
+    out = pretty.render_dts(
+        "forced", fixture_path("k36_st7703.dtb"), force=True, base_id="rk3326-bsp-6.1"
+    )
+    assert out is not None
+    text = pretty.read_dts("forced", base_id="rk3326-bsp-6.1")
+    assert '#include "rk3326.dtsi"' in text
+    meta = pretty.read_meta("forced", base_id="rk3326-bsp-6.1")
+    assert meta["base_id"] == "rk3326-bsp-6.1"
+    assert meta["requested_base"] == "rk3326-bsp-6.1"
+
+
+def test_unknown_base_is_unavailable(tmp_path, monkeypatch):
+    monkeypatch.setattr(pretty.config, "DTS_DIR", str(tmp_path / "dts"))
+    assert (
+        pretty.render_dts(
+            "nope", fixture_path("k36_st7703.dtb"), base_id="rk9999-bsp-9.9"
+        )
+        is None
+    )
+    assert pretty.build_readable(
+        fixture_path("k36_st7703.dtb"), base_id="rk9999-bsp-9.9"
+    ) == (None, None)
+
+
+def test_forced_render_does_not_disturb_auto(tmp_path, monkeypatch):
+    monkeypatch.setattr(pretty.config, "DTS_DIR", str(tmp_path / "dts"))
+    auto = pretty.render_dts("both", fixture_path("k36_st7703.dtb"), force=True)
+    auto_text = pretty.read_dts("both")
+    pretty.render_dts(
+        "both", fixture_path("k36_st7703.dtb"), base_id="rk3326-bsp-6.1"
+    )
+    assert pretty.render_dts("both", fixture_path("k36_st7703.dtb")) == auto
+    assert pretty.read_dts("both") == auto_text
+
+
+def test_delta_stats_count_added_and_removed():
+    base = tree_from_dts(
+        """/dts-v1/;
+/ {
+    #address-cells = <1>;
+    soc {
+        i2c@1000 {
+            status = "okay";
+        };
+        uart@2000 {
+            status = "okay";
+        };
+    };
+    keep {
+        status = "okay";
+        model = "base";
+    };
+};
+"""
+    )
+    query = tree_from_dts(
+        """/dts-v1/;
+/ {
+    #address-cells = <1>;
+    soc {
+        i2c@1000 {
+            status = "okay";
+            clock-frequency = <400000>;
+        };
+        spi@3000 {
+            status = "okay";
+            reg = <0 0x3000 0 0x100>;
+        };
+    };
+    keep {
+        status = "okay";
+    };
+};
+"""
+    )
+    stats = delta_stats(query, base)
+    assert stats["nodes_added"] == 1
+    assert stats["nodes_removed"] == 1
+    assert stats["props_added"] == 3
+    assert stats["props_removed"] == 1
+
+
+def test_base_render_meta_carries_stats(tmp_path, monkeypatch):
+    monkeypatch.setattr(pretty.config, "DTS_DIR", str(tmp_path / "dts"))
+    out = pretty.render_dts("stat", fixture_path("k36_st7703.dtb"), force=True)
+    assert out is not None
+    meta = pretty.read_meta("stat")
+    stats = meta["stats"]
+    assert stats["lines"] == len(pretty.read_dts("stat").splitlines())
+    assert stats["nodes_added"] > 0
+    assert stats["props_added"] > 0
+    assert stats["nodes_removed"] >= 0
+    assert stats["props_removed"] >= 0
+
+
+def test_flat_render_meta_reports_lines_only(monkeypatch):
+    monkeypatch.setattr(pretty.config, "BASE_MATCH_FLOOR", 2.0)
+    text, meta = pretty.build_readable(fixture_path("mymini.dtb"))
+    assert meta["flat"] is True
+    assert meta["stats"]["lines"] == len(text.splitlines())
+    assert "nodes_added" not in meta["stats"]
 
 
 def test_flat_render_expands_multistring_and_bytes(monkeypatch):

@@ -81,22 +81,14 @@ def registry_revision(registry=None):
     return digest.hexdigest()[:12]
 
 
-def select_base(query, registry=None, floor=None, soc=None, margin=None):
-    """Return the best-matching base above the coverage floor, or None.
+def rank_candidates(query, registry=None, soc=None):
+    """Return ``(ranked, soc)``: every considered base scored, descending.
 
-    When the query's root SoC is known (or passed via ``soc``), the bases of
-    that SoC's group are considered, so sibling members (rk3566 vs rk3568) pool
-    their bases.  The highest-coverage base wins unless the query's detected SoC
-    has a base within ``margin`` of the leader, in which case the matching-SoC
-    base is preferred; a sibling that leads by more than ``margin`` still wins,
-    so a mislabeled board renders against its true SoC's base.  Unknown SoC or
-    no same-group base falls back to the full registry.
-
-    The result carries a ``candidates`` list of every considered base in
-    descending coverage order, so callers can report why the base was chosen.
+    Candidates are scoped to the query's SoC group so sibling members pool
+    their bases, and fall back to the full registry when the group has none.
+    The coverage floor and the member-SoC tie-break are intentionally not
+    applied here, so callers can offer below-floor bases as explicit choices.
     """
-    floor = config.BASE_MATCH_FLOOR if floor is None else floor
-    margin = config.BASE_GROUP_SOC_MARGIN if margin is None else margin
     if soc is None:
         soc = query_soc(query)
     unit = socgroups.group(soc)
@@ -113,7 +105,7 @@ def select_base(query, registry=None, floor=None, soc=None, margin=None):
     try:
         loaded = load_base_trees(registry)
     except (OSError, ValueError):
-        return None
+        return [], soc
     candidates = [
         (entry, tree)
         for entry, tree in loaded
@@ -125,7 +117,11 @@ def select_base(query, registry=None, floor=None, soc=None, margin=None):
         {"entry": entry, "tree": base_tree, "score": coverage(query, base_tree)}
         for entry, base_tree in candidates
     ]
-    ranked = sorted(scored, key=lambda item: item["score"], reverse=True)
+    return sorted(scored, key=lambda item: item["score"], reverse=True), soc
+
+
+def _best_candidate(ranked, soc, floor, margin):
+    """Pick the automatic base from a ranked list, applying floor and margin."""
     best = ranked[0] if ranked else None
     if best is None:
         return None
@@ -134,9 +130,50 @@ def select_base(query, registry=None, floor=None, soc=None, margin=None):
         if same_soc and best["score"] - same_soc[0]["score"] <= margin:
             best = same_soc[0]
     if best["score"] >= floor:
-        best["candidates"] = ranked
         return best
     return None
+
+
+def select_base(query, registry=None, floor=None, soc=None, margin=None):
+    """Return the best-matching base above the coverage floor, or None.
+
+    When the query's root SoC is known (or passed via ``soc``), the bases of
+    that SoC's group are considered, so sibling members (rk3566 vs rk3568) pool
+    their bases.  The highest-coverage base wins unless the query's detected SoC
+    has a base within ``margin`` of the leader, in which case the matching-SoC
+    base is preferred; a sibling that leads by more than ``margin`` still wins,
+    so a mislabeled board renders against its true SoC's base.  Unknown SoC or
+    no same-group base falls back to the full registry.
+
+    The result carries a ``candidates`` list of every considered base in
+    descending coverage order, so callers can report why the base was chosen.
+    """
+    floor = config.BASE_MATCH_FLOOR if floor is None else floor
+    margin = config.BASE_GROUP_SOC_MARGIN if margin is None else margin
+    ranked, soc = rank_candidates(query, registry=registry, soc=soc)
+    best = _best_candidate(ranked, soc, floor, margin)
+    if best is not None:
+        best["candidates"] = ranked
+    return best
+
+
+def candidate_report(query, registry=None, floor=None, soc=None, margin=None):
+    """Return the selector data for a query: candidates, auto id, and flat flag.
+
+    Unlike :func:`select_base`, the full ranked candidate list is returned even
+    when no base clears the floor, so callers can offer every considered base as
+    an explicit choice.  ``selected`` is the automatic base id, or None when the
+    automatic selection is flat.
+    """
+    floor = config.BASE_MATCH_FLOOR if floor is None else floor
+    margin = config.BASE_GROUP_SOC_MARGIN if margin is None else margin
+    ranked, soc = rank_candidates(query, registry=registry, soc=soc)
+    best = _best_candidate(ranked, soc, floor, margin)
+    return {
+        "candidates": ranked,
+        "selected": best["entry"]["id"] if best is not None else None,
+        "flat": best is None,
+    }
 
 
 def format_value(value):
@@ -287,6 +324,50 @@ def render_delta(query, entry, base_tree, candidates=None):
     return "\n".join(lines) + "\n"
 
 
+def delta_stats(query, base_tree):
+    """Count the emitted board delta against ``base_tree``.
+
+    Mirrors :func:`render_delta`'s classification so the numbers describe the
+    rendered text: node additions are every non-base node emitted; node removals
+    are the status-bearing base nodes the renderer disables; property additions
+    are names absent from the base (including every property of a new node);
+    property removals are base properties absent from a shared node.  The line
+    count of the rendered text is added by the caller.
+    """
+    q_paths = set(query.nodes)
+    b_paths = set(base_tree.nodes)
+    q_paths.discard("/__symbols__")
+    b_paths.discard("/__symbols__")
+
+    props_added = 0
+    for path in q_paths:
+        q_props = query.nodes[path]["props"]
+        b_props = base_tree.nodes[path]["props"] if path in b_paths else {}
+        for name in q_props:
+            if _comparable(name) and name not in b_props:
+                props_added += 1
+
+    props_removed = 0
+    for path in q_paths & b_paths:
+        for name in base_tree.nodes[path]["props"]:
+            if _comparable(name) and name not in query.nodes[path]["props"]:
+                props_removed += 1
+
+    nodes_removed = 0
+    for path in b_paths - q_paths:
+        if "status" not in base_tree.nodes[path]["props"]:
+            continue
+        if base_tree.parent(path) in q_paths:
+            nodes_removed += 1
+
+    return {
+        "nodes_added": len(q_paths - b_paths),
+        "nodes_removed": nodes_removed,
+        "props_added": props_added,
+        "props_removed": props_removed,
+    }
+
+
 def _anchor_sort_key(path):
     return (path.count("/"), path)
 
@@ -337,9 +418,12 @@ def _render_new_node(lines, path, query, assigned, indent):
 
 
 __all__ = [
+    "candidate_report",
+    "delta_stats",
     "format_value",
     "load_base_trees",
     "query_soc",
+    "rank_candidates",
     "registry_revision",
     "render_delta",
     "select_base",

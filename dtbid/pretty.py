@@ -20,12 +20,18 @@ from .dts import (
     generate_restored_dts,
     load_yaml_rules,
 )
-from .dtsdelta import registry_revision, render_delta, select_base
+from .dtsdelta import (
+    candidate_report,
+    delta_stats,
+    registry_revision,
+    render_delta,
+    select_base,
+)
 from .dtsformat import wrap_dts
 from .fdt_compat import load_dtb_bytes
 
 # Bump when the rendered text format changes, to invalidate cached renders.
-RENDER_VERSION = 6
+RENDER_VERSION = 7
 
 
 def _rules_paths(path):
@@ -53,12 +59,14 @@ def rules_revision():
     return digest.hexdigest()[:12]
 
 
-def _dts_path(md5):
-    return os.path.join(config.DTS_DIR, md5 + ".dts")
+def _dts_path(md5, base_id=None):
+    suffix = md5 if not base_id else f"{md5}.{base_id}"
+    return os.path.join(config.DTS_DIR, suffix + ".dts")
 
 
-def _meta_path(md5):
-    return os.path.join(config.DTS_DIR, md5 + ".meta.json")
+def _meta_path(md5, base_id=None):
+    suffix = md5 if not base_id else f"{md5}.{base_id}"
+    return os.path.join(config.DTS_DIR, suffix + ".meta.json")
 
 
 def render_restored_dts(dtb_path):
@@ -76,8 +84,43 @@ def render_restored_dts(dtb_path):
         return None
 
 
-def build_readable(dtb_path, registry=None):
-    """Return ``(text, meta)`` for a DTB, or ``(None, None)`` on failure."""
+def _delta_readable(query, selected, candidates, revision, requested_base):
+    """Render a board delta against ``selected`` and build its meta."""
+    text = wrap_dts(
+        render_delta(
+            query,
+            selected["entry"],
+            selected["tree"],
+            candidates=candidates,
+        )
+    )
+    stats = delta_stats(query, selected["tree"])
+    stats["lines"] = len(text.splitlines())
+    entry = selected["entry"]
+    meta = {
+        "flat": False,
+        "base_id": entry["id"],
+        "soc": entry["soc"],
+        "channel": entry["channel"],
+        "branch": entry["revision"],
+        "includes": list(entry["includes"]),
+        "score": round(selected["score"], 4),
+        "requested_base": requested_base,
+        "stats": stats,
+        "revision": revision,
+        "rules": rules_revision(),
+        "renderer": RENDER_VERSION,
+    }
+    return text, meta
+
+
+def build_readable(dtb_path, registry=None, base_id=None):
+    """Return ``(text, meta)`` for a DTB, or ``(None, None)`` on failure.
+
+    When ``base_id`` is given, the tree is rendered against that base — even
+    below the coverage floor — as long as it is one of the DTB's considered
+    candidates.  An unknown ``base_id`` yields ``(None, None)``.
+    """
     try:
         with open(dtb_path, "rb") as handle:
             data = handle.read()
@@ -86,29 +129,23 @@ def build_readable(dtb_path, registry=None):
         return None, None
 
     revision = registry_revision(registry)
+    if base_id is not None:
+        report = candidate_report(query, registry)
+        selected = next(
+            (item for item in report["candidates"] if item["entry"]["id"] == base_id),
+            None,
+        )
+        if selected is None:
+            return None, None
+        return _delta_readable(
+            query, selected, report["candidates"], revision, base_id
+        )
+
     selected = select_base(query, registry)
     if selected is not None:
-        text = wrap_dts(
-            render_delta(
-                query,
-                selected["entry"],
-                selected["tree"],
-                candidates=selected.get("candidates"),
-            )
+        return _delta_readable(
+            query, selected, selected.get("candidates"), revision, None
         )
-        meta = {
-            "flat": False,
-            "base_id": selected["entry"]["id"],
-            "soc": selected["entry"]["soc"],
-            "channel": selected["entry"]["channel"],
-            "branch": selected["entry"]["revision"],
-            "includes": list(selected["entry"]["includes"]),
-            "score": round(selected["score"], 4),
-            "revision": revision,
-            "rules": rules_revision(),
-            "renderer": RENDER_VERSION,
-        }
-        return text, meta
 
     text = render_restored_dts(dtb_path)
     if not text:
@@ -121,6 +158,8 @@ def build_readable(dtb_path, registry=None):
         "branch": None,
         "includes": [],
         "score": None,
+        "requested_base": None,
+        "stats": {"lines": len(text.splitlines())},
         "revision": revision,
         "rules": rules_revision(),
         "renderer": RENDER_VERSION,
@@ -128,8 +167,37 @@ def build_readable(dtb_path, registry=None):
     return text, meta
 
 
-def _cache_current(md5):
-    path = _meta_path(md5)
+def base_report(dtb_path, registry=None):
+    """Ranked candidate bases plus the automatic selection for a DTB, or None.
+
+    The candidate list is not floor-gated, so every considered base is offered
+    as an explicit choice.  Returns None when the DTB cannot be parsed.
+    """
+    try:
+        with open(dtb_path, "rb") as handle:
+            data = handle.read()
+        query = parse_tree(data)
+    except Exception:
+        return None
+    report = candidate_report(query, registry)
+    return {
+        "candidates": [
+            {
+                "id": item["entry"]["id"],
+                "soc": item["entry"]["soc"],
+                "channel": item["entry"]["channel"],
+                "revision": item["entry"]["revision"],
+                "coverage": round(item["score"], 4),
+            }
+            for item in report["candidates"]
+        ],
+        "selected": report["selected"],
+        "flat": report["flat"],
+    }
+
+
+def _cache_current(md5, base_id=None):
+    path = _meta_path(md5, base_id)
     if not os.path.exists(path):
         return False
     try:
@@ -141,37 +209,42 @@ def _cache_current(md5):
         meta.get("revision") == registry_revision(None)
         and meta.get("rules") == rules_revision()
         and meta.get("renderer") == RENDER_VERSION
+        and meta.get("requested_base") == base_id
     )
 
 
-def render_dts(md5, dtb_path, force=False):
-    """Return the path to a cached readable DTS for a DTB, or None on failure."""
-    output = _dts_path(md5)
-    if os.path.exists(output) and not force and _cache_current(md5):
+def render_dts(md5, dtb_path, force=False, base_id=None):
+    """Return the path to a cached readable DTS for a DTB, or None on failure.
+
+    ``base_id`` renders against that base (cached separately from the automatic
+    render); omitting it keeps the automatic selection.
+    """
+    output = _dts_path(md5, base_id)
+    if os.path.exists(output) and not force and _cache_current(md5, base_id):
         return output
 
-    text, meta = build_readable(dtb_path)
+    text, meta = build_readable(dtb_path, base_id=base_id)
     if not text:
         return None
 
     os.makedirs(config.DTS_DIR, exist_ok=True)
     with open(output, "w", encoding="utf-8") as handle:
         handle.write(text)
-    with open(_meta_path(md5), "w", encoding="utf-8") as handle:
+    with open(_meta_path(md5, base_id), "w", encoding="utf-8") as handle:
         json.dump(meta, handle)
     return output
 
 
-def read_dts(md5):
-    path = _dts_path(md5)
+def read_dts(md5, base_id=None):
+    path = _dts_path(md5, base_id)
     if not os.path.exists(path):
         return None
     with open(path, encoding="utf-8", errors="replace") as handle:
         return handle.read()
 
 
-def read_meta(md5):
-    path = _meta_path(md5)
+def read_meta(md5, base_id=None):
+    path = _meta_path(md5, base_id)
     if not os.path.exists(path):
         return None
     with open(path, encoding="utf-8") as handle:

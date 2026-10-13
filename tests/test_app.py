@@ -187,6 +187,46 @@ def test_result_page_has_inline_dts_component(tmp_path, catalog):
     store.close()
 
 
+def test_device_tree_section_has_base_selector(tmp_path, catalog):
+    client, store = make_client(tmp_path, catalog)
+    md5 = store.md5_of(fixture_bytes("k36_st7703.dtb"))
+    body = client.get(f"/r/{md5}").get_data(as_text=True)
+    assert "<h2>Device tree</h2>" in body
+    assert 'id="dts-base"' in body
+    assert f"/r/{md5}/bases.json" in body
+    store.close()
+
+
+def test_decoded_tree_download_is_icon_button(tmp_path, catalog):
+    client, store = make_client(tmp_path, catalog)
+    md5 = store.md5_of(fixture_bytes("k36_st7703.dtb"))
+    body = client.get(f"/r/{md5}").get_data(as_text=True)
+    assert 'id="dts-download"' in body
+    assert 'class="icon-button"' in body
+    assert 'aria-label="Download .dts"' in body
+    assert 'class="download small diff-download"' in body
+    store.close()
+
+
+def test_decoded_tree_has_loading_indicator(tmp_path, catalog):
+    client, store = make_client(tmp_path, catalog)
+    md5 = store.md5_of(fixture_bytes("k36_st7703.dtb"))
+    body = client.get(f"/r/{md5}").get_data(as_text=True)
+    assert 'id="dts-loading"' in body
+    assert 'class="spinner"' in body
+    store.close()
+
+
+def test_upload_overlay_present_on_index_and_result(tmp_path, catalog):
+    client, store = make_client(tmp_path, catalog)
+    md5 = store.md5_of(fixture_bytes("k36_st7703.dtb"))
+    index = client.get("/").get_data(as_text=True)
+    result = client.get(f"/r/{md5}").get_data(as_text=True)
+    assert 'id="page-loading"' in index
+    assert 'id="page-loading"' in result
+    store.close()
+
+
 def test_readable_dts_json_reports_base(tmp_path, catalog):
     client, store = make_client(tmp_path, catalog)
     md5 = store.md5_of(fixture_bytes("k36_st7703.dtb"))
@@ -197,6 +237,77 @@ def test_readable_dts_json_reports_base(tmp_path, catalog):
     assert '#include "rk3326.dtsi"' in payload["text"]
     assert 'class="t-directive"' in payload["html"]
     assert 'class="t-ref"' in payload["html"]
+    store.close()
+
+
+def test_bases_endpoint_lists_ranked_candidates(tmp_path, catalog):
+    client, store = make_client(tmp_path, catalog)
+    md5 = store.md5_of(fixture_bytes("k36_st7703.dtb"))
+    response = client.get(f"/r/{md5}/bases.json")
+    assert response.status_code == 200
+    payload = response.get_json()
+    ids = [candidate["id"] for candidate in payload["candidates"]]
+    coverages = [candidate["coverage"] for candidate in payload["candidates"]]
+    assert "rk3326-bsp-5.10" in ids
+    assert coverages == sorted(coverages, reverse=True)
+    assert payload["selected"] == "rk3326-bsp-5.10"
+    assert payload["flat"] is False
+    store.close()
+
+
+def test_bases_endpoint_unknown_md5_is_404(tmp_path, catalog):
+    client, store = make_client(tmp_path, catalog)
+    assert client.get("/r/deadbeef/bases.json").status_code == 404
+    store.close()
+
+
+def test_dts_json_reports_delta_stats(tmp_path, catalog):
+    client, store = make_client(tmp_path, catalog)
+    md5 = store.md5_of(fixture_bytes("k36_st7703.dtb"))
+    payload = client.get(f"/r/{md5}/dts.json").get_json()
+    stats = payload["meta"]["stats"]
+    assert stats["lines"] > 0
+    assert stats["nodes_added"] > 0
+    assert stats["props_added"] > 0
+    assert "nodes_removed" in stats
+    assert "props_removed" in stats
+    store.close()
+
+
+def test_decoded_tree_stats_markup(tmp_path, catalog):
+    client, store = make_client(tmp_path, catalog)
+    md5 = store.md5_of(fixture_bytes("k36_st7703.dtb"))
+    body = client.get(f"/r/{md5}").get_data(as_text=True)
+    assert 'id="dts-stats"' in body
+    store.close()
+
+
+def test_forced_base_dts_json(tmp_path, catalog):
+    client, store = make_client(tmp_path, catalog)
+    md5 = store.md5_of(fixture_bytes("k36_st7703.dtb"))
+    response = client.get(f"/r/{md5}/dts.json?base=rk3326-bsp-6.1")
+    assert response.status_code == 200
+    payload = response.get_json()
+    assert payload["meta"]["base_id"] == "rk3326-bsp-6.1"
+    assert payload["meta"]["requested_base"] == "rk3326-bsp-6.1"
+    assert '#include "rk3326.dtsi"' in payload["text"]
+    store.close()
+
+
+def test_forced_base_dts_download(tmp_path, catalog):
+    client, store = make_client(tmp_path, catalog)
+    md5 = store.md5_of(fixture_bytes("k36_st7703.dtb"))
+    response = client.get(f"/r/{md5}/dts?base=rk3326-bsp-6.1")
+    assert response.status_code == 200
+    assert '#include "rk3326.dtsi"' in response.get_data(as_text=True)
+    store.close()
+
+
+def test_unknown_base_param_is_404(tmp_path, catalog):
+    client, store = make_client(tmp_path, catalog)
+    md5 = store.md5_of(fixture_bytes("k36_st7703.dtb"))
+    assert client.get(f"/r/{md5}/dts.json?base=nope-bsp-9.9").status_code == 404
+    assert client.get(f"/r/{md5}/dts?base=nope-bsp-9.9").status_code == 404
     store.close()
 
 
