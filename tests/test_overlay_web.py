@@ -348,3 +348,17 @@ def test_install_guide_wiki_link_by_family(tmp_path, catalog):
     assert "game-console-r35s-r36s" not in ee_body
     assert "https://rocknix.org/play/install/" in xu10_body
     store.close()
+
+
+def test_frequency_features_only_for_listed_families(tmp_path, catalog, monkeypatch):
+    monkeypatch.setattr(app_module.config, "OVERLAY_CACHE_DIR", str(tmp_path / "overlays"))
+    client, store = make_client(tmp_path, catalog, load_corpus=False)
+    client.set_cookie("dtbid_session", SESSION)
+    for family_id, status in (("eeclone", 200), ("r36s", 400)):
+        md5 = _store_reference(store, family_id)
+        body = client.get(f"/r/{md5}").get_data(as_text=True)
+        assert ('value="gpu"' in body) == (status == 200)
+        assert not re.search(r'value="(gpu|cpu)"\s+checked', body)
+        response = client.get(f"/r/{md5}/overlay.dtbo?features=display,gpu,cpu")
+        assert response.status_code == status
+    store.close()

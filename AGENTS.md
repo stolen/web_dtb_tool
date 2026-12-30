@@ -247,7 +247,10 @@ var/              runtime storage (gitignored)
   generator onto the external `fdt` parser (byte-identical to the pyfdt it
   used); the legacy flag vocabulary is preserved. `display`/`gamepad`/`sound`/
   `keys` are feature-gated; defaults live in `data/overlay_defaults.yaml` (r36s
-  display-only, eeclone all, otherwise display-only). Generation is offered only
+  display-only, eeclone all, otherwise display-only). `gpu`/`cpu` add frequency
+  steps; they carry board-tested constants instead of values read from the stock
+  DTB, so they are offered (never preselected) only to the families listed under
+  `optional` in the same file. Generation is offered only
   for known md5s (curated manifest or a `dtb_feedback` label); an unknown device
   is named by the user (`POST /r/<md5>/label`), which writes a feedback-format
   report under `var/labels/` (`config.LABELS_DIR`).

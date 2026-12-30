@@ -306,3 +306,58 @@ def test_axis_inversion_symptom_is_multi_choice():
         "Right Horizontal",
         "Right Vertical",
     }
+
+
+def _overlay_root(features):
+    blob = overlay.make_dtbo(_source(PARITY_CASES[0][1]), [], features)
+    tree = fdt.parse_dtb(blob)
+    assert tree.to_dtb() == blob
+    return fdt.overlay.project(tree)
+
+
+def _fragments(root):
+    """Map each fragment's target label to its ``__overlay__`` node."""
+    fixups = {
+        entry.split(":")[0].strip("/"): prop.name
+        for node in root.nodes
+        if node.name == "__fixups__"
+        for prop in node.props
+        for entry in prop.data
+    }
+    return {
+        fixups[node.name]: node.get_node("__overlay__")
+        for node in root.nodes
+        if node.name.startswith("fragment@")
+    }
+
+
+def test_gpu_feature_fragments():
+    fragments = _fragments(_overlay_root({"gpu"}))
+    assert set(fragments) == {"cru", "gpu_opp_table", "vdd_logic"}
+    assert fragments["cru"].get_property("assigned-clock-rates").data[0] == overlay.NPLL_HZ
+    table = fragments["gpu_opp_table"]
+    assert table.get_node("opp-560000000").get_property("status").value == "disabled"
+    for hz, microvolt in overlay.GPU_OPPS:
+        node = table.get_node(f"opp-{hz}")
+        assert list(node.get_property("opp-hz").data) == [0, hz]
+        assert node.get_property("opp-microvolt").value == microvolt
+    minimum = fragments["vdd_logic"].get_property("regulator-min-microvolt").value
+    assert minimum <= min(microvolt for _, microvolt in overlay.GPU_OPPS)
+
+
+def test_cpu_feature_fragments():
+    fragments = _fragments(_overlay_root({"cpu"}))
+    assert set(fragments) == {"cpu0_opp_table"}
+    table = fragments["cpu0_opp_table"]
+    for hz, microvolt in overlay.CPU_OPPS:
+        node = table.get_node(f"opp-{hz}")
+        assert list(node.get_property("opp-microvolt").data) == [microvolt, microvolt, overlay.CPU_MAX_UV]
+    suspend = [node.name for node in table.nodes if node.exist_property("opp-suspend")]
+    assert suspend == ["opp-600000000"]
+
+
+def test_frequency_features_are_optional_and_per_family():
+    assert overlay.offered_features("eeclone") == overlay.FEATURES + ("gpu", "cpu")
+    assert overlay.offered_features("r36s") == overlay.FEATURES
+    assert overlay.offered_features(None) == overlay.FEATURES
+    assert not overlay.default_features("eeclone") & set(overlay.OPTIONAL_FEATURES)

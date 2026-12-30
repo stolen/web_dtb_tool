@@ -215,7 +215,8 @@ def create_app(store=None, catalog=None, catalogs=None, results_dir=None):
         defaults = overlay.default_features(family_id)
         return {
             "overlay_known": _known(md5),
-            "overlay_features": list(overlay.FEATURES),
+            "overlay_features": overlay.offered_features(family_id),
+            "overlay_feature_labels": overlay.FEATURE_LABELS,
             "overlay_defaults": sorted(defaults),
             "overlay_symptoms": overlay.SYMPTOMS,
             "overlay_wiki_url": _overlay_wiki_url(family_id),
@@ -456,6 +457,8 @@ def create_app(store=None, catalog=None, catalogs=None, results_dir=None):
             )
         except ValueError as exc:
             return (str(exc), 400, {"content-type": "text/plain"})
+        if not features <= set(overlay.offered_features(_family_id(md5))):
+            return ("Feature not available for this device.", 400, {"content-type": "text/plain"})
         flags = [
             flag
             for flag in (part.strip() for part in request.args.get("opts", "").split(","))

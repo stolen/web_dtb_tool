@@ -174,10 +174,18 @@ mount -o remount,ro /flash</pre>
         <label class="overlay-feature-label">
           <input type="checkbox" class="overlay-feature" value="{{ feature }}"
                  {% if feature in overlay_defaults %}checked{% endif %}>
-          {{ feature|capitalize }}
+          {{ overlay_feature_labels.get(feature, feature|capitalize) }}
         </label>
         {% endfor %}
       </p>
+      {% if "gpu" in overlay_features %}
+      <p class="muted small">
+        The GPU and CPU frequencies are optional and may be unstable on some
+        chips. If the device hangs, generate again without them. The GPU steps
+        need a Rocknix build that includes
+        <a href="https://github.com/ROCKNIX/distribution/pull/3438">#3438</a>.
+      </p>
+      {% endif %}
       <div id="overlay-issues">
         <h3>Something not working?</h3>
         <p class="muted small">

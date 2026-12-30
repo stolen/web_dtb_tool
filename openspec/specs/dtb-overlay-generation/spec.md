@@ -87,6 +87,19 @@ code changes.
 - **WHEN** a family's declared feature default is changed in configuration
 - **THEN** the initially-selected feature set changes without a code change
 
+### Requirement: Optional frequency features
+The system SHALL offer the `gpu` and `cpu` frequency features only for families
+that declare them as optional, SHALL NOT select them initially, and SHALL reject
+a request that names one for any other family.
+
+#### Scenario: Listed family
+- **WHEN** a DTB matches a family that declares `gpu` and `cpu` as optional
+- **THEN** both are offered, unselected, next to the common features
+
+#### Scenario: Other family
+- **WHEN** generation with `gpu` or `cpu` is requested for a family that does not declare it
+- **THEN** the request is rejected and no overlay is produced
+
 ### Requirement: Device-knowledge gate
 The system SHALL consider a DTB known only when its md5 is a curated manifest
 md5 or carries a community label from `dtb_feedback`, and SHALL NOT offer overlay
