@@ -9,3 +9,8 @@ default: [display]
 families:
   r36s: [display]
   eeclone: [display, gamepad, sound, keys]
+# Frequency features offered in addition, never selected by default.  They
+# replace properties of the family's Rocknix device tree, so list a family only
+# after testing them on it.
+optional:
+  eeclone: [gpu, cpu]

@@ -30,6 +30,21 @@ _log = logging.getLogger("dtbid.overlay")
 FEATURES = ("display", "gamepad", "sound", "keys")
 ALL_FEATURES = frozenset(FEATURES)
 
+# Frequency features carry values measured on one board, so they are offered only
+# to the families listed under ``optional`` in ``overlay_defaults.yaml`` and are
+# never part of a default set.
+OPTIONAL_FEATURES = ("gpu", "cpu")
+FEATURE_LABELS = {
+    "gpu": "GPU 400/480/520 MHz",
+    "cpu": "CPU 600/816/1200 MHz",
+}
+
+NPLL_HZ = 1040000000
+VDD_LOGIC_MIN_UV = 1000000
+GPU_OPPS = ((400000000, 1050000), (480000000, 1125000), (520000000, 1175000))
+CPU_OPPS = ((600000000, 950000), (816000000, 1050000), (1200000000, 1300000))
+CPU_MAX_UV = 1350000
+
 FLAGS = frozenset(
     {
         "Dno",
@@ -99,7 +114,7 @@ def normalize_features(features):
     requested = frozenset(features or ())
     if not requested:
         raise ValueError("at least one feature must be enabled")
-    unknown = requested - ALL_FEATURES
+    unknown = requested - ALL_FEATURES - frozenset(OPTIONAL_FEATURES)
     if unknown:
         raise ValueError("unknown features: " + ", ".join(sorted(unknown)))
     return requested
@@ -111,6 +126,12 @@ def default_features(family_id, path=None):
     default = list(document.get("default") or ["display"])
     overrides = document.get("families") or {}
     return normalize_features(overrides.get(family_id, default))
+
+
+def offered_features(family_id, path=None):
+    """Features selectable for a family: the common ones plus its optional ones."""
+    optional = (_load_defaults(path).get("optional") or {}).get(family_id) or []
+    return FEATURES + tuple(name for name in OPTIONAL_FEATURES if name in optional)
 
 
 def _load_defaults(path=None):
@@ -507,6 +528,35 @@ def _build_sound(dt, model, symbols, flags):
         _log.info("sound fragment skipped: %s", exc)
 
 
+def _build_gpu(model):
+    """Replace the single 560 MHz GPU step of the EE clone with three real ones."""
+    body = _add_fragment(model, "&cru")
+    # The property has to be replaced whole; only the first rate (NPLL) differs.
+    body.set_property(
+        "assigned-clock-rates",
+        [NPLL_HZ, 200000000, 200000000, 150000000, 150000000, 100000000, 200000000],
+    )
+
+    body = _add_fragment(model, "&gpu_opp_table")
+    _set(body, "opp-560000000", "status", "disabled")
+    for hz, microvolt in GPU_OPPS:
+        _set(body, f"opp-{hz}", "opp-hz", [0, hz])
+        _set(body, f"opp-{hz}", "opp-microvolt", microvolt)
+
+    body = _add_fragment(model, "&vdd_logic")
+    body.set_property("regulator-min-microvolt", VDD_LOGIC_MIN_UV)
+
+
+def _build_cpu(model):
+    """Add the low CPU steps that the Rocknix device tree leaves out."""
+    body = _add_fragment(model, "&cpu0_opp_table")
+    for hz, microvolt in CPU_OPPS:
+        _set(body, f"opp-{hz}", "opp-hz", [0, hz])
+        _set(body, f"opp-{hz}", "opp-microvolt", [microvolt, microvolt, CPU_MAX_UV])
+        _set(body, f"opp-{hz}", "clock-latency-ns", 40000)
+    _set(body, f"opp-{CPU_OPPS[0][0]}", "opp-suspend", None)
+
+
 def make_dtbo(dtb_data, flags=(), features=ALL_FEATURES):
     """Build a Rocknix ``.dtbo`` overlay from a stock DTB.
 
@@ -537,15 +587,24 @@ def make_dtbo(dtb_data, flags=(), features=ALL_FEATURES):
     if "sound" in features:
         _build_sound(dt, model, symbols, flags)
 
+    if "gpu" in features:
+        _build_gpu(model)
+
+    if "cpu" in features:
+        _build_cpu(model)
+
     return _serialize(model)
 
 
 __all__ = [
     "ALL_FEATURES",
     "FEATURES",
+    "FEATURE_LABELS",
     "FLAGS",
+    "OPTIONAL_FEATURES",
     "SYMPTOMS",
     "default_features",
     "make_dtbo",
     "normalize_features",
+    "offered_features",
 ]
